@@ -71,7 +71,9 @@ finance.yahoo.com
 
 ## 研究文档与后续工作
 
-- [从工程基础到完整复现：学习路线](docs/learning/README.md)：七章讲解原理、手算例子、代码入口与验证方法，明确已实现和待实现内容。
+- [从工程基础到完整复现：学习路线](docs/learning/README.md)：八章讲解原理、手算例子、代码入口与验证方法，明确已实现和待实现内容。
+- [两本书与项目的对应关系](docs/learning/book_alignment.md) / [原书与源码索引](docs/learning/reference_index.md)：已核对 MLFT 第三版和 Powell 2022 的关键页，记录官方代码版本及迁移差异。
+- [Powell 教材机制实验](docs/learning/08_book_labs.md)：可离线运行 SPSA、Gaussian 策略梯度与 KL 的独立 NumPy 核对。
 - [模型实现方式与 Ridge 教学例子](docs/learning/04_models.md)：正式基线使用本地模型库，项目负责数据和实验流程。
 - [项目开发约定](AGENTS.md)：每个阶段同步维护学习文档，关键逻辑注释保持简洁。
 - [中英文 proposal](docs/proposal_bilingual.md) / [提交版 PDF](docs/CS5487_Proposal.pdf)
