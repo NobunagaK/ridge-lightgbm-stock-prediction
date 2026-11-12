@@ -10,25 +10,25 @@
 
 **Student:** Zefeng Chen (72610952)
 
-### 1. Problem and required study
+### 1. Research question and course connection
 
-Can nonlinear modelling improve weekly stock return ranking over a regularised linear model using the same information? The core study compares Ridge regression and LightGBM, following Jansen's research workflow [1]. Ridge connects to least squares, Gaussian priors, MAP estimation and regularisation. An exploratory extension asks whether optimising a ranking reward after supervised training adds value; its implementation and effectiveness remain open questions.
+Does nonlinear modelling improve unseen-period stock return prediction and ranking over a regularised linear model using the same information? I will compare Ridge regression with LightGBM, following Jansen's research workflow [1]. Ridge connects to CS5487 least squares, Gaussian priors, maximum a posteriori (MAP) estimation and regularisation; LightGBM tests whether nonlinearities and feature interactions add value.
 
-### 2. Data, features and target
+### 2. Data, features and prediction target
 
-Daily US equity OHLCV data for 2015-2025 will be obtained from Yahoo Finance via yfinance. A panel of approximately 50 stocks will be fixed using 2015 liquidity within a documented retrospective candidate list; survivorship and delisting biases limit generalisation. Fifteen features cover lagged returns, moving-average deviations, price position, volatility and relative volume, with 2015 for warm-up. Signals use each week's final trading close; labels are adjusted returns from the next session's open to the next weekly rebalance open.
+Daily US equity OHLCV data for 2015-2025 will be obtained from Yahoo Finance via yfinance. A panel of approximately 50 stocks will be fixed using 2015 liquidity within a documented retrospective candidate list; survivorship and delisting biases limit generalisation. Fifteen features cover lagged returns, moving-average deviations, price position, volatility and relative volume, with 2015 for warm-up. Signals use each week's final trading close; labels are corporate-action-adjusted returns from the next session's open to the next weekly rebalance open.
 
-### 3. Core experiment and evaluation
+### 3. Models and leakage-controlled experiment
 
-Both models will use identical eligible observations and feature sets. Expanding-window validation starts training in 2016 and validates on 2020-2023, one year at a time. Preprocessing uses training data only; training labels must mature before validation begins. Eight settings per model and three feature groups will be compared. The primary endpoint is mean weekly cross-sectional Spearman correlation (Rank IC), with a paired time-block bootstrap interval for full-feature LightGBM minus Ridge. Secondary analyses cover MSE, yearly stability, momentum and equal-weight benchmarks, and top-20% portfolio turnover, drawdown and returns under 0/10/25 bp one-way costs. Frozen specifications will be evaluated once on the reserved 2024-2025 test period.
+Pooled stock-week Ridge and LightGBM regressors will use identical eligible observations and feature sets. Expanding-window validation starts training in 2016 and validates separately on 2020, 2021, 2022 and 2023. Dates remain intact across stocks; training labels must mature before validation begins. Clipping and Ridge standardisation use training data only. For each return-only, price/volatility or full-feature group, the best of eight predefined settings per model will be selected by mean validation Rank IC. Selected baselines will be refitted on eligible 2016-2023 observations. All choices, including extension inclusion, settings and budgets, will be frozen before a single 2024-2025 test evaluation, without test-driven tuning.
 
-### 4. Exploratory extension: Powell-inspired post-training
+### 4. Evaluation and success criteria
 
-If baseline implementation, synthetic checks and a development-period pilot pass, I will attempt reward-driven post-training of the Ridge scoring function using Powell's policy function approximation (PFA) framework [2]. Historical features form the state, scores are decisions, and subsequent prices reveal labels; scores do not affect market evolution. Gaussian score sampling, a Rank IC reward and a KL penalty to the initial policy define a project-specific objective. Candidate optimisers are SPSA and policy gradient with a leave-one-out baseline. Comparisons will include Ridge refitted on the same available data and a supervised ranking-loss control, with matched reward-evaluation budgets for the two optimisers. This adapts textbook ideas; it is not an established stock strategy or a guaranteed improvement. Extension inclusion, settings and budgets will be frozen before any final-test evaluation.
+The primary endpoint is mean weekly cross-sectional Spearman correlation (Rank IC); the prespecified comparison is full-feature LightGBM minus Ridge, with a paired time-block bootstrap interval. Secondary measures include MSE, yearly stability and a 20-day momentum ranking baseline. An illustrative long-only portfolio will equally weight the top 20%, trade at the next open, and be compared with equal-weight and momentum portfolios on the same universe. I will report cumulative return, daily maximum drawdown, turnover and sensitivity to 0, 10 and 25 bp one-way costs. Success means working baselines and a reproducible, leakage-controlled comparison with evidence-based explanations of the results. Positive, stable test Rank IC and improvement over baselines would support predictive value; neither improvement nor profitability is assumed.
 
-### 5. Feasibility, outcomes and schedule
+### 5. Exploratory extension: Powell-inspired post-training
 
-Week 1: data audit and features. Week 2: baseline validation and synthetic checks. Week 3: extension pilot, feasibility decision and protocol freeze. Week 4: reserved-test evaluation, analysis, report, poster and reproducible code. If correctness, training stability or time constraints prevent the extension, the core comparison remains the deliverable, accompanied by documented attempts and limitations. Running code, stable optimisation and out-of-sample improvement are separate outcomes; negative results are valid and profitability is not assumed. Current validation covers only a small data pipeline; stock-model training remains unverified. Reused code and libraries will be acknowledged.
+Subject to baseline completion and development checks, I will explore post-training a Ridge scorer within Powell's policy function approximation (PFA) framework [2]. SPSA and policy gradient will target expected Rank IC while constraining deviation from the initial scorer, compared with Ridge refitted on the same available data. This optional, project-specific extension will document implementation limitations or absent gains; it does not replace the core comparison.
 
 ### References
 
@@ -51,6 +51,8 @@ Week 1: data audit and features. Week 2: baseline validation and synthetic check
 必做主线是在相同数据、特征、时间分区和评价规则下，完成 Ridge 与 LightGBM 的可复现比较，解释非线性模型是否带来增益。研究成功不以 LightGBM 必须胜出、Rank IC 必须为正或组合必须盈利为前提，但仍需要正确的实现、足够的实验与清楚的分析；最终评分由课程教师决定。
 
 Powell 后训练是明确列出的探索性扩展：在主线实现完成、关键正确性检查通过且时间允许时，尝试直接优化股票排序奖励。它提出一个需要实验回答的问题，不预先承诺能够训练成功或提升样本外表现。
+
+这里“训练失败或没有提升”专指扩展中的后训练尝试：训练的是 Ridge 评分函数的参数，Powell 提供建模与优化思路。实现未通过正确性检查或训练不稳定时，只能记录实现限制，不能据此断言方法无效；训练和评价正确完成后却没有样本外提升，才构成该设计在本次实验下的性能负结果。Ridge/LightGBM 主线仍须完成有效训练与比较，但不要求其中一个模型一定胜出。
 
 ### 2. 数据和主线方法
 
@@ -86,7 +88,9 @@ Powell 第 12 章提供 PFA、策略搜索及监督初始化的思路；**Gaussi
 
 **2024—2025 年测试边界：** 主线和扩展若共用该时期，必须在查看主线最终测试结果前一并完成扩展的纳入决定与协议冻结。若主线解封后才重新设计扩展，原测试期不能再称为该新设计的未见测试；应另设未用于开发的评价数据，或将结果明确列为探索性分析。
 
-### 5. 四周安排与交付
+### 5. 内部实施安排与交付（不属于英文提交正文）
+
+[课程说明第 2 页](PA-3-courseproject.pdf#page=2)要求最多一页，包含研究问题、具体方法、数据、特征、算法、评价和良好结果的定义，没有将 work plan 单独列为必需项。英文 PDF 因此保留独立的第 4 节 “Evaluation and success criteria”，以简短第 5 节介绍探索性扩展；时间安排保留在这里供开发参考。
 
 | 阶段 | 工作 | 交付 |
 | --- | --- | --- |
