@@ -2,7 +2,7 @@
 
 ## 2026-11-12：第一步——工程骨架与数据可行性
 
-本批为 AI 辅助工程实现与验证，不是股票模型实验。
+本批完成工程实现与验证。
 
 - 建立 Python 3.12 包、`pyproject.toml`、`uv.lock`、项目内 `.venv` 和离线 CI 配置。
 - 新增 `prepare-data` 与 `verify-data`；请求参数显式固定，原始 chart 正文与 yfinance 表分开保留。
