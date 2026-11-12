@@ -1,0 +1,13 @@
+# Feasibility sample only; this is NOT the frozen 50-stock research universe.
+# The 2020 interval includes AAPL/TSLA splits and AAPL/MSFT dividends.
+purpose: feasibility
+data:
+  tickers: [AAPL, MSFT, TSLA]
+  start: "2020-01-01"
+  end: "2021-01-01"  # exclusive; no final-test-period data in this pilot
+  calendar: XNYS
+  timeout_seconds: 20
+storage:
+  data_dir: ../data  # relative to this YAML file, independent of working directory
+audit:
+  extreme_return_threshold: 0.5
