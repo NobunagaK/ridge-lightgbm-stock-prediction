@@ -76,7 +76,7 @@ finance.yahoo.com
 - [Powell 教材机制实验](docs/learning/08_book_labs.md)：可离线运行 SPSA、Gaussian 策略梯度与 KL 的独立 NumPy 核对。
 - [模型实现方式与 Ridge 教学例子](docs/learning/04_models.md)：正式基线使用本地模型库，项目负责数据和实验流程。
 - [项目开发约定](AGENTS.md)：每个阶段同步维护学习文档，关键逻辑注释保持简洁。
-- [中英文 proposal](docs/proposal_bilingual.md) / [提交版 PDF](docs/CS5487_Proposal.pdf)
+- [新版 proposal 源稿与中文说明](docs/proposal_bilingual.md) / [英文一页 PDF](docs/CS5487_Proposal.pdf)：Ridge/LightGBM 为主线，Powell 后训练为有条件的探索性扩展。
 - [主研究开发计划](docs/research_development_plan.md)
 - [Powell 后训练扩展计划](docs/powell_prediction_posttraining_research_plan.md)
 - [测试集接触记录](docs/holdout_access_log.md)

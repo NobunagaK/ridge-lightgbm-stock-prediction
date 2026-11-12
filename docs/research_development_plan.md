@@ -3,8 +3,9 @@
 **English title:** Weekly Stock Return Prediction and Ranking: Ridge Regression versus LightGBM  
 **版本：** v1.1，个人独立完成版  
 **独立完成人：** Zefeng Chen（72610952）  
-**建议仓库位置：** `docs/research_plan.md`  
-**状态：** 研究设计与实施计划；尚未下载本研究数据、运行模型或获得实验结果。
+**仓库位置：** `docs/research_development_plan.md`
+
+**状态（2026-11-12）：** 已验证三股 2020 年小样本数据和工程基础；正式面板、模型训练及回测尚未完成，没有研究实验结果。课程范围与有条件的 Powell 扩展见[新版 proposal](proposal_bilingual.md)。
 
 本项目以课程内的 Ridge 回归为理论基础，以 LightGBM 为非线性比较模型，采用 Stefan Jansen 的 *Machine Learning for Trading* 第三版研究流程。核心成果是可信、可复现的模型比较。交易回测是预测信号的辅助检验，不能代替机器学习实验，也不预设能够盈利。
 
@@ -14,7 +15,7 @@
 
 | 事项 | 已核实要求 | 本项目如何落实 |
 | --- | --- | --- |
-| 完成方式 | 原始项目说明写明每组 2 人 | 本项目按个人执行安排，由 Zefeng Chen 独立完成全部研究与交付工作 |
+| 完成方式 | 原始项目说明写明每组 2—3 人 | 现按个人执行安排规划；是否获教师认可须以实际课程沟通为准 |
 | Proposal | 最多 1 页；说明问题、具体计划、特征、算法、数据、评价及良好结果的定义 | 提交英文一页 PDF；中文对照及开发细节另存 Markdown |
 | Proposal 截止 | 第 10 周星期五 | 在提交前固定研究问题与数据可行性结论 |
 | 报告 | 至少 4 页；没有硬性页数上限，建议不超过 8 页 | 目标 6–8 页，覆盖原理、实验设置、结果、分析及贡献 |
@@ -365,14 +366,14 @@ $$
 
 ## 12. 开发模块与 GitHub 结构
 
-先将三份文档放入 `docs/`。下面是**后续拟建设的目录**，不表示源码已生成或命令已实现。
+研究文档已放入 `docs/`。下表同时列出文档与**后续拟建设的目录**，不表示全部源码已生成或命令已实现；实际进度以 README 和开发记录为准。
 
 | 路径 | 内容 |
 | --- | --- |
 | `README.md` | 研究问题、文件入口、环境及复现方法、当前状态、限制 |
-| `docs/proposal.pdf` | 一页英文提交版 |
-| `docs/proposal.md` | 可编辑中英文对照 |
-| `docs/research_plan.md` | 本计划 |
+| `docs/CS5487_Proposal.pdf` | 一页英文提交版 |
+| `docs/proposal_bilingual.md` | 可编辑英文源稿与中文说明 |
+| `docs/research_development_plan.md` | 本计划 |
 | `docs/data_audit.md` | 数据质量与股票池偏差说明 |
 | `docs/experiment_log.md` | 全部试验与设计修改记录 |
 | `docs/contributions.md` | 个人工作记录及自查记录 |
@@ -396,16 +397,16 @@ $$
 | `pyproject.toml` 与依赖锁文件 | 可安装项目、明确 Python 和依赖版本 |
 | `data/`, `artifacts/`, `logs/` | 本地数据、模型及运行中间件，默认不提交 |
 
-`README.md` 可先加入：
+仓库根目录的 `README.md` 文档链接写法：
 
 ```markdown
 ## Project documents
 
-- [One-page proposal](docs/proposal.pdf)
-- [English / Chinese proposal](docs/proposal.md)
-- [Research and development plan](docs/research_plan.md)
+- [One-page proposal](docs/CS5487_Proposal.pdf)
+- [Proposal source and Chinese notes](docs/proposal_bilingual.md)
+- [Research and development plan](docs/research_development_plan.md)
 
-Status: protocol design. No empirical results are available yet.
+Status: pilot data pipeline verified; formal model training and evaluation pending.
 ```
 
 ### 12.1 数据及密钥忽略规则
