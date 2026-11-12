@@ -93,6 +93,19 @@ def test_storage_is_relative_to_config_not_cwd(config_path, tmp_path, monkeypatc
     assert load_config(config_path).data_dir == tmp_path / "data"
 
 
+def test_malformed_yaml_returns_configuration_error_without_downloading(config_path, capsys, monkeypatch):
+    config_path.write_text("purpose: feasibility\ndata: [\n")
+
+    def unexpected_download(*args):
+        pytest.fail("Invalid configuration must not start a download")
+
+    monkeypatch.setattr("stockrank.cli.prepare_data", unexpected_download)
+    assert main(["prepare-data", "--config", str(config_path)]) == 1
+    error = capsys.readouterr().err
+    assert "Invalid YAML configuration" in error
+    assert "Traceback" not in error
+
+
 def test_snapshot_round_trip_read_only_and_no_overwrite(history, config):
     def fetcher(ticker, settings, raw_dir):
         (raw_dir / "chart-000.json").write_text('{"synthetic":true}')

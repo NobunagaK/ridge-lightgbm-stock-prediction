@@ -51,7 +51,10 @@ def _keys(value: dict, allowed: set[str], name: str) -> None:
 
 def load_config(path: str | Path) -> DataConfig:
     source = Path(path).resolve()
-    document = yaml.safe_load(source.read_text())
+    try:
+        document = yaml.safe_load(source.read_text())
+    except yaml.YAMLError as exc:
+        raise ValueError(f"Invalid YAML configuration: {exc}") from exc
     _keys(document, {"purpose", "data", "storage", "audit"}, "config")
     if document.get("purpose") != "feasibility":
         raise ValueError("This command currently supports purpose: feasibility only")
