@@ -71,9 +71,12 @@ finance.yahoo.com
 
 ## 研究文档与后续工作
 
+- [从工程基础到完整复现：学习路线](docs/learning/README.md)：七章讲解原理、手算例子、代码入口与验证方法，明确已实现和待实现内容。
+- [模型实现方式与 Ridge 教学例子](docs/learning/04_models.md)：正式基线使用本地模型库，项目负责数据和实验流程。
+- [项目开发约定](AGENTS.md)：每个阶段同步维护学习文档，关键逻辑注释保持简洁。
 - [中英文 proposal](docs/proposal_bilingual.md) / [提交版 PDF](docs/CS5487_Proposal.pdf)
 - [主研究开发计划](docs/research_development_plan.md)
 - [Powell 后训练扩展计划](docs/powell_prediction_posttraining_research_plan.md)
 - [测试集接触记录](docs/holdout_access_log.md)
 
-网络访问恢复后，先核对真实公司的拆股/分红及量价单位，再按 2015 年流动性确定正式股票池并构建周度面板。`build-panel`、`validate`、`freeze`、`evaluate-test`、`build-report-assets` 尚未实现，不能当作现成命令运行。
+下一阶段按 2015 年流动性确定正式股票池，核实量价口径并构建周度面板。`build-panel`、`validate`、`freeze`、`evaluate-test`、`build-report-assets` 尚未实现，不能当作现成命令运行。
