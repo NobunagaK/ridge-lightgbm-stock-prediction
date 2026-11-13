@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "source": "https://github.com/datasets/s-and-p-500-companies",
+  "source_path": "data/constituents.csv",
+  "source_commit": "05c998c3e714b8dc9b621239bbdef92bccefc376",
+  "source_commit_date": "2026-11-05T03:55:16Z",
+  "source_blob_sha": "f1477b8b5c34dc73ac45df606c1ed688f3d494ac",
+  "retrieved_utc": "2026-11-13T21:14:23.075712+00:00",
+  "source_csv_sha256": "5307d7ebfe868913b59c53463993b4ce4544a9bd031cf9d4fe4f093d743c4995",
+  "candidates_sha256": "f854298d0404dfdb0572713dc3b1d6f0c3169dadd76ad3ddfea8e01bb0028ceb",
+  "rows": 503,
+  "license": "ODC-PDDL-1.0",
+  "upstream": "https://en.wikipedia.org/wiki/List_of_S%26P_500_companies",
+  "mapping": "source symbol dots -> Yahoo hyphens; CIK identifies issuer; no historical ticker chain inferred",
+  "security_type_basis": "Current S&P 500 constituent equity list; also require provider instrumentType EQUITY and USD at freeze",
+  "limitations": [
+    "Current retrospective candidates, not point-in-time historical membership",
+    "Survivorship and vendor historical-symbol/adjustment limitations remain",
+    "Current GICS sectors and date-added fields are not used for selection or features"
+  ]
+}

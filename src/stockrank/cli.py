@@ -1,23 +1,49 @@
-"""Command line entry points for data feasibility and offline integrity checks."""
+"""Explicit acquisition, universe selection and offline panel commands."""
 
 import argparse
 import sys
 
 from stockrank.config import load_config
 from stockrank.data import prepare_data, verify_snapshot
+from stockrank.universe import freeze_universe
+from stockrank.panel import build_panel, verify_panel
 
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    prepare = commands.add_parser("prepare-data", help="Download and audit a new feasibility snapshot")
-    prepare.add_argument("--config", required=True, help="Path to feasibility YAML")
+    prepare = commands.add_parser("prepare-data", help="Download and audit a new immutable snapshot")
+    prepare.add_argument("--config", required=True, help="Path to acquisition YAML")
+    prepare.add_argument("--reuse", help="Reuse verified successes from an identical request; retry failures")
     verify = commands.add_parser("verify-data", help="Verify existing snapshot hashes without network access")
     verify.add_argument("--snapshot", required=True)
+    select = commands.add_parser("select-universe", help="Freeze 50 issuers using only a 2015 snapshot")
+    select.add_argument("--snapshot", required=True)
+    select.add_argument("--candidates", default="configs/candidates.csv")
+    select.add_argument("--source", default="configs/candidate_source.json")
+    select.add_argument("--output-dir", default="configs")
+    panel = commands.add_parser("build-panel", help="Build weekly development features and labels offline")
+    panel.add_argument("--snapshot", required=True)
+    panel.add_argument("--universe", default="configs/universe.csv")
+    panel.add_argument("--metadata", default="configs/universe_metadata.json")
+    panel.add_argument("--output-dir", default="data/panels")
+    check_panel = commands.add_parser("verify-panel", help="Verify an existing panel offline")
+    check_panel.add_argument("--panel", required=True)
     args = parser.parse_args(argv)
     try:
+        if args.command == "select-universe":
+            path = freeze_universe(args.snapshot, args.candidates, args.source, args.output_dir)
+            print(f"Frozen universe: {path}")
+            return 0
+        if args.command in {"build-panel", "verify-panel"}:
+            path = (build_panel(args.snapshot, args.universe, args.metadata, args.output_dir)
+                    if args.command == "build-panel" else args.panel)
+            result = verify_panel(path)
+            print(f"Panel: {path}; integrity: verified; audit: {result['audit']}")
+            return 0 if result["audit"]["status"] == "checks_passed" else 2
         if args.command == "prepare-data":
-            snapshot = prepare_data(load_config(args.config))
+            snapshot = prepare_data(load_config(args.config), reuse=args.reuse,
+                                    progress=lambda i, n, ticker, status: print(f"{i}/{n} {ticker}: {status}", file=sys.stderr))
         else:
             snapshot = args.snapshot
         manifest = verify_snapshot(snapshot)

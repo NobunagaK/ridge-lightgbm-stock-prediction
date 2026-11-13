@@ -1,0 +1,12 @@
+purpose: universe_selection
+data:
+  tickers_file: candidates.csv
+  start: '2015-01-01'
+  end: '2016-01-01'
+  calendar: XNYS
+  timeout_seconds: 30
+  request_pause_seconds: 0.3
+storage:
+  data_dir: ../data
+audit:
+  extreme_return_threshold: 0.5

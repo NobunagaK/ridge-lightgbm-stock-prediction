@@ -1,0 +1,12 @@
+purpose: development
+data:
+  tickers_file: universe.csv
+  start: '2015-01-01'
+  end: '2024-01-01'
+  calendar: XNYS
+  timeout_seconds: 30
+  request_pause_seconds: 0.3
+storage:
+  data_dir: ../data
+audit:
+  extreme_return_threshold: 0.5

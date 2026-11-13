@@ -113,12 +113,11 @@ def audit_history(frame: pd.DataFrame, config: DataConfig) -> dict:
 
 def render_report(manifest: dict) -> str:
     lines = [
-        "# Data feasibility audit", "",
+        "# Data acquisition audit", "",
         f"Snapshot: `{manifest['run_id']}`  ",
         f"Completed (UTC): {manifest['completed_utc']}  ",
         f"Status: **{manifest['status']}**", "",
-        "This is a small feasibility sample, not the frozen 50-stock universe. "
-        "No model, holdout metric, portfolio or selection experiment was run.", "",
+        f"Purpose: {manifest['purpose']}. No model training, holdout evaluation or portfolio experiment was run.", "",
         f"Request: {manifest['request']['start']} through {manifest['request']['end']} "
         "(exclusive), daily; auto_adjust=False, back_adjust=False, actions=True, "
         "repair=False, keepna=True.", "",
@@ -158,8 +157,8 @@ def render_report(manifest: dict) -> str:
         "No missing prices are filled, no rows are silently removed, and no automatic repair is enabled.",
         "- Corporate-action rows are diagnostics, not independent confirmation of vendor semantics. "
         "Verify split-compatible price/volume units before liquidity selection.",
-        "- Weekly 61-session feature eligibility, exclusions and the 40-stock threshold "
-        "are not evaluated in this pilot; they belong to the panel stage.",
+        "- This acquisition report does not evaluate weekly eligibility or the 40-stock threshold; "
+        "those are recorded separately by build-panel.",
         "- Current-candidate survivorship bias and non-point-in-time Yahoo adjustments remain limitations.",
         "- Reuse this snapshot in later work; downloading again creates a different snapshot.",
         "- manifest.json records versions, parameters, provenance, errors and SHA-256 file digests.", "",

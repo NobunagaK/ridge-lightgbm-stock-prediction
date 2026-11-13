@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "created_utc": "2026-11-13T21:20:49.358342+00:00",
+  "selection_year": 2015,
+  "size": 50,
+  "minimum_valid_sessions": 200,
+  "warmup_rule": "At least one complete 61-session window with 15 finite features during 2015",
+  "liquidity": "median(Close * Volume) over valid 2015 sessions; provider split-compatible units; no dividend factor",
+  "tie_break": "ticker ascending; same issuer keeps highest liquidity class first",
+  "candidate_source": {
+    "schema_version": 1,
+    "source": "https://github.com/datasets/s-and-p-500-companies",
+    "source_path": "data/constituents.csv",
+    "source_commit": "05c998c3e714b8dc9b621239bbdef92bccefc376",
+    "source_commit_date": "2026-11-05T03:55:16Z",
+    "source_blob_sha": "f1477b8b5c34dc73ac45df606c1ed688f3d494ac",
+    "retrieved_utc": "2026-11-13T21:14:23.075712+00:00",
+    "source_csv_sha256": "5307d7ebfe868913b59c53463993b4ce4544a9bd031cf9d4fe4f093d743c4995",
+    "candidates_sha256": "f854298d0404dfdb0572713dc3b1d6f0c3169dadd76ad3ddfea8e01bb0028ceb",
+    "rows": 503,
+    "license": "ODC-PDDL-1.0",
+    "upstream": "https://en.wikipedia.org/wiki/List_of_S%26P_500_companies",
+    "mapping": "source symbol dots -> Yahoo hyphens; CIK identifies issuer; no historical ticker chain inferred",
+    "security_type_basis": "Current S&P 500 constituent equity list; also require provider instrumentType EQUITY and USD at freeze",
+    "limitations": [
+      "Current retrospective candidates, not point-in-time historical membership",
+      "Survivorship and vendor historical-symbol/adjustment limitations remain",
+      "Current GICS sectors and date-added fields are not used for selection or features"
+    ]
+  },
+  "candidate_source_sha256": "11609d8cd35229a5a4d30d9eceb8a2b0d2664e9cd867bc625ea1988173e6a3c7",
+  "selection_snapshot": "20261113T211424457755Z-9e74adeb",
+  "selection_manifest_sha256": "1eeaf74be3781f8e783f026c18a5f33d5b98a834b209502621d938234bc21c36",
+  "universe_sha256": "bd28c074a61a06d1f8f4ed25c42533d7d825ae9e9f76df69969dabfa33c108dd",
+  "selection_audit_sha256": "51bfa0e2dfde3143a7bb9d7a5a8a40155f42cad4e9377d3b2d21710b00292bd7",
+  "reason_counts": {
+    "below_top_50_liquidity": 405,
+    "selected": 50,
+    "provider_listing_begins_after_2015": 39,
+    "fewer_than_200_valid_sessions": 5,
+    "lower_liquidity_share_class": 2,
+    "fewer_than_200_valid_sessions;no_complete_61_session_feature_window": 2
+  },
+  "limitations": [
+    "Current retrospective candidates, not point-in-time historical membership",
+    "Survivorship and vendor historical-symbol/adjustment limitations remain",
+    "Current GICS sectors and date-added fields are not used for selection or features",
+    "Yahoo split-adjusted Close and split-compatible volume are vendor units, not independently reconstructed exchange turnover",
+    "No historical ticker chain or delisting-return database is available; preserve current-to-vendor symbol mapping"
+  ]
+}

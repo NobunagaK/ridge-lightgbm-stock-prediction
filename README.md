@@ -1,9 +1,9 @@
 # ridge-lightgbm-stock-prediction
 Stock return prediction and ranking with Ridge regression and LightGBM, using price-volume features, time-based validation, and transaction-cost-aware backtesting.
 
-当前阶段：**工程骨架与小样本数据可行性验证**。已实现下载、快照、数据审计及交易日历/标签基础函数；尚未实现正式 50 股面板、15 个特征、模型搜索或回测。没有研究实验结果。
+当前阶段：**50 股固定股票池与周度特征面板**。已实现候选留档、2015 年筛选、2015—2023 年开发快照、15 个特征和周度标签；时间分区、预处理、模型搜索及回测待后续开发。没有模型研究结果。
 
-PR #1 交付这一阶段的基础代码、学习材料与 proposal。后续先完成本轮范围内全部代码和离线正确性测试，再在 Codex 云端运行完整训练流程，最后在本机使用同一代码、数据与配置重训复现。具体范围、训练顺序和待办见[实施路线](docs/implementation_roadmap.md)。
+PR #1 交付工程基础，PR #2 的学习 PDF 已合并；本阶段补齐股票池与面板。后续先完成本轮范围内全部代码和离线正确性测试，再在 Codex 云端运行完整训练流程，最后在本机使用同一代码、数据与配置重训复现。具体范围、训练顺序和待办见[实施路线](docs/implementation_roadmap.md)。
 
 ## 开发环境
 
@@ -84,4 +84,20 @@ finance.yahoo.com
 - [Powell 后训练扩展计划](docs/powell_prediction_posttraining_research_plan.md)
 - [测试集接触记录](docs/holdout_access_log.md)
 
-下一阶段按 2015 年流动性确定正式股票池，核实量价口径并构建周度面板。`build-panel`、`validate`、`freeze`、`evaluate-test`、`build-report-assets` 尚未实现，不能当作现成命令运行。
+下一阶段实现时间分区、标签成熟过滤及 fold 内截尾/标准化，再补齐模型、评价与回测。`validate`、`freeze`、`evaluate-test`、`build-report-assets` 尚未实现。正式股票池和面板的离线复核命令见下文。
+
+## 正式股票池与开发面板
+
+503 个当前 S&P 500 候选按 2015 年有效日数、预热能力、中位日成交金额及发行人去重规则冻结为 50 股。来源、版本和 SHA-256 见 [candidate_source.json](configs/candidate_source.json)，名单见 [universe.csv](configs/universe.csv)，全部入选/排除理由见 [universe_selection.csv](configs/universe_selection.csv)。这是回顾性固定样本，存在生存者偏差，不是历史成分股重建。
+
+实际开发快照包含 50 股 × 2,264 个交易日，共 113,200 行；周度面板为 417 周、20,850 行、15 个特征。各周 50 股信号资格均合格；最后一周的 50 个标签跨入 2024 年，保留为空，未请求测试期价格。20,800 个可用标签仍须在下一阶段按每次训练截止时间过滤。
+
+```bash
+# 已有本地快照：离线检查，不重新访问行情服务
+python -m stockrank.cli verify-data --snapshot data/snapshots/20261113T212108050995Z-cac9ea5d
+python -m stockrank.cli verify-panel --panel data/panels/20261113T212250221441Z-de7655c4
+# 从同一快照重新构建，生成新的只读目录
+python -m stockrank.cli build-panel --snapshot data/snapshots/20261113T212108050995Z-cac9ea5d
+```
+
+数据目录被 Git 忽略，新的 clone 不包含以上快照，需要先取得相同快照并验证哈希；`prepare-data --config configs/development.yaml` 会获取一个新版本，不等同于复现。完整获取/筛选命令和原理见[学习第 2 章](docs/learning/02_data_and_cleaning.md)，面板字段及时间边界见[学习第 3 章](docs/learning/03_features_labels_splits.md)。已合并的 [PDF 包](docs/learning-pdfs/README.md)保留其原导出版本，本阶段更新的是 Markdown 学习说明。

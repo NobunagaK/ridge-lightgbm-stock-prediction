@@ -1,4 +1,4 @@
-"""Download a small pilot into a new, checksummed snapshot on every run."""
+"""Download explicit date ranges into new, checksummed snapshots."""
 
 from datetime import datetime, timezone
 import hashlib
@@ -9,6 +9,8 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import shutil
+import time
 from urllib.parse import urlsplit
 from uuid import uuid4
 
@@ -104,7 +106,23 @@ def _provenance(config: DataConfig) -> dict:
     }
 
 
-def prepare_data(config: DataConfig, *, fetcher=None) -> Path:
+def provider_metadata(directory: Path) -> dict:
+    """Retain identification metadata, not live quotes or authentication data."""
+    result = {}
+    for path in sorted(directory.glob("chart-*.json")):
+        try:
+            payload = json.loads(path.read_text())
+            for chart in payload.get("chart", {}).get("result") or []:
+                meta = chart.get("meta", {})
+                result.update({key: meta[key] for key in (
+                    "symbol", "instrumentType", "currency", "firstTradeDate", "exchangeTimezoneName"
+                ) if key in meta})
+        except (ValueError, AttributeError):
+            continue
+    return result
+
+
+def prepare_data(config: DataConfig, *, fetcher=None, reuse=None, progress=None) -> Path:
     """Save successes and failures; never overwrite an earlier snapshot.
 
     fetcher is injectable so integration tests can exercise the whole workflow
@@ -112,6 +130,14 @@ def prepare_data(config: DataConfig, *, fetcher=None) -> Path:
     a successful acquisition.
     """
     fetcher = download_history if fetcher is None else fetcher
+    prior = verify_snapshot(reuse) if reuse else None
+    if prior and (prior["request"] != config.request_parameters()
+                  or prior["purpose"] != config.purpose
+                  or set(prior["tickers"]) != set(config.tickers)
+                  or prior["calendar"] != config.calendar
+                  or prior["config_sha256"] != sha256_file(config.source)
+                  or prior.get("tickers_file_sha256") != (sha256_file(config.tickers_file) if config.tickers_file else None)):
+        raise ValueError("Reuse requires identical request, purpose, configuration and tickers")
     now = datetime.now(timezone.utc)
     run_id = now.strftime("%Y%m%dT%H%M%S%fZ") + "-" + uuid4().hex[:8]
     snapshot = config.data_dir / "snapshots" / run_id
@@ -119,15 +145,19 @@ def prepare_data(config: DataConfig, *, fetcher=None) -> Path:
     (snapshot / "derived").mkdir()
     config_copy = snapshot / "config.yaml"
     config_copy.write_bytes(config.source.read_bytes())
+    if config.tickers_file:
+        (snapshot / "tickers.csv").write_bytes(config.tickers_file.read_bytes())
     cache = config.data_dir / "cache" / "yfinance"
     cache.mkdir(parents=True, exist_ok=True)
     yf.set_tz_cache_location(str(cache))
     manifest = {
-        "schema_version": 1, "purpose": "feasibility", "run_id": run_id,
+        "schema_version": 1, "purpose": config.purpose, "run_id": run_id,
         "created_utc": now.isoformat(), "provider": "Yahoo Finance via yfinance",
         "request": config.request_parameters(), "calendar": config.calendar,
         "extreme_return_threshold": config.extreme_return_threshold,
         "config_sha256": sha256_file(config_copy),
+        "tickers_file_sha256": sha256_file(config.tickers_file) if config.tickers_file else None,
+        "reused_snapshot": {"run_id": prior["run_id"], "manifest_sha256": sha256_file(Path(reuse) / "manifest.json")} if prior else None,
         "provenance": _provenance(config), "tickers": {},
         "field_dictionary": {
             "raw/yfinance.csv": "Unmodified yfinance daily table; not an unprocessed exchange feed",
@@ -139,9 +169,16 @@ def prepare_data(config: DataConfig, *, fetcher=None) -> Path:
             "volume": "Provider units, unchanged; never multiplied by the dividend adjustment factor",
         },
     }
-    for ticker in config.tickers:
+    for position, ticker in enumerate(config.tickers, 1):
         raw_dir = snapshot / "raw" / ticker
         raw_dir.mkdir(parents=True)
+        if prior and "audit" in prior["tickers"][ticker]:
+            shutil.copytree(Path(reuse) / "raw" / ticker, raw_dir, dirs_exist_ok=True)
+            shutil.copyfile(Path(reuse) / "derived" / f"{ticker}.csv", snapshot / "derived" / f"{ticker}.csv")
+            manifest["tickers"][ticker] = prior["tickers"][ticker]
+            if progress:
+                progress(position, len(config.tickers), ticker, "reused")
+            continue
         item = {}
         try:
             raw = fetcher(ticker, config, raw_dir)
@@ -152,7 +189,12 @@ def prepare_data(config: DataConfig, *, fetcher=None) -> Path:
             item["audit"] = audit_history(normalized, config)
         except Exception as exc:
             item["error"] = _error(exc)
+        item["provider_metadata"] = provider_metadata(raw_dir)
         manifest["tickers"][ticker] = item
+        if progress:
+            progress(position, len(config.tickers), ticker, "error" if "error" in item else item["audit"]["status"])
+        if position < len(config.tickers) and config.request_pause_seconds:
+            time.sleep(config.request_pause_seconds)
     if any("error" in item for item in manifest["tickers"].values()):
         manifest["status"] = "download_or_audit_failed"
     elif any(item["audit"]["issues"] for item in manifest["tickers"].values()):

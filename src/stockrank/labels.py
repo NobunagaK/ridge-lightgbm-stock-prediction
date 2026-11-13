@@ -1,4 +1,4 @@
-"""Opening-price label primitive; full research panel/splits come later."""
+"""Exact-session opening-price label primitive used by the weekly panel."""
 
 import numpy as np
 import pandas as pd
