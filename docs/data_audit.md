@@ -1,0 +1,106 @@
+# 小样本数据可行性：当前结论
+
+**第一步的数据获取与审计已完成。** 网络规则生效后，相同配置的两次真实下载均成功；AAPL、MSFT、TSLA 各获得 2020-01-02 至 2020-12-31 的 253 个交易日，共 759 行。缺失交易日、重复日期、异常 OHLC 顺序、非正价格、无效成交量及超过 50% 的单日调整后收盘收益均为 0。
+
+这仅证明三只股票、一个年度的数据获取可行，不代表正式 50 股/2015–2025 样本已准备好。
+
+## 固定快照与复跑证据
+
+- 主快照：`data/snapshots/20261112T052523414952Z-d2f3b9c4`
+- 复跑快照：`data/snapshots/20261112T052715579844Z-12a50b99`
+- 本地核对记录：`data/validation/20261112T052523414952Z-d2f3b9c4.json`
+- 两次下载分别存储，旧失败快照及成功快照均未被覆盖；原始数据仍被 Git 忽略。
+- 逐列核对 chart JSON 和 yfinance 表，确认 2020 年 OHLCV、Adj Close、分红和拆股字段一致。派生表按 `Adj Close / Close` 调整开盘和收盘，成交量保持原值。
+- 快照文件 SHA-256 校验通过，27 项离线测试通过。
+
+**跨请求逐位一致检查未通过。** 两次请求的 OHLC、成交量、分红、拆股字段完全相同；AAPL/MSFT 的 `Adj Close` 存在下表差异。差异在 Yahoo 原始响应中已经存在，不能归因于本地计算，也不能把再次下载视为逐位复现。仅凭这两次请求不能确定供应商内部差异机制。
+
+| 股票 | Adj Close 变化行数 | 最大绝对差（美元） | 最大相对差 |
+| --- | ---: | ---: | ---: |
+| AAPL | 206 | 4.577636719e-05 | 6.5880804e-07 |
+| MSFT | 215 | 9.155273438e-05 | 5.1075797e-07 |
+| TSLA | 0 | 0 | 0 |
+
+后续引用主快照。不要拼接两次快照或通过额外四舍五入掩盖差异；数据未来修订时生成新版本并记录原因。
+
+## 公司行动核对与边界
+
+- AAPL 在 2020-08-31 的拆股比例为 4:1，TSLA 为 5:1；拆股日的调整后收盘收益分别约为 3.3912% 和 12.5689%，没有因再次应用拆股比例产生虚假的价格暴跌。
+- AAPL 与 MSFT 各有四条分红记录；TSLA 该年无分红。检查 `a_previous / a_current ≈ 1 - dividend / previous_close`，AAPL/MSFT 最大绝对误差分别为 `2.34e-7`、`2.49e-7`，均小于核对容差 `1e-6`。
+- Yahoo 返回的 Close 不能笼统称为“未复权价格”：在这些拆股场景中，它已具有拆股调整口径；不能再按 Stock Splits 除一次。分红金额也使用供应商的历史每股单位。
+- 已确认程序没有给成交量乘以股息因子，且成交量逐项等于原始 chart 响应。仅凭这些检查不能独立证明所有年份的供应商量价单位均正确；正式流动性筛选前仍需核实口径。
+- 本次属于供应商内部一致性核对，不是与独立交易所或发行人数据源的全面交叉验证。
+- yfinance 时区发现附带获取了 2026-11-11 的单日 chart；它仅保存在原始记录中，未进入 2020 年表或研究计算。未请求 2024–2025 历史序列、构造测试标签或评价模型。
+- 初次网络失败及本次复跑结果均保留；没有将失败记录改写为成功。
+
+## 离线复核
+
+在仓库根目录执行：
+
+```bash
+source .venv/bin/activate
+python -m stockrank.cli verify-data --snapshot data/snapshots/20261112T052523414952Z-d2f3b9c4
+```
+
+下面是主快照原样保存的自动审计内容；其中公司行动检查仍保留其“供应商内部诊断”的解释边界。
+
+---
+
+# Data feasibility audit
+
+Snapshot: `20261112T052523414952Z-d2f3b9c4`
+Completed (UTC): 2026-11-12T05:25:25.861979+00:00
+Status: **checks_passed**
+
+This is a small feasibility sample, not the frozen 50-stock universe. No model, holdout metric, portfolio or selection experiment was run.
+
+Request: 2020-01-01 through 2021-01-01 (exclusive), daily; auto_adjust=False, back_adjust=False, actions=True, repair=False, keepna=True.
+
+| Ticker | Status | Rows | Valid quotes | First | Last | Missing sessions |
+| --- | --- | ---: | ---: | --- | --- | ---: |
+| AAPL | checks_passed | 253 | 253 | 2020-01-02 | 2020-12-31 | 0 |
+| MSFT | checks_passed | 253 | 253 | 2020-01-02 | 2020-12-31 | 0 |
+| TSLA | checks_passed | 253 | 253 | 2020-01-02 | 2020-12-31 | 0 |
+
+## Issues and corporate actions
+
+### AAPL
+
+Automated field, session and quote checks passed.
+
+| Session | Dividend | Split | Previous close | Close | Adjusted return | Previous volume | Volume |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2020-02-07 | 0.1925 | 0.0 | 81.30249786376953 | 80.00749969482422 | -0.01359268679171044 | 105425600.0 | 117684000.0 |
+| 2020-05-08 | 0.205 | 0.0 | 75.93499755859375 | 77.53250122070312 | 0.023801472772884358 | 115215200.0 | 133838400.0 |
+| 2020-08-07 | 0.205 | 0.0 | 113.90249633789062 | 111.11250305175781 | -0.022735880449508028 | 202428800.0 | 198045600.0 |
+| 2020-08-31 | 0.0 | 4.0 | 124.80750274658203 | 129.0399932861328 | 0.03391209306074927 | 187630000.0 | 225702700.0 |
+| 2020-11-06 | 0.205 | 0.0 | 119.02999877929688 | 118.69000244140625 | -0.0011361108105526485 | 126387100.0 | 114457900.0 |
+
+### MSFT
+
+Automated field, session and quote checks passed.
+
+| Session | Dividend | Split | Previous close | Close | Adjusted return | Previous volume | Volume |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2020-02-19 | 0.51 | 0.0 | 187.22999572753906 | 187.27999877929688 | 0.0029991413995704708 | 27792200.0 | 29997500.0 |
+| 2020-05-20 | 0.51 | 0.0 | 183.6300048828125 | 185.66000366210938 | 0.013870932155871207 | 26799100.0 | 31261300.0 |
+| 2020-08-19 | 0.51 | 0.0 | 211.49000549316406 | 209.6999969482422 | -0.006066719080174865 | 21336200.0 | 27627600.0 |
+| 2020-11-18 | 0.56 | 0.0 | 214.4600067138672 | 211.0800018310547 | -0.013183577201405838 | 24154100.0 | 28372800.0 |
+
+### TSLA
+
+Automated field, session and quote checks passed.
+
+| Session | Dividend | Split | Previous close | Close | Adjusted return | Previous volume | Volume |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2020-08-31 | 0.0 | 5.0 | 147.55999755859375 | 166.10667419433594 | 0.1256890549105465 | 301218000.0 | 355123200.0 |
+
+## Interpretation and remaining work
+
+- Provider chart response bodies and unmodified yfinance tables are retained where returned. Cookie/crumb responses and HTTP authentication headers are not saved.
+- Derived open/close use Adj Close / Close once; volume is unchanged. No missing prices are filled, no rows are silently removed, and no automatic repair is enabled.
+- Corporate-action rows are diagnostics, not independent confirmation of vendor semantics. Verify split-compatible price/volume units before liquidity selection.
+- Weekly 61-session feature eligibility, exclusions and the 40-stock threshold are not evaluated in this pilot; they belong to the panel stage.
+- Current-candidate survivorship bias and non-point-in-time Yahoo adjustments remain limitations.
+- Reuse this snapshot in later work; downloading again creates a different snapshot.
+- manifest.json records versions, parameters, provenance, errors and SHA-256 file digests.

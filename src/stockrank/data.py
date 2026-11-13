@@ -1,0 +1,189 @@
+"""Download a small pilot into a new, checksummed snapshot on every run."""
+
+from datetime import datetime, timezone
+import hashlib
+import importlib.metadata
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+from urllib.parse import urlsplit
+from uuid import uuid4
+
+from curl_cffi import requests
+from curl_cffi.requests.exceptions import RequestException
+import pandas as pd
+import yfinance as yf
+
+from stockrank.audit import audit_history, normalize_history, render_report
+from stockrank.config import DataConfig
+
+
+def sha256_file(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _json(path: Path, value) -> None:
+    path.write_text(json.dumps(value, indent=2, ensure_ascii=False, allow_nan=False) + "\n")
+
+
+def _error(exc: Exception) -> str:
+    # Some HTTP errors include URLs with crumb query parameters. Never persist
+    # query strings, credentials or HTTP headers as error diagnostics.
+    def endpoint(match):
+        parsed = urlsplit(match.group())
+        return f"{parsed.scheme}://{parsed.hostname}{parsed.path}"
+    message = re.sub(r"https?://[^\s'\"<>]+", endpoint, str(exc))
+    return f"{type(exc).__name__}: {message[:1000]}".replace("\n", " ")
+
+
+class RecordingSession(requests.Session):
+    """Retain chart bodies only, excluding Yahoo's authentication exchange."""
+
+    def __init__(self, directory: Path):
+        ca = (os.environ.get("SSL_CERT_FILE") or os.environ.get("REQUESTS_CA_BUNDLE")
+              or os.environ.get("CURL_CA_BUNDLE"))
+        super().__init__(impersonate="chrome", verify=ca or True)
+        self.directory = directory
+        self.records = []
+        self.errors = []
+
+    def request(self, method, url, *args, **kwargs):
+        try:
+            response = super().request(method, url, *args, **kwargs)
+        except RequestException as exc:
+            self.errors.append(_error(exc))
+            raise
+        parsed = urlsplit(url)
+        if parsed.hostname in {"query1.finance.yahoo.com", "query2.finance.yahoo.com"} and parsed.path.startswith("/v8/finance/chart/"):
+            name = f"chart-{len(self.records):03d}.json"
+            (self.directory / name).write_bytes(response.content)
+            self.records.append({
+                "file": name, "host": parsed.hostname, "path": parsed.path,
+                "status_code": response.status_code,
+            })
+        return response
+
+
+def download_history(ticker: str, config: DataConfig, raw_directory: Path) -> pd.DataFrame:
+    with RecordingSession(raw_directory) as session:
+        try:
+            frame = yf.download(tickers=ticker, session=session, **config.request_parameters())
+            if frame is None or frame.empty:
+                detail = session.errors[-1] if session.errors else "No daily rows returned; inspect Yahoo access and provider availability"
+                raise RuntimeError(detail)
+            return frame
+        finally:
+            _json(raw_directory / "requests.json", {
+                "chart_responses": session.records, "request_errors": session.errors,
+            })
+
+
+def _provenance(config: DataConfig) -> dict:
+    def git(*args):
+        result = subprocess.run(
+            ["git", *args], cwd=config.source.parent, capture_output=True, text=True, check=False
+        )
+        return result.stdout.strip() if result.returncode == 0 else None
+    try:
+        commit, status = git("rev-parse", "HEAD"), git("status", "--porcelain")
+    except FileNotFoundError:
+        commit, status = None, None
+    package_dir = Path(__file__).parent
+    return {
+        "git_commit": commit,
+        "git_worktree_dirty": status != "" if status is not None else None,
+        "python": sys.version,
+        "dependencies": dict(sorted(
+            (d.metadata["Name"], d.version) for d in importlib.metadata.distributions()
+            if d.metadata["Name"]
+        )),
+        "source_sha256": {p.name: sha256_file(p) for p in sorted(package_dir.glob("*.py"))},
+    }
+
+
+def prepare_data(config: DataConfig, *, fetcher=None) -> Path:
+    """Save successes and failures; never overwrite an earlier snapshot.
+
+    fetcher is injectable so integration tests can exercise the whole workflow
+    offline. A failed or suspicious download is recorded and never reported as
+    a successful acquisition.
+    """
+    fetcher = download_history if fetcher is None else fetcher
+    now = datetime.now(timezone.utc)
+    run_id = now.strftime("%Y%m%dT%H%M%S%fZ") + "-" + uuid4().hex[:8]
+    snapshot = config.data_dir / "snapshots" / run_id
+    snapshot.mkdir(parents=True, exist_ok=False)
+    (snapshot / "derived").mkdir()
+    config_copy = snapshot / "config.yaml"
+    config_copy.write_bytes(config.source.read_bytes())
+    cache = config.data_dir / "cache" / "yfinance"
+    cache.mkdir(parents=True, exist_ok=True)
+    yf.set_tz_cache_location(str(cache))
+    manifest = {
+        "schema_version": 1, "purpose": "feasibility", "run_id": run_id,
+        "created_utc": now.isoformat(), "provider": "Yahoo Finance via yfinance",
+        "request": config.request_parameters(), "calendar": config.calendar,
+        "extreme_return_threshold": config.extreme_return_threshold,
+        "config_sha256": sha256_file(config_copy),
+        "provenance": _provenance(config), "tickers": {},
+        "field_dictionary": {
+            "raw/yfinance.csv": "Unmodified yfinance daily table; not an unprocessed exchange feed",
+            "raw/chart-*.json": "Provider chart HTTP response bodies; no cookies/headers saved",
+            "session": "America/New_York trading date; timestamps in calendar helpers use UTC",
+            "adjustment_factor": "Adj Close / Close",
+            "open_adj": "Open * adjustment_factor",
+            "close_adj": "Close * adjustment_factor",
+            "volume": "Provider units, unchanged; never multiplied by the dividend adjustment factor",
+        },
+    }
+    for ticker in config.tickers:
+        raw_dir = snapshot / "raw" / ticker
+        raw_dir.mkdir(parents=True)
+        item = {}
+        try:
+            raw = fetcher(ticker, config, raw_dir)
+            # Preserve the table before validation, including malformed fields.
+            raw.to_csv(raw_dir / "yfinance.csv", index_label="Date", float_format="%.17g")
+            normalized = normalize_history(raw)
+            normalized.to_csv(snapshot / "derived" / f"{ticker}.csv", float_format="%.17g")
+            item["audit"] = audit_history(normalized, config)
+        except Exception as exc:
+            item["error"] = _error(exc)
+        manifest["tickers"][ticker] = item
+    if any("error" in item for item in manifest["tickers"].values()):
+        manifest["status"] = "download_or_audit_failed"
+    elif any(item["audit"]["issues"] for item in manifest["tickers"].values()):
+        manifest["status"] = "review_required"
+    else:
+        manifest["status"] = "checks_passed"
+    manifest["completed_utc"] = datetime.now(timezone.utc).isoformat()
+    (snapshot / "audit.md").write_text(render_report(manifest))
+    manifest["files"] = {
+        str(p.relative_to(snapshot)): sha256_file(p)
+        for p in sorted(snapshot.rglob("*")) if p.is_file()
+    }
+    _json(snapshot / "manifest.json", manifest)
+    # Read-only artifacts plus digests guard against accidental local changes;
+    # this is not a cryptographic signature or a backup service.
+    for path in snapshot.rglob("*"):
+        if path.is_file():
+            path.chmod(0o444)
+    return snapshot
+
+
+def verify_snapshot(snapshot: str | Path) -> dict:
+    """Check retained artifact integrity offline, without acquiring new data."""
+    root = Path(snapshot).resolve()
+    manifest = json.loads((root / "manifest.json").read_text())
+    if manifest.get("schema_version") != 1 or not manifest.get("files"):
+        raise ValueError("Unsupported or incomplete snapshot manifest")
+    for relative, expected in manifest["files"].items():
+        path = (root / relative).resolve()
+        if not path.is_relative_to(root) or not path.is_file():
+            raise ValueError(f"Missing or invalid snapshot file: {relative}")
+        if sha256_file(path) != expected:
+            raise ValueError(f"SHA-256 mismatch: {relative}")
+    return manifest

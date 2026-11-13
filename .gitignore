@@ -218,3 +218,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# Research data, local caches and generated models
+/data/
+/artifacts/
+/logs/
+/reference/
+.env.*
+!.env.example

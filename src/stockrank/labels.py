@@ -1,0 +1,17 @@
+"""Opening-price label primitive; full research panel/splits come later."""
+
+import numpy as np
+import pandas as pd
+
+
+def opening_returns(adjusted_open: pd.Series, windows: pd.DataFrame) -> pd.DataFrame:
+    """Attach exact-session open-to-open returns without filling absent prices."""
+    if not adjusted_open.index.is_unique:
+        raise ValueError("Duplicate price sessions must be resolved before creating labels")
+    result = windows.copy()
+    entry = adjusted_open.reindex(windows["entry_session"]).to_numpy(dtype=float)
+    exit_ = adjusted_open.reindex(windows["exit_session"]).to_numpy(dtype=float)
+    valid = np.isfinite(entry) & np.isfinite(exit_) & (entry > 0) & (exit_ > 0)
+    result["label"] = np.divide(exit_, entry, out=np.full(len(entry), np.nan), where=valid) - 1
+    result["label_available_time"] = result["exit_time"]
+    return result
