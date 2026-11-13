@@ -1,0 +1,32 @@
+# 学习文档 PDF 下载
+
+本目录提供 `docs/learning/` 的 12 份独立 PDF，共 38 页。源文件固定于 [`02f4157`](https://github.com/NobunagaK/ridge-lightgbm-stock-prediction/tree/02f41577705c0f818030d4df470a93f1bd6290d5/docs/learning)：11 个 Markdown 文件和 1 个 Python 文件。
+
+**[下载全部 PDF（ZIP）](docs_learning_pdfs.zip?raw=true)**
+
+单份文件可在 GitHub 中预览，也可点击文件页的下载按钮。
+
+| 文档 | 页数 |
+| --- | ---: |
+| [从工程基础到完整复现：学习路线](README.pdf) | 2 |
+| [1. 工程基础：让实验可运行、可检查、可重复](01_engineering.pdf) | 3 |
+| [2. 数据获取、字段口径与清洗](02_data_and_cleaning.pdf) | 3 |
+| [3. 特征、标签与时间分区](03_features_labels_splits.pdf) | 4 |
+| [4. Ridge 与 LightGBM：原理和实现边界](04_models.pdf) | 4 |
+| [5. 评价、统计不确定性与回测](05_evaluation_backtest.pdf) | 3 |
+| [6. 从源码到完整复现](06_reproducibility.pdf) | 3 |
+| [7. Powell 框架下的预测模型后训练](07_posttraining.pdf) | 4 |
+| [8. 从教材公式到可检查的小实验](08_book_labs.pdf) | 3 |
+| [两本书与项目的学习、实现对应关系](book_alignment.pdf) | 4 |
+| [参考资料与可重新读取的索引](reference_index.pdf) | 3 |
+| [powell_mechanisms.py](examples/powell_mechanisms.pdf) | 2 |
+
+## 导出与校验
+
+- 保留中文、公式、表格与代码排版；代码附行号和语法高亮，PDF 附章节书签与页码。
+- 学习路线的流程图保留原有节点与连接关系，改为适合 PDF 阅读的纵向布局。
+- 已校验 12 个源文件的 Git blob 哈希、中文内容、Python 源码及 Markdown 代码块完整性、页面边界、PDF 相对链接和 ZIP CRC；已逐页查看排版。
+- ZIP 保留 `learning-pdfs/` 与 `examples/` 层级。解压后保留目录结构，以便支持外部 PDF 跳转的阅读器打开文档间链接。
+- PDF 内范围外的仓库链接固定到上述源文件提交，仍需相应仓库访问权限。
+
+本次只增加导出文件和下载索引。文档所述的研究实现状态沿用源文件，不表示新增模型训练或实验结果。
