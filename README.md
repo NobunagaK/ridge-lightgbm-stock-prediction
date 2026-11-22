@@ -1,7 +1,7 @@
 # ridge-lightgbm-stock-prediction
 Stock return prediction and ranking with Ridge regression and LightGBM, using price-volume features, time-based validation, and transaction-cost-aware backtesting.
 
-当前阶段：**时间分区与训练段预处理**。已实现候选留档、股票池、开发面板、2020—2023 四轮时间向前分区，以及训练段截尾和标准化；模型搜索、评价及回测仍待开发。没有模型研究结果。
+当前阶段：**时间分区与训练段预处理，并提供 Colab / Jupyter 分步入口**。已实现候选留档、股票池、开发面板、2020—2023 四轮时间向前分区，以及训练段截尾和标准化；模型搜索、评价及回测仍待开发。没有模型研究结果。
 
 工程基础、学习 PDF、股票池与面板、时间分区与训练段预处理均已实现。开发流程为：在用途明确的分支完成修改、提交、推送和必要检查，保留分支供用户与 Neon 运行和审查；等待用户明确通知后才合并到 `main`。测试与 CI 通过不会自动触发合并，默认不创建 PR。后续先完成本轮范围内全部代码和离线正确性测试，再在 Codex 云端运行完整训练流程，最后在本机使用同一代码、数据与配置重训复现。具体范围、训练顺序和待办见[实施路线](docs/implementation_roadmap.md)。
 
@@ -16,6 +16,23 @@ python -m pytest -q
 ```
 
 `pyproject.toml` 声明运行和开发依赖，`uv.lock` 锁定实际版本及包哈希。云环境如无法写入默认缓存目录，可设置 `UV_CACHE_DIR=/workspace/.cache/uv`。不要手动修改锁文件；依赖变化时使用 `uv lock`，随后重新验证。
+
+## Colab / Jupyter 分步入口
+
+打开 [notebooks/colab_workflow.ipynb](notebooks/colab_workflow.ipynb)，按顺序运行；原理和操作说明见[学习第 9 章](docs/learning/09_colab_workflow.md)。当前默认使用开发分支 `feat/temporal-splits-preprocessing`，运行时应记录实际 Git commit。私有仓库需要在 Colab 授权或通过 notebook 的隐藏输入提供只读凭据；也可复用已有本地 checkout。
+
+[在 Google Colab 打开](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/feat/temporal-splits-preprocessing/notebooks/colab_workflow.ipynb)。如私有仓库授权尚未连通，也可从 GitHub 下载 `.ipynb`，再到 Colab 上传打开。
+
+| 参数 | 默认值与用途 |
+| --- | --- |
+| `MODE` | `"synthetic"`：55 个虚构候选通过实际筛选代码选出 50 股，贯通审计、面板和四折预处理 |
+| `EXISTING_SNAPSHOT` | `""`：选择 `MODE = "existing"` 时，填写包含 manifest 和完整文件的正式 development 快照目录 |
+| `ALLOW_DOWNLOAD` | `False`：选择 `MODE = "download"` 且设为 `True`，才按 `configs/development.yaml` 获取新数据版本 |
+| `MOUNT_DRIVE` | `False`：需要在 Colab 交互授权并备份产物时再开启 |
+
+Notebook 使用 uv 准备 Python 3.12 项目虚拟环境，通过子进程执行核心代码；无需把工程依赖装进 notebook 内核，也不需要 GPU。默认合成数据路径不访问 Yahoo，首次安装依赖和克隆仓库仍可能联网。真实模式使用冻结的 `configs/universe.csv`，不自动重选正式股票池；重新下载不等于复现已有快照。
+
+当前显示数据审计、面板样例、四折统计及预处理前后数值，保存 `run_summary.json` 和本次输出 ZIP，可选 Drive 备份。**终点是模型输入的保存加载，不包含 Ridge/LightGBM 训练、验证搜索或回测。**云端合成执行与实际 Colab 登录、Drive 挂载是不同的验证；后者仍需用户与 Neon 实机审查。Notebook 与相关修改保留在开发分支，未经用户明确通知不合并。
 
 ## 小样本下载与审计
 
@@ -74,7 +91,8 @@ finance.yahoo.com
 ## 研究文档与后续工作
 
 - [实施路线与云端／本地训练顺序](docs/implementation_roadmap.md)：区分已交付内容、后续开发、已确定方案和备选研究思路。
-- [从工程基础到完整复现：学习路线](docs/learning/README.md)：八章讲解原理、手算例子、代码入口与验证方法，明确已实现和待实现内容。
+- [从工程基础到完整复现：学习路线](docs/learning/README.md)：九篇讲解原理、手算例子、代码入口、验证方法与 Colab/Jupyter 操作，明确已实现和待实现内容。
+- [Colab / Jupyter notebook](notebooks/colab_workflow.ipynb) / [操作讲解](docs/learning/09_colab_workflow.md)：默认合成数据流程，真实快照与新下载显式选择，当前执行到四折预处理。
 - [两本书与项目的对应关系](docs/learning/book_alignment.md) / [原书与源码索引](docs/learning/reference_index.md)：已核对 MLFT 第三版和 Powell 2022 的关键页，记录官方代码版本及迁移差异。
 - [Powell 教材机制实验](docs/learning/08_book_labs.md)：可离线运行 SPSA、Gaussian 策略梯度与 KL 的独立 NumPy 核对。
 - [模型实现方式与 Ridge 教学例子](docs/learning/04_models.md)：正式基线使用本地模型库，项目负责数据和实验流程。

@@ -20,12 +20,15 @@
 | [6. 完整复现](06_reproducibility.md) | 怎样从固定代码和数据重新得到同一组表图？ | 快照检查、分区包与预处理 JSON 保存加载可用；完整研究流程待实现 |
 | [7. Powell 后训练扩展](07_posttraining.md) | 为什么更换目标和训练方法可能改变排名？如何公平比较？ | 已对照原书补充推导；正式训练代码尚未实现 |
 | [8. 教材机制实验](08_book_labs.md) | 如何用已知答案核对 SPSA、Gaussian 梯度和 KL？ | 独立 NumPy 合成例子已执行；没有股票实验结果 |
+| [9. Colab / Jupyter 操作](09_colab_workflow.md) | 怎样分步运行、核对中间产物并保存数据？ | 提供合成／已有快照／显式下载三种路径；当前到四折预处理，模型训练仍待实现 |
 
 后续每完成一项功能，都应更新对应章节的代码入口、例子和验收证据。文档不会因为讲到了后续阶段，就意味着该阶段已经完成。
 
 本轮新增入口为 `prepare-folds`、`verify-folds` 和 Python `folds.load_fold`，代码见 [splits.py](../../src/stockrank/splits.py)、[preprocessing.py](../../src/stockrank/preprocessing.py) 与 [folds.py](../../src/stockrank/folds.py)。目前只用合成输入检查时间边界、训练统计隔离与保存加载；此前真实 50 股快照不在本轮工作区，不能把历史面板审计当成本轮真实 fold 的运行结果。模型训练、验证搜索、回测、模型导出和 Powell 股票后训练仍未完成。
 
 本轮补充的是代码与学习讲解，既有教材定位沿用原来的[来源索引](reference_index.md)，没有重新核对原书或运行官方案例。现有 [PDF 导出](../learning-pdfs/README.md) 是此前版本，本轮没有重新生成；新增分区与预处理说明以本目录 Markdown 为准。
+
+分步操作入口是 [colab_workflow.ipynb](../../notebooks/colab_workflow.ipynb)。默认 `synthetic` 生成虚构数据，经实际筛选代码取 50 股，再执行审计、面板和四折预处理；不下载 Yahoo 行情、不训练模型。首次安装环境仍可能联网。使用真实数据时明确选择已有完整快照或显式允许新下载，详情见[第 9 章](09_colab_workflow.md)。Colab 的私有仓库登录、Drive 授权及浏览器下载仍需用户与 Neon 实机审查，不能用云端合成执行代替这些证据。
 
 ## 先分清三种“接口”
 
