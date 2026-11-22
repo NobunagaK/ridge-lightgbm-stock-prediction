@@ -13,13 +13,13 @@
 
 ## 在 Colab 或本地打开
 
-- [Colab：阶段 1](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/feat/temporal-splits-preprocessing/notebooks/01_data_and_features.ipynb)
-- [Colab：阶段 2](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/feat/temporal-splits-preprocessing/notebooks/02_splits_preprocessing.ipynb)
-- [Colab：阶段 3](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/feat/temporal-splits-preprocessing/notebooks/03_models_validation.ipynb)
+- [Colab：阶段 1](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/01_data_and_features.ipynb)
+- [Colab：阶段 2](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/02_splits_preprocessing.ipynb)
+- [Colab：阶段 3](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/03_models_validation.ipynb)
 
 私有仓库的页面授权与运行时 clone 是两个环节。若 Colab 无法直接打开，可从 GitHub 下载 `.ipynb` 后上传 Colab；克隆时仍需要本仓库 `Contents: Read` 的只读 token。Notebook 隐藏输入 token，通过临时 `GIT_ASKPASS` 传递，不写入 URL、配置或输出。已有 checkout 可以通过 `REPO_PATH` 指定，也会自动从当前目录向上寻找；不会自动 pull、切换分支或覆盖本地修改。`EXPECTED_COMMIT` 可固定需要复核的完整 SHA。
 
-当前四本 Notebook 的默认 ref 和这些链接均指向待复核的开发分支。用户明确通知合并时，须同时更新四个 `REPO_REF`、本页三个及根 README 的总工作台 Colab 链接、根 README 和第 9 章的当前分支说明，并确认 `main` 已包含对应文件后再考虑删除旧分支。历史实验记录中的分支名保留。
+用户已明确授权本轮交付合并；当前四本 Notebook 的默认 `REPO_REF` 和 Colab 链接统一使用 `main`。复现时仍需记录实际 commit，已有 checkout 不会自动更新。后续合并也应同步参数、链接与说明，并确认主干包含对应文件后再考虑删除旧分支；历史实验记录中的分支名保留。
 
 本地 Jupyter 使用项目 `.venv` **之外**的独立内核。共享启动代码检查解释器边界后，用 uv 0.13.6 和 `uv.lock` 建立项目 Python 3.12 环境；每个 `lab.run(...)` 在这个环境的独立子进程中计算。内核只负责控制、表格和 Matplotlib 绘图；首次克隆/安装可能联网，教学计算不请求行情。Colab 通常自带 Matplotlib，本地缺少时在独立内核运行 `%pip install matplotlib`，不加入工程依赖锁。
 
@@ -40,6 +40,6 @@
 - [lesson_runner.py](lesson_runner.py)：只接受阶段 1—3 的教学模块，在项目环境执行、拒绝教学步骤中的 Python socket 请求，并写入严格 JSON。
 - [lessons/](lessons/)：各阶段独立合成实验。正式计算复用 `src/stockrank/`；手算参考明确注明适用条件，不冒充完整正式模型。
 
-运行步骤中的检查只支持其所验证的机制、边界或接口；不证明股票预测有效。Notebook 顺序执行、离线测试、Colab 私库认证和浏览器下载分别记录证据，不能用其中一项通过代替其他项。合并仍等待用户与 Neon 复核及用户明确通知。
+运行步骤中的检查只支持其所验证的机制、边界或接口；不证明股票预测有效。Notebook 顺序执行、离线测试、Colab 私库认证和浏览器下载分别记录证据，不能用其中一项通过代替其他项。本轮交付已获用户合并授权，Colab 网页交互仍待实机验证；后续工作继续遵守复核与明确通知合并的约定。
 
 这里的 audit hook 拦截指定的 Python `socket.connect` / `socket.getaddrinfo` 事件，不是能限制任意原生库或外部子进程的网络沙箱。独立手算、NumPy 矩阵/SVD 和树/提升参考例子与正式项目接口分别注明，不能把全部课程计算都说成直接调用 `src/`。

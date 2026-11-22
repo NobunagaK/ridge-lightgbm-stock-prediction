@@ -23,9 +23,9 @@ python -m pytest -q
 
 专项本末格默认只保存教学 ZIP；在 Colab 设置 `DOWNLOAD_ZIP = True` 可请求浏览器下载。下载失败时归档仍保留，可按输出路径从文件列表保存；请核对浏览器实际下载结果。
 
-打开 [notebooks/colab_workflow.ipynb](notebooks/colab_workflow.ipynb)，按顺序运行；原理和操作说明见[学习第 9 章](docs/learning/09_colab_workflow.md)。当前默认使用开发分支 `feat/temporal-splits-preprocessing`，运行时应记录实际 Git commit。私有仓库需要在 Colab 授权或通过 notebook 的隐藏输入提供只读凭据；也可复用已有本地 checkout。
+打开 [notebooks/colab_workflow.ipynb](notebooks/colab_workflow.ipynb)，按顺序运行；原理和操作说明见[学习第 9 章](docs/learning/09_colab_workflow.md)。当前四本 Notebook 默认使用 `main`，运行时应记录实际 Git commit。私有仓库需要在 Colab 授权或通过 notebook 的隐藏输入提供只读凭据；也可复用已有本地 checkout。
 
-[在 Google Colab 打开](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/feat/temporal-splits-preprocessing/notebooks/colab_workflow.ipynb)。如私有仓库授权尚未连通，也可从 GitHub 下载 `.ipynb`，再到 Colab 上传打开。
+[在 Google Colab 打开](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb)。如私有仓库授权尚未连通，也可从 GitHub 下载 `.ipynb`，再到 Colab 上传打开。
 
 | 参数 | 默认值与用途 |
 | --- | --- |
@@ -37,7 +37,7 @@ python -m pytest -q
 
 Notebook 使用 uv 准备 Python 3.12 项目虚拟环境，通过子进程执行核心代码；无需把工程依赖装进 notebook 内核，也不需要 GPU。默认合成数据路径不访问 Yahoo，首次安装依赖和克隆仓库仍可能联网。真实模式使用冻结的 `configs/universe.csv`，不自动重选正式股票池；重新下载不等于复现已有快照。
 
-当前显示数据审计、面板样例、四折统计及训练/验证极值的预处理前后数值，保存 `run_summary.json` 和本次输出 ZIP，可选 Drive 备份。**默认不拟合预测模型；可选的合成验证调用同一套完整192次搜索代码并归档全部候选。**真实行情实验、最终拟合及回测尚未进行。云端合成执行与实际 Colab 登录、Drive 挂载是不同的验证；后者仍需用户与 Neon 实机审查。Notebook 与相关修改保留在开发分支，未经用户明确通知不合并。
+当前显示数据审计、面板样例、四折统计及训练/验证极值的预处理前后数值，保存 `run_summary.json` 和本次输出 ZIP，可选 Drive 备份。**默认不拟合预测模型；可选的合成验证调用同一套完整192次搜索代码并归档全部候选。**真实行情实验、最终拟合及回测尚未进行。云端合成执行与实际 Colab 登录、Drive 挂载是不同的验证；后者仍需用户与 Neon 实机审查。用户已于 2026-11-23 明确授权本轮交付合并，后续新增工作仍按开发分支、复核、明确通知合并的流程执行。
 
 第 11 节还提供四折时间轴、V1 训练特征相关矩阵、截尾/标准化对照和开发期年度标签分布，保留缺失标签统计。图表分别保存为 PNG/PDF，并生成独立 EDA ZIP；第 10 节的工程 ZIP 不包含这些后续文件。绘图使用独立 notebook 内核的 Matplotlib，Colab 通常已提供，本地缺少时按[第 9 章 §9.9](docs/learning/09_colab_workflow.md#99-用四组-eda-图检查数据与预处理)安装；不改变项目锁定依赖。合成图明确标注来源，不能作为真实市场研究结果。
 

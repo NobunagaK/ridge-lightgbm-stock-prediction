@@ -33,7 +33,7 @@
 
 分区与预处理入口为 `prepare-folds`、`verify-folds` 和 Python `folds.load_fold`，代码见 [splits.py](../../src/stockrank/splits.py)、[preprocessing.py](../../src/stockrank/preprocessing.py) 与 [folds.py](../../src/stockrank/folds.py)。阶段 3 新增 [models.py](../../src/stockrank/models.py)、[metrics.py](../../src/stockrank/metrics.py) 与 [validation.py](../../src/stockrank/validation.py)，以及 `plan-validation`、`validate`、`verify-validation`。计划命令不拟合模型；`validate` 会实际拟合，应遵守当前只用合成输入检查的约定。
 
-此前真实 50 股快照不在本轮工作区，不能把历史面板审计当成本轮真实 fold 或模型的运行结果。真实股票的 192 次开发拟合尚未执行；最终重训、封存测试、配对区间、回测、模型本体导出和 Powell 股票后训练仍未完成。所有开发分支等待用户与 Neon 审查，并由用户明确通知后才合并，默认不创建 PR。
+此前真实 50 股快照不在本轮工作区，不能把历史面板审计当成本轮真实 fold 或模型的运行结果。真实股票的 192 次开发拟合尚未执行；最终重训、封存测试、配对区间、回测、模型本体导出和 Powell 股票后训练仍未完成。本轮交付已获用户明确合并授权，Notebook 默认入口统一使用 main；Colab 网页交互仍待实机验证。后续开发分支继续经用户与 Neon 审查，并由用户明确通知后才合并，默认不创建 PR。
 
 本轮补充的是代码与学习讲解，既有教材定位沿用原来的[来源索引](reference_index.md)，没有重新核对原书或运行官方案例。现有 [PDF 导出](../learning-pdfs/README.md) 是此前版本，本轮没有重新生成；更新后的章节和新增深入讲义以本目录 Markdown 为准。专项 Notebook 导出的图表 PDF 不等于整章讲义的 PDF 版本。
 

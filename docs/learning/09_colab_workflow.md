@@ -25,13 +25,13 @@ Notebook 通过子进程调用项目虚拟环境中的 Python，避免依赖 Col
 
 ## 9.2 第一次建议怎样运行
 
-1. 从当前开发分支打开或下载 [notebook](../../notebooks/colab_workflow.ipynb)，在 Colab 或已有的本地 Jupyter 中打开。
+1. 从 `main` 打开或下载 [notebook](../../notebooks/colab_workflow.ipynb)，在 Colab 或已有的本地 Jupyter 中打开。
 2. 先读参数单元格，保留 `MODE = "synthetic"`、`ALLOW_DOWNLOAD = False`、`MOUNT_DRIVE = False`。
 3. 执行仓库与 Python 环境准备。核对实际 checkout、Git commit、Python 版本及依赖检查输出。
 4. 按顺序执行数据、审计、面板、四折预处理和加载展示单元格。遇到异常先停在失败步骤，不跳过后继续生成成功摘要。
 5. 第8节同时观察训练前6行和验证 ret_5 两端极值，核对它们使用相同训练阈值；第9节默认只查看搜索计划。保存 `run_summary.json` 和本次输出 ZIP。通过后，再考虑已有真实快照或显式下载模式。
 
-当前默认 `REPO_REF = "feat/temporal-splits-preprocessing"`。分支内容会随开发变化，复核时应记录运行打印的实际 commit；不能仅凭分支名声称两次使用了完全相同代码。代码保留在开发分支，供用户与 Neon 运行审查；默认不创建 PR，只有用户明确通知后才合并。
+当前默认 `REPO_REF = "main"`。主干内容也会随开发变化，复核时应记录运行打印的实际 commit；不能仅凭分支名声称两次使用了完全相同代码。用户已明确授权本轮交付合并；后续修改仍先留在开发分支复核，默认不创建 PR，只有用户明确通知后才合并。
 
 本地已有 checkout 时可以复用，不需要先上传整个仓库。私有仓库在 Colab 中需要自己的 GitHub 读取授权；Codex 中已有的认证不会自动传到另一台机器。按 notebook 提示使用 Colab 授权或隐藏输入的只读 GitHub token，不把 token 写入代码单元格、仓库 URL 或文件。能够打开 notebook 页面，也不必然表示远端运行时已经获得克隆源码的权限。
 
@@ -126,7 +126,7 @@ UNIVERSE_METADATA_PATH = "/path/to/unpacked/inputs/metadata/universe_metadata.js
 
 某个候选训练完成不一定有效：任一共同评价周全常数预测，或某一fold失败，会使该候选不可选。如果某规格没有有效候选，状态为failed；不能只看跑到了192/192就声称研究成功。时间、缺失、等周平均和平局规则见[第4章](04_models.md)与[第5章](05_evaluation_backtest.md)。合成指标仅验证执行与计算，不用于判断哪个模型在市场上更好。
 
-参数 `REPO_REF` 和 Colab链接当前继续指向开发分支。用户与 Neon 检查并明确通知合并后，才把默认值和相关链接一起改为 `main`；本轮不提前改动。
+本轮已按用户明确合并指令，将四本 Notebook 的 `REPO_REF` 与 Colab 链接同步改为 `main`。已有 checkout 不会自动 pull 或切换；使用新版本时先更新代码，必要时重启内核，并核对打印的 commit。
 
 ## 9.9 用四组 EDA 图检查数据与预处理
 

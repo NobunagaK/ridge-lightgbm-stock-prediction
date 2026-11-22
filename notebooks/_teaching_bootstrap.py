@@ -54,7 +54,7 @@ commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=REPO, text=Tr
 if EXPECTED_COMMIT and commit != EXPECTED_COMMIT:
     raise ValueError("checkout 与 EXPECTED_COMMIT 不一致；已有目录不会自动切换或拉取。")
 if not (REPO / "notebooks/teaching.py").is_file() or not (REPO / "notebooks/lessons" / (LESSON + ".py")).is_file():
-    raise RuntimeError("当前 checkout 缺少教学文件；请先取得对应开发分支的代码，或用 REPO_PATH 指向该版本。")
+    raise RuntimeError("当前 checkout 缺少教学文件；请先取得包含教学文件的代码版本，或用 REPO_PATH 指向该版本。")
 sys.path.insert(0, str(REPO))
 from notebooks import teaching as teaching_runtime
 
