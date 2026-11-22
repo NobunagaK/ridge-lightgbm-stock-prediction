@@ -5,7 +5,7 @@
 **独立完成人：** Zefeng Chen（72610952）  
 **仓库位置：** `docs/research_development_plan.md`
 
-**状态（2026-11-22）：** 已实现 50 股固定股票池、15 个特征、开发期周度面板、四轮时间分区及训练段预处理。新增分区与预处理通过合成数据验证；真实面板快照当前未恢复，尚未生成真实 fold 统计。模型训练及回测仍未实现，没有模型研究结果。课程范围与有条件的 Powell 扩展见[新版 proposal](proposal_bilingual.md)。
+**状态（2026-11-22）：** 已实现 50 股固定股票池、15 个特征、开发期周度面板、四轮时间分区及训练段预处理。阶段 3 新增官方 Ridge/LightGBM 适配、固定网格、周度 Rank IC/MSE 和四折验证记录与选择代码；当前只做合成数据检查，没有运行真实股票的 192 次开发拟合。真实面板快照当前未恢复；最终重训、封存测试、配对区间、回测和模型本体持久化仍待实现，没有模型研究结果。课程范围与有条件的 Powell 扩展见[新版 proposal](proposal_bilingual.md)。
 
 本项目以课程内的 Ridge 回归为理论基础，以 LightGBM 为非线性比较模型，采用 Stefan Jansen 的 *Machine Learning for Trading* 第三版研究流程。核心成果是可信、可复现的模型比较。交易回测是预测信号的辅助检验，不能代替机器学习实验，也不预设能够盈利。
 
@@ -28,7 +28,7 @@
 
 题目允许自选项目，没有规定必须使用某个算法，也没有在该文件中限制只能采用课内算法。因此，本方案使用 Ridge 建立课程联系，以 LightGBM 扩展比较；报告需要解释两者的技术原理、适用性和局限。自选项目应体现本人的新工作，不能把他人的书中案例或既有项目结果直接作为自己的成果。
 
-作者信息已填写为 Zefeng Chen（72610952）；提交时间以 Canvas 为准。股票名单和环境版本将在第 1 周数据可行性阶段确定，不需要在 proposal 中虚构。
+作者信息已填写为 Zefeng Chen（72610952）；提交时间以 Canvas 为准。正式股票名单已在 `configs/universe.csv` 冻结；环境、代码和数据版本按实际运行记录，不在 proposal 中虚构。
 
 ## 2. 研究问题、假设与范围
 
@@ -123,7 +123,7 @@ yf.download(
 
 从当前候选名单出发本身已经存在生存者及历史成员选择偏差。使用 2015 年流动性筛选不能消除此偏差。结论必须表述为“对这个回顾性固定样本的未见时期模型比较”，不能外推为“当年可实际选择的全市场策略表现”。
 
-如果第 1 周能够取得可靠的历史成员和退市回报数据，可在首次建模前升级股票池方案并记录版本；没有这些数据就保留上述限制。不要以无法验证的“历史成分股”包装当前名单。
+如果在首次正式真实行情建模前取得可靠的历史成员和退市回报数据，可先更新股票池协议并记录新版本；没有这些数据就保留上述限制。不要以无法验证的“历史成分股”包装当前名单。
 
 后续个别时期缺失不意味着删除该股票的全部历史，也不从股票池外补入表现更好的替代股票。公司更名或代码变更通过证券映射表处理，不能把它们直接当作新股票或退市。
 
@@ -284,11 +284,29 @@ model = Ridge(alpha=alpha_sklearn, fit_intercept=True, solver="svd")
 
 ### 8.3 选择规则与试验总数
 
-每个“模型 × 特征组”分别选择超参数，评分为合并四个验证 fold 后、按周等权的平均 Rank IC。仅比较有相同可评价股票和时间的结果。因目标缺失或目标截面为常数而不能评价的验证周，对全部候选统一处理并记录；若某候选在剩余任一周产生全常数预测，标记该候选的排序评分无效，不能通过少算困难周获得更高均值。若某个模型—特征组全部候选无效，报告失败并在开发期查明原因，不进入测试期后补救调参。
+每个“模型 × 特征组”分别选择超参数，评分为合并四个验证 fold 后、按周等权的平均 Rank IC，不先计算四个年度均值再等权平均。以下操作定义在查看最终测试结果前固定，用于把原有共同样本与失败处理规则落实到代码。
 
-分数差不超过 `1e-6` 时按预定规则处理：Ridge 选较大的 λ；LightGBM 依次选较少叶子、较多叶节点最小样本、较少树。不得以测试表现打破平局。
+开发验证先按年度完整持有期保留原始股票行作为评价参考，再标出信号资格和标签可用性。预测仅对信号合格行生成；原始周即使没有合格股票，也保留数量和原因记录，不能因筛选后为空而从报告中消失。所有模型、特征组与候选共用相同的观测键及评价支持集，不根据预测值删除样本。
 
-计划搜索量为 `2 模型 × 3 特征组 × 8 配置 × 4 folds = 192 次拟合`，之后对 6 个选定规格各做一次最终拟合。保留失败、取消和追加诊断试验的记录，不只记录胜者。第 1 周用一小份数据计时再估计总耗时，不承诺未经测量的运行分钟数。
+| 情况 | 开发 Rank IC | 周度 MSE |
+| --- | --- | --- |
+| 信号合格股票至少 40 只，且合格行中至少 2 个有限可得标签、目标不全相同 | 在所有候选共同的“信号合格且标签有限可得”股票子集计算；并列使用平均秩 | 在同一有限标签子集计算 |
+| 部分标签缺失 | 不因一只股票缺失就排除整周；记录缺失名单和数量，再按上行条件判断 | 至少 1 个合格有限标签时可计算，并报告覆盖数 |
+| 信号合格数不足 40 | 该周对所有候选共同不计 Rank IC | 有合格有限标签时仍可计算，不因排序门槛删除 |
+| 目标截面为常数或只有 1 个可用标签 | 该周对所有候选共同不计 Rank IC | 仍可计算 |
+| 没有合格有限标签 | 无定义，保留原因 | 无定义，保留原因 |
+
+40 股门槛只取决于信号日资格，不重新解释为“必须有 40 个未来标签”。Rank IC 与 MSE 的有效周集合分别固定和记录；两者都先逐周计算，再对各自的有效周等权汇总。
+
+每个验证年度必须至少有一个共同可评价的 Rank IC 周，否则候选标记为不可选择，原因包括 `fold_no_common_rank_weeks`。这是四轮开发运行的完整性检查，不能把缺少一年证据的结果冒充四轮验证。
+
+若某候选在任一共同可评价周产生全常数预测，该候选整体排序评分无效；不能通过少算困难周获得更高均值。任一 fold 拟合或预测失败、信号合格行产生非有限预测，同样使该候选不可选择，即使该行恰好缺少标签。保留其他 fold 的产物与原因，但不能用三轮成功结果代替四轮。若某个模型—特征组全部候选无效，记录该组失败并在开发期查明原因，不进入测试期后补救调参。
+
+对有效候选先取该组最高分，再选取距这个最高分不超过 `1e-6` 的候选，按预定规则处理：Ridge 选较大的 λ；LightGBM 依次选较少叶子、较多叶节点最小样本、较少树。容差以组内最高分为固定基准，不做可能产生非传递结果的相邻候选链式比较。不得以 MSE 或测试表现替换这个平局规则。
+
+计划搜索量为 `2 模型 × 3 特征组 × 8 配置 × 4 folds = 192 次拟合`，之后对 6 个选定规格各做一次最终拟合。任务清单先登记全部 192 项为待执行，随后保留实际状态、失败原因、取消与未运行项，不只记录胜者。用户中断时，将当前任务记为取消，剩余任务记为未运行，保存已有日志，不生成一个声称完整成功的选择结果。追加诊断另行登记，不悄悄扩充固定网格。
+
+当前阶段先完成代码与合成数据检查，不执行真实股票上的 192 次拟合；真实计时与运行要等全部约定研究模块就绪后再开始，不承诺未经测量的运行分钟数。
 
 ## 9. 基准与实验矩阵
 
@@ -313,7 +331,7 @@ IC_k=\operatorname{Spearman}(\hat y_{i,k},y_{i,k}),\qquad
 \overline{IC}=\frac{1}{K}\sum_{k=1}^{K}IC_k.
 $$
 
-相同数值用平均秩处理，不将所有股票—周混在一起计算一个相关系数。主表至少包含平均 IC、IC 标准差、有效周数、预测或标签为常数的无定义周数、2024/2025 分年 IC 和周度等权 MSE。
+相同数值用平均秩处理，不将所有股票—周混在一起计算一个相关系数。主表至少包含平均 IC、IC 标准差、有效周数、预测或标签为常数的无定义周数、2024/2025 分年 IC 和周度等权 MSE。IC 标准差使用样本口径 `ddof=1`，有效周不足两个时记为无定义，不填成 0。开发阶段的共同样本与独立 MSE 掩码见第 8.3 节。
 
 $$
 MSE=\frac{1}{K}\sum_k\frac{1}{N_k}\sum_i(\hat y_{i,k}-y_{i,k})^2.
@@ -381,15 +399,17 @@ $$
 | `docs/contributions.md` | 个人工作记录及自查记录 |
 | `docs/references.md` | 课件、教材、文档和复用代码出处 |
 | `configs/universe.csv` | 冻结股票池与证券映射 |
-| `configs/base.yaml` | 日期、特征、模型网格、执行与成本参数 |
+| `configs/base.yaml` | 数据接口可行性小样本的获取与审计配置 |
 | `configs/frozen_protocol.yaml` | 测试前锁定的协议与哈希 |
 | `src/stockrank/data.py` | 下载、快照、公司行动与质量检查 |
 | `src/stockrank/features.py` | 按股票构造特征及资格 |
 | `src/stockrank/labels.py` | 交易日历、入场退出及收益标签 |
 | `src/stockrank/splits.py` | 扩展窗口与标签边界过滤 |
-| `src/stockrank/models.py` | fold 内预处理、Ridge 与 LightGBM |
-| `src/stockrank/experiments.py` | 配置搜索、最终拟合及试验记录 |
-| `src/stockrank/metrics.py` | 横截面指标、分年表与配对区块 bootstrap |
+| `src/stockrank/preprocessing.py`、`folds.py` | 训练段截尾与标准化、固定输入保存加载 |
+| `src/stockrank/models.py` | 已实现固定候选网格及官方 Ridge/LightGBM 适配 |
+| `src/stockrank/validation.py` | 已实现 192 项开发任务清单、四折运行、失败记录与设置选择 |
+| `src/stockrank/metrics.py` | 已实现共同评价掩码与周度 Rank IC/MSE；最终配对区间仍待实现 |
+| `src/stockrank/experiments.py` | 后续最终拟合、封存测试及完整实验编排目标 |
 | `src/stockrank/backtest.py` | 权重漂移、下一开盘执行、成本与日频净值 |
 | `src/stockrank/cli.py` | 统一命令入口 |
 | `tests/` | 时间对齐、泄漏和组合账务测试 |
@@ -408,7 +428,7 @@ $$
 - [Proposal source and Chinese notes](docs/proposal_bilingual.md)
 - [Research and development plan](docs/research_development_plan.md)
 
-Status: pilot data pipeline verified; formal model training and evaluation pending.
+Status: data, preprocessing and development-validation code implemented; real-market experiments and final evaluation pending.
 ```
 
 ### 12.1 数据及密钥忽略规则
@@ -445,19 +465,21 @@ Thumbs.db
 
 `.gitignore` 对已经跟踪的文件不追溯生效。如果某个本地数据文件已进入索引，先确认路径，再用 `git rm --cached <path>` 停止跟踪；该命令不会删除本地文件。密钥一旦曾提交，删除文件不足以撤销泄露，应撤销并更换密钥。课程正式提交版填写学号，公开仓库版本按学校规则及本人意愿处理个人信息。
 
-### 12.2 拟实现的复现入口
+### 12.2 已实现入口与剩余复现目标
 
-以下命令是开发验收目标，尚不是现成可执行工具：
+数据与预处理入口包括 `prepare-data`、`verify-data`、`select-universe`、`build-panel`、`verify-panel`、`prepare-folds`、`verify-folds`，具体参数见 README。本阶段新增：
 
 ```bash
-python -m stockrank.cli prepare-data --config configs/base.yaml
-python -m stockrank.cli build-panel --config configs/base.yaml
-python -m stockrank.cli validate --config configs/base.yaml
-python -m stockrank.cli freeze --config configs/base.yaml
-python -m stockrank.cli evaluate-test --protocol configs/frozen_protocol.yaml
-python -m stockrank.cli build-report-assets --protocol configs/frozen_protocol.yaml
-pytest -q
+# 只列 192 项固定计划，不拟合
+python -m stockrank.cli plan-validation
+# 当前阶段只在合成分区包上检查；此命令会执行模型拟合
+python -m stockrank.cli validate --folds data/folds/<合成分区目录>
+python -m stockrank.cli verify-validation --validation artifacts/validation/<运行目录>
 ```
+
+`validation_plan()`、`run_validation()` 和 `verify_validation()` 对应计划、执行和产物检查。执行包保留完整 fold 输入副本、192 项任务状态、每年共同评价掩码、逐行预测、周指标、候选汇总和六个规格的选择或失败。文件哈希验证不等于实验成功；中断或失败包也应能保留并检查。模型权重持久化尚未包含在此包内。
+
+`freeze`、`evaluate-test`、`build-report-assets`、最终模型拟合与模型保存加载仍是后续目标，不能当作当前可执行入口。真实数据上的 192 次拟合也须等完整研究代码与必要离线检查就绪后进行。
 
 最终 README 必须给出从干净环境安装依赖的真实步骤、实际命令和数据访问条件。CI 只跑小型合成数据上的正确性测试，不在每次提交时下载完整股票数据或重复解封测试集。
 
@@ -519,7 +541,7 @@ Ridge 系数只在同一标准化口径下解释。若展示 LightGBM importance
 
 | 风险 | 处理规则 |
 | --- | --- |
-| 数据源不稳定或样本不足 | 第 1 周前两天暴露问题；模型评价前调整数据源或缩小样本并更新版本 |
+| 数据源不稳定或样本不足 | 在开发数据准备阶段暴露问题；模型评价前调整数据源或缩小样本并更新协议与版本 |
 | 当前成分名单的生存者偏差 | 明示回顾性样本；不做全市场可交易性的结论 |
 | 缺失退市或公司行动回报 | 核实具体事件；无法解决则限制或停止发布受影响的组合结果 |
 | 特征或分区泄漏 | 正确性测试阻止评估；保留修复和受影响结果的记录 |

@@ -8,6 +8,7 @@ from stockrank.data import prepare_data, verify_snapshot
 from stockrank.universe import freeze_universe
 from stockrank.panel import build_panel, verify_panel
 from stockrank.folds import prepare_folds, verify_folds
+from stockrank.validation import validation_plan, run_validation, verify_validation
 
 
 def main(argv=None) -> int:
@@ -35,8 +36,24 @@ def main(argv=None) -> int:
     folds.add_argument("--output-dir", default="data/folds")
     check_folds = commands.add_parser("verify-folds", help="Verify a prepared development fold artifact offline")
     check_folds.add_argument("--folds", required=True)
+    commands.add_parser("plan-validation", help="Describe the 192-fit plan without fitting or reading data")
+    validation = commands.add_parser("validate", help="Run the fixed development search on verified folds")
+    validation.add_argument("--folds", required=True)
+    validation.add_argument("--output-dir", default="artifacts/validation")
+    check_validation = commands.add_parser("verify-validation", help="Verify retained development search outputs")
+    check_validation.add_argument("--validation", required=True)
     args = parser.parse_args(argv)
     try:
+        if args.command == "plan-validation":
+            print(f"Planned fits: {len(validation_plan())}; 2 models x 3 feature groups x 8 configurations x 4 folds; no models trained")
+            return 0
+        if args.command in {"validate", "verify-validation"}:
+            path = (run_validation(args.folds, args.output_dir,
+                                   progress=lambda r: print(f"{r['trial_id']}: {r['status']}", file=sys.stderr))
+                    if args.command == "validate" else args.validation)
+            result = verify_validation(path)
+            print(f"Validation: {path}; status: {result['status']}; planned fits: {result['planned_fits']}; no final fitting or holdout access")
+            return 0 if result["status"] == "completed" else 2
         if args.command in {"prepare-folds", "verify-folds"}:
             path = (prepare_folds(args.panel, args.output_dir)
                     if args.command == "prepare-folds" else args.folds)
@@ -59,6 +76,11 @@ def main(argv=None) -> int:
         else:
             snapshot = args.snapshot
         manifest = verify_snapshot(snapshot)
+    except KeyboardInterrupt:
+        message = ("Validation interrupted; retained logs identify cancelled and unrun fits."
+                   if args.command == "validate" else "Operation interrupted.")
+        print(message, file=sys.stderr)
+        return 130
     except (ValueError, OSError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1

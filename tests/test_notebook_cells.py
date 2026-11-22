@@ -24,8 +24,8 @@ def forbidden(*args, **kwargs):
     pytest.fail("A notebook guard must stop before installation, downloads or acquisition")
 
 
-def input_script():
-    parsed = ast.parse(cell_source("create_synthetic_inputs"))
+def project_script(marker):
+    parsed = ast.parse(cell_source(marker))
     calls = [node for node in ast.walk(parsed) if isinstance(node, ast.Call)
              and isinstance(node.func, ast.Name) and node.func.id == "run_project"]
     assert len(calls) == 1
@@ -47,7 +47,8 @@ def execute_inputs(tmp_path, monkeypatch, *, mode, existing_snapshot="", allow_d
     monkeypatch.setattr("stockrank.data.verify_snapshot", forbidden)
     monkeypatch.setattr("stockrank.data.yf.download", forbidden)
     monkeypatch.setattr("stockrank.config.load_config", forbidden)
-    exec(compile(input_script(), str(NOTEBOOK) + ":inputs", "exec"), {})
+    source = project_script("create_synthetic_inputs")
+    exec(compile(source, str(NOTEBOOK) + ":inputs", "exec"), {})
 
 
 def test_project_venv_kernel_is_rejected_before_uv_or_pip(tmp_path):
@@ -62,7 +63,8 @@ def test_project_venv_kernel_is_rejected_before_uv_or_pip(tmp_path):
 
 
 def test_all_user_action_flags_require_real_booleans(tmp_path):
-    flags = ("ALLOW_DOWNLOAD", "MOUNT_DRIVE", "RUN_OFFLINE_TESTS", "DOWNLOAD_ZIP")
+    flags = ("ALLOW_DOWNLOAD", "MOUNT_DRIVE", "RUN_OFFLINE_TESTS", "DOWNLOAD_ZIP",
+             "RUN_SYNTHETIC_VALIDATION")
     for invalid_flag in flags:
         namespace = {
             **dict.fromkeys(flags, False), invalid_flag: "False",
@@ -87,3 +89,32 @@ def test_serialized_string_false_cannot_authorize_download(tmp_path, monkeypatch
         execute_inputs(tmp_path, monkeypatch, mode="download", allow_download="False")
     assert not (tmp_path / "download_config.yaml").exists()
     assert not (tmp_path / "inputs.json").exists()
+
+
+def execute_validation(tmp_path, monkeypatch, *, enabled, synthetic):
+    settings = {"run_synthetic_validation": enabled}
+    (tmp_path / "settings.json").write_text(json.dumps(settings), encoding="utf-8")
+    (tmp_path / "inputs.json").write_text(json.dumps({"synthetic": synthetic}), encoding="utf-8")
+    monkeypatch.setattr(sys, "argv", ["notebook-validation", str(tmp_path)])
+    monkeypatch.setattr("stockrank.validation.run_validation", forbidden)
+    monkeypatch.setattr("stockrank.validation.verify_validation", forbidden)
+    monkeypatch.setattr("stockrank.validation.fit_model", forbidden)
+    source = project_script("from stockrank.validation import validation_plan")
+    exec(compile(source, str(NOTEBOOK) + ":validation", "exec"), {})
+
+
+def test_default_validation_only_writes_plan_without_fitting(tmp_path, monkeypatch):
+    execute_validation(tmp_path, monkeypatch, enabled=False, synthetic=True)
+    plan = json.loads((tmp_path / "validation_plan.json").read_text(encoding="utf-8"))
+    assert len(plan) == 192
+    assert all("trial_id" in trial for trial in plan)
+    assert not (tmp_path / "validation_path.txt").exists()
+    assert not (tmp_path / "validation").exists()
+
+
+def test_validation_enabled_with_market_inputs_stops_before_fitting(tmp_path, monkeypatch):
+    with pytest.raises(ValueError, match="只允许合成验证"):
+        execute_validation(tmp_path, monkeypatch, enabled=True, synthetic=False)
+    assert (tmp_path / "validation_plan.json").exists()
+    assert not (tmp_path / "validation_path.txt").exists()
+    assert not (tmp_path / "validation").exists()

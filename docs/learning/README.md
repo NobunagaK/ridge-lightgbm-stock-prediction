@@ -15,20 +15,22 @@
 | [1. 工程基础](01_engineering.md) | 包、依赖、配置、Git 和测试怎样组成一个可维护项目？ | 已有工程骨架、CLI 和离线测试 |
 | [2. 数据获取与清洗](02_data_and_cleaning.md) | 如何取得行情、解释字段并处理异常？ | 候选留档、2015 年筛选和开发快照已实现；证券历史映射仍有限制 |
 | [3. 特征、标签与时间分区](03_features_labels_splits.md) | 每条训练样本是什么？怎样避免使用未来信息？ | 15 特征、共享资格、周度标签、四折分区及训练段预处理已实现 |
-| [4. Ridge 与 LightGBM](04_models.md) | 模型如何学习？哪些使用官方库，哪些需要自己写？ | 两种模型的输入变换已实现；正式训练与搜索待实现，另有 Ridge 教学例子 |
-| [5. 评价与回测](05_evaluation_backtest.md) | 排序好是否等于收益高？怎样计算成本和不确定性？ | 正式评价及回测模块待实现 |
+| [4. Ridge 与 LightGBM](04_models.md) | 模型如何学习？哪些使用官方库，哪些需要自己写？ | 固定模型网格与四折开发验证代码已实现；目前仅合成检查，无真实股票训练结果 |
+| [5. 评价与回测](05_evaluation_backtest.md) | 排序好是否等于收益高？怎样计算成本和不确定性？ | 周度共同样本、Rank IC/MSE 已实现；最终配对区间与回测待实现 |
 | [6. 完整复现](06_reproducibility.md) | 怎样从固定代码和数据重新得到同一组表图？ | 快照检查、分区包与预处理 JSON 保存加载可用；完整研究流程待实现 |
 | [7. Powell 后训练扩展](07_posttraining.md) | 为什么更换目标和训练方法可能改变排名？如何公平比较？ | 已对照原书补充推导；正式训练代码尚未实现 |
 | [8. 教材机制实验](08_book_labs.md) | 如何用已知答案核对 SPSA、Gaussian 梯度和 KL？ | 独立 NumPy 合成例子已执行；没有股票实验结果 |
-| [9. Colab / Jupyter 操作](09_colab_workflow.md) | 怎样分步运行、核对中间产物并保存数据？ | 提供合成／已有快照／显式下载三种路径；当前到四折预处理，模型训练仍待实现 |
+| [9. Colab / Jupyter 操作](09_colab_workflow.md) | 怎样分步运行、核对中间产物并保存数据？ | 默认到四折预处理；可查看开发任务清单，合成验证需显式开启，真实实验继续等待 |
 
 后续每完成一项功能，都应更新对应章节的代码入口、例子和验收证据。文档不会因为讲到了后续阶段，就意味着该阶段已经完成。
 
-本轮新增入口为 `prepare-folds`、`verify-folds` 和 Python `folds.load_fold`，代码见 [splits.py](../../src/stockrank/splits.py)、[preprocessing.py](../../src/stockrank/preprocessing.py) 与 [folds.py](../../src/stockrank/folds.py)。目前只用合成输入检查时间边界、训练统计隔离与保存加载；此前真实 50 股快照不在本轮工作区，不能把历史面板审计当成本轮真实 fold 的运行结果。模型训练、验证搜索、回测、模型导出和 Powell 股票后训练仍未完成。
+分区与预处理入口为 `prepare-folds`、`verify-folds` 和 Python `folds.load_fold`，代码见 [splits.py](../../src/stockrank/splits.py)、[preprocessing.py](../../src/stockrank/preprocessing.py) 与 [folds.py](../../src/stockrank/folds.py)。阶段 3 新增 [models.py](../../src/stockrank/models.py)、[metrics.py](../../src/stockrank/metrics.py) 与 [validation.py](../../src/stockrank/validation.py)，以及 `plan-validation`、`validate`、`verify-validation`。计划命令不拟合模型；`validate` 会实际拟合，应遵守当前只用合成输入检查的约定。
+
+此前真实 50 股快照不在本轮工作区，不能把历史面板审计当成本轮真实 fold 或模型的运行结果。真实股票的 192 次开发拟合尚未执行；最终重训、封存测试、配对区间、回测、模型本体导出和 Powell 股票后训练仍未完成。所有开发分支等待用户与 Neon 审查，并由用户明确通知后才合并，默认不创建 PR。
 
 本轮补充的是代码与学习讲解，既有教材定位沿用原来的[来源索引](reference_index.md)，没有重新核对原书或运行官方案例。现有 [PDF 导出](../learning-pdfs/README.md) 是此前版本，本轮没有重新生成；新增分区与预处理说明以本目录 Markdown 为准。
 
-分步操作入口是 [colab_workflow.ipynb](../../notebooks/colab_workflow.ipynb)。默认 `synthetic` 生成虚构数据，经实际筛选代码取 50 股，再执行审计、面板和四折预处理；不下载 Yahoo 行情、不训练模型。首次安装环境仍可能联网。使用真实数据时明确选择已有完整快照或显式允许新下载，详情见[第 9 章](09_colab_workflow.md)。Colab 的私有仓库登录、Drive 授权及浏览器下载仍需用户与 Neon 实机审查，不能用云端合成执行代替这些证据。
+分步操作入口是 [colab_workflow.ipynb](../../notebooks/colab_workflow.ipynb)。默认 `synthetic` 生成虚构数据，经实际筛选代码取 50 股，再执行审计、面板和四折预处理；不下载 Yahoo 行情，默认不训练模型。可选合成开发验证需要显式开启 `RUN_SYNTHETIC_VALIDATION`，仅接受明确标为合成的数据。首次安装环境仍可能联网。真实数据模式仍用于准备输入，不自动启动模型实验，详情见[第 9 章](09_colab_workflow.md)。Colab 的私有仓库登录、Drive 授权及浏览器下载仍需用户与 Neon 实机审查，不能用云端合成执行代替这些证据。
 
 ## 先分清三种“接口”
 

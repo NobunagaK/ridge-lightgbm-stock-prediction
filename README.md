@@ -1,7 +1,7 @@
 # ridge-lightgbm-stock-prediction
 Stock return prediction and ranking with Ridge regression and LightGBM, using price-volume features, time-based validation, and transaction-cost-aware backtesting.
 
-当前阶段：**时间分区与训练段预处理，并提供 Colab / Jupyter 分步入口**。已实现候选留档、股票池、开发面板、2020—2023 四轮时间向前分区，以及训练段截尾和标准化；模型搜索、评价及回测仍待开发。没有模型研究结果。
+当前阶段：**Ridge/LightGBM 模型封装与固定开发验证**。股票池、开发面板、四轮时间分区、训练段预处理、固定模型网格及逐周验证选择代码已实现；最终拟合、模型导出、回测及统计不确定性仍待开发。目前只有合成正确性检查，没有真实行情模型研究结果。
 
 工程基础、学习 PDF、股票池与面板、时间分区与训练段预处理均已实现。开发流程为：在用途明确的分支完成修改、提交、推送和必要检查，保留分支供用户与 Neon 运行和审查；等待用户明确通知后才合并到 `main`。测试与 CI 通过不会自动触发合并，默认不创建 PR。后续先完成本轮范围内全部代码和离线正确性测试，再在 Codex 云端运行完整训练流程，最后在本机使用同一代码、数据与配置重训复现。具体范围、训练顺序和待办见[实施路线](docs/implementation_roadmap.md)。
 
@@ -28,11 +28,12 @@ python -m pytest -q
 | `MODE` | `"synthetic"`：55 个虚构候选通过实际筛选代码选出 50 股，贯通审计、面板和四折预处理 |
 | `EXISTING_SNAPSHOT` | `""`：选择 `MODE = "existing"` 时，填写包含 manifest 和完整文件的正式 development 快照目录 |
 | `ALLOW_DOWNLOAD` | `False`：选择 `MODE = "download"` 且设为 `True`，才按 `configs/development.yaml` 获取新数据版本 |
+| `RUN_SYNTHETIC_VALIDATION` | `False`：默认只查看192次搜索计划；开启后仅允许明确的合成输入 |
 | `MOUNT_DRIVE` | `False`：需要在 Colab 交互授权并备份产物时再开启 |
 
 Notebook 使用 uv 准备 Python 3.12 项目虚拟环境，通过子进程执行核心代码；无需把工程依赖装进 notebook 内核，也不需要 GPU。默认合成数据路径不访问 Yahoo，首次安装依赖和克隆仓库仍可能联网。真实模式使用冻结的 `configs/universe.csv`，不自动重选正式股票池；重新下载不等于复现已有快照。
 
-当前显示数据审计、面板样例、四折统计及预处理前后数值，保存 `run_summary.json` 和本次输出 ZIP，可选 Drive 备份。**终点是模型输入的保存加载，不包含 Ridge/LightGBM 训练、验证搜索或回测。**云端合成执行与实际 Colab 登录、Drive 挂载是不同的验证；后者仍需用户与 Neon 实机审查。Notebook 与相关修改保留在开发分支，未经用户明确通知不合并。
+当前显示数据审计、面板样例、四折统计及训练/验证极值的预处理前后数值，保存 `run_summary.json` 和本次输出 ZIP，可选 Drive 备份。**默认不拟合预测模型；可选的合成验证调用同一套完整192次搜索代码并归档全部候选。**真实行情实验、最终拟合及回测尚未进行。云端合成执行与实际 Colab 登录、Drive 挂载是不同的验证；后者仍需用户与 Neon 实机审查。Notebook 与相关修改保留在开发分支，未经用户明确通知不合并。
 
 ## 小样本下载与审计
 
@@ -92,7 +93,7 @@ finance.yahoo.com
 
 - [实施路线与云端／本地训练顺序](docs/implementation_roadmap.md)：区分已交付内容、后续开发、已确定方案和备选研究思路。
 - [从工程基础到完整复现：学习路线](docs/learning/README.md)：九篇讲解原理、手算例子、代码入口、验证方法与 Colab/Jupyter 操作，明确已实现和待实现内容。
-- [Colab / Jupyter notebook](notebooks/colab_workflow.ipynb) / [操作讲解](docs/learning/09_colab_workflow.md)：默认合成数据流程，真实快照与新下载显式选择，当前执行到四折预处理。
+- [Colab / Jupyter notebook](notebooks/colab_workflow.ipynb) / [操作讲解](docs/learning/09_colab_workflow.md)：默认合成数据与预处理流程，可选合成验证；真实快照与新下载显式选择。
 - [两本书与项目的对应关系](docs/learning/book_alignment.md) / [原书与源码索引](docs/learning/reference_index.md)：已核对 MLFT 第三版和 Powell 2022 的关键页，记录官方代码版本及迁移差异。
 - [Powell 教材机制实验](docs/learning/08_book_labs.md)：可离线运行 SPSA、Gaussian 策略梯度与 KL 的独立 NumPy 核对。
 - [模型实现方式与 Ridge 教学例子](docs/learning/04_models.md)：正式基线使用本地模型库，项目负责数据和实验流程。
@@ -102,7 +103,7 @@ finance.yahoo.com
 - [Powell 后训练扩展计划](docs/powell_prediction_posttraining_research_plan.md)
 - [测试集接触记录](docs/holdout_access_log.md)
 
-下一阶段开发 Ridge/LightGBM 模型接口与验证搜索，再补齐评价、回测及完整复现入口。`validate`、`freeze`、`evaluate-test`、`build-report-assets` 尚未实现。数据与时间分区的离线命令见下文。
+下一阶段补齐最终拟合、模型保存加载、统计评价、回测及完整复现入口。`plan-validation`、`validate`、`verify-validation` 已实现；`freeze`、`evaluate-test`、`build-report-assets` 尚未实现。真实行情192次搜索仍等全部研究代码与离线检查完成后执行。
 
 ## 正式股票池与开发面板
 
@@ -140,3 +141,17 @@ X_valid = fold.x_validation  # 对应 fold.validation；其中标签可能缺失
 ```
 
 `model="lightgbm"` 取得同一批样本、同一训练阈值截尾后的未标准化特征。加载只恢复已保存参数，不重新拟合。JSON 的分位数插值方法、特征顺序、训练行数、均值/方差与常数特征规则均显式留存。真实股票池的 PR #3 快照当前未恢复到本工作区，本阶段使用合成数据完成单元与端到端检查，没有生成真实行情的 fold 统计或模型结果。
+
+## 固定开发验证
+
+```bash
+# 无需数据，不拟合模型：核对固定预算
+python -m stockrank.cli plan-validation
+# 目前仅用明确的合成分区包检查执行流程
+python -m stockrank.cli validate --folds data/folds/<synthetic-fold-id> --output-dir artifacts/validation
+python -m stockrank.cli verify-validation --validation artifacts/validation/<run-id>
+```
+
+每个模型 × 特征组各8个固定候选，4轮共192次拟合。Ridge使用 `alpha=n_train*lambda`；LightGBM使用固定CPU参数，无early stopping。候选用共同股票与周次评价，按四折合并后的周等权Rank IC选择；近似平局按协议优先较简单配置。任何一折失败或任一共同周预测常数会使候选不可选，每个年度都须至少有一个共同可评价周。
+
+输出包含192条任务记录、48个候选汇总、六个规格的选择或失败原因、每年共同评价掩码、各次预测与周指标、固定输入副本及哈希。中断保留已完成、已取消与未运行状态；没有导出最终模型权重。`validate`/`verify-validation` 的退出码为0（六规格选择完成）、2（研究运行/选择未完成），错误为1，中断为130。详见[模型学习说明](docs/learning/04_models.md)和[评价说明](docs/learning/05_evaluation_backtest.md)。

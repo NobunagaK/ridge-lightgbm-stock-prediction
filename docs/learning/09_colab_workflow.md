@@ -2,7 +2,7 @@
 
 入口是 [colab_workflow.ipynb](../../notebooks/colab_workflow.ipynb)。本章解释怎样运行、每一步在检查什么，以及怎样区分一次操作演示与真实研究复现。时间边界和预处理原理见[第 3 章](03_features_labels_splits.md)，产物与复现约定见[第 6 章](06_reproducibility.md)。
 
-**当前 notebook 到“开发数据 → 面板 → 四折分区 → 预处理保存加载”为止。**默认使用合成行情，不训练 Ridge 或 LightGBM，不搜索超参数、不回测，也不运行 Powell 股票后训练。后续模型部分只说明待开发事项，没有用占位结果代替实验。
+**默认 notebook 执行“开发数据 → 面板 → 四折分区 → 预处理保存加载”，并展示固定192次验证搜索计划。**默认不训练预测模型。模型封装和开发验证代码已实现，可以显式开启仅针对合成输入的验证检查；真实行情实验、最终拟合、回测和 Powell 股票后训练尚未进行。
 
 本章是项目运行说明，沿用已登记的协议和[教材来源索引](reference_index.md)；新增 notebook 不代表已经复现 MLFT 官方原工程，也没有在本轮重新核对原书。
 
@@ -29,7 +29,7 @@ Notebook 通过子进程调用项目虚拟环境中的 Python，避免依赖 Col
 2. 先读参数单元格，保留 `MODE = "synthetic"`、`ALLOW_DOWNLOAD = False`、`MOUNT_DRIVE = False`。
 3. 执行仓库与 Python 环境准备。核对实际 checkout、Git commit、Python 版本及依赖检查输出。
 4. 按顺序执行数据、审计、面板、四折预处理和加载展示单元格。遇到异常先停在失败步骤，不跳过后继续生成成功摘要。
-5. 查看审计、样本及逐折统计，保存 `run_summary.json` 和本次输出 ZIP。通过后，再考虑已有真实快照或显式下载模式。
+5. 第8节同时观察训练前6行和验证 ret_5 两端极值，核对它们使用相同训练阈值；第9节默认只查看搜索计划。保存 `run_summary.json` 和本次输出 ZIP。通过后，再考虑已有真实快照或显式下载模式。
 
 当前默认 `REPO_REF = "feat/temporal-splits-preprocessing"`。分支内容会随开发变化，复核时应记录运行打印的实际 commit；不能仅凭分支名声称两次使用了完全相同代码。代码保留在开发分支，供用户与 Neon 运行审查；默认不创建 PR，只有用户明确通知后才合并。
 
@@ -45,7 +45,7 @@ Notebook 通过子进程调用项目虚拟环境中的 Python，避免依赖 Col
 
 `EXISTING_SNAPSHOT` 默认是空字符串。使用 `existing` 时应填**包含 `manifest.json` 的快照目录**，目录内还需要清单列出的全部文件。随意准备一份 OHLCV CSV 不能替代已记录来源与哈希的完整快照；复制时也不能只拿走派生 CSV，遗漏审计和原始记录。
 
-开关使用 Python 布尔值，例如 `ALLOW_DOWNLOAD = True`，不能写成带引号的 `"True"` 或 `"False"`。Notebook 会拒绝字符串开关，防止把非空字符串误当成下载许可。需要运行完整离线测试时设置 `RUN_OFFLINE_TESTS = True`；它不会训练正式预测模型。
+开关使用 Python 布尔值，例如 `ALLOW_DOWNLOAD = True`，不能写成带引号的 `"True"` 或 `"False"`。Notebook 会拒绝字符串开关，防止把非空字符串误当成下载许可。需要运行完整离线测试时设置 `RUN_OFFLINE_TESTS = True`；测试会拟合小型合成模型以核对代码，不进行真实行情实验。
 
 真实数据模式复用仓库已经冻结的 `configs/universe.csv`，不会在 Colab 中悄悄重选股票。若确需重新准备股票池，按[第 2 章](02_data_and_cleaning.md)的候选来源、2015 年筛选和名单冻结流程另行执行，并产生新来源记录。
 
@@ -62,7 +62,7 @@ Notebook 通过子进程调用项目虚拟环境中的 Python，避免依赖 Col
 | 预处理前后数值 | 验证输入是否只套用训练阈值？Ridge 与 LightGBM 的输入差别是否仅来自规定的尺度变换？ |
 | 保存后再次加载 | 列顺序、`row_id` 和冻结参数是否保持一致？加载是否没有重新拟合统计？ |
 
-例如训练特征 `[0, 10, 20, 30, 40]` 的 1%/99% 线性插值阈值为 `0.4` 和 `39.6`。验证值 `100` 应被截为 `39.6`，而不是重新抬高阈值。完整手算见[第 3 章](03_features_labels_splits.md)。Notebook 的标准化展示是输入变换示例；它没有学习股票收益模型的系数。
+例如训练特征 `[0, 10, 20, 30, 40]` 的 1%/99% 线性插值阈值为 `0.4` 和 `39.6`。验证值 `100` 应被截为 `39.6`，而不是重新抬高阈值。完整手算见[第 3 章](03_features_labels_splits.md)。第8节的标准化展示只进行输入变换；只有明确开启第9节的合成验证才会拟合合成数据上的模型系数或树。
 
 真实行情和合成行情即使都形成 50 股面板，也不能互换结论。应以本轮实际输出为准，不把旧审计中的 20,850 行或其他历史统计复制过来，冒充这一次运行的测量。
 
@@ -107,7 +107,7 @@ UNIVERSE_METADATA_PATH = "/path/to/unpacked/inputs/metadata/universe_metadata.js
 | `existing` 找不到文件 | `EXISTING_SNAPSHOT` 是否为完整快照目录；当前机器或 Drive 是否确实拥有该目录 |
 | 哈希不一致 | 是否复制漏文件、换行被改写或内容被覆盖；保留原证据，不通过改清单消除报错 |
 | 下载部分失败或审计不通过 | 查看原始快照的失败与审计记录，解决问题后重试；不为了凑齐 50 股换掉失败证券 |
-| 想运行 `validate` 或回测 | 这些完整实验入口尚未实现；当前 notebook 的终点就是准备并加载模型输入 |
+| 想运行 `validate` 或回测 | `validate` 已实现；真实行情实验仍需等待全部研究代码完成，回测入口尚未实现 |
 
 ## 自检与下一步
 
@@ -116,4 +116,14 @@ UNIVERSE_METADATA_PATH = "/path/to/unpacked/inputs/metadata/universe_metadata.js
 3. 为什么 notebook 内核与项目虚拟环境可以使用不同的 Python，而项目代码仍应固定在 3.12？
 4. 如果只保存 `.ipynb`，哪些文件可能在运行时结束后丢失？
 
-后续按[实施路线](../implementation_roadmap.md)补齐模型接口与验证搜索、评价回测、模型导出和完整复现入口。完整代码及离线检查就绪后，再运行 Codex 云端真实实验，最后本机独立重训；增加 Colab 操作入口不会提前解封测试期或改变这条顺序。
+后续按[实施路线](../implementation_roadmap.md)补齐最终拟合与模型导出、统计评价、回测和完整复现入口。完整代码及离线检查就绪后，再运行 Codex 云端真实实验，最后本机独立重训；增加 Colab 操作入口不会提前解封测试期或改变这条顺序。
+
+## 9.8 可选的合成模型验证
+
+把 `RUN_SYNTHETIC_VALIDATION = True` 后，从参数单元格重新顺序运行。默认 `MODE="synthetic"` 生成的输入会带合成标记；恢复该合成快照的 `existing` 模式也能运行。普通真实快照以及 `download` 模式的真实数据不能通过这个 notebook 开关开始验证拟合，避免提前启动研究实验。
+
+该步骤调用 [validation.py](../../src/stockrank/validation.py)，不在 notebook 内另写训练算法。它执行固定192次拟合、逐周Rank IC/MSE和六规格选择；默认False只生成计划。输出 `plan.json`、`trials.json`、`candidate_summary.json`、`selection.json` 和每次预测/周指标，均可纳入ZIP；运行摘要如实记录是否拟合及验证状态。
+
+某个候选训练完成不一定有效：任一共同评价周全常数预测，或某一fold失败，会使该候选不可选。如果某规格没有有效候选，状态为failed；不能只看跑到了192/192就声称研究成功。时间、缺失、等周平均和平局规则见[第4章](04_models.md)与[第5章](05_evaluation_backtest.md)。合成指标仅验证执行与计算，不用于判断哪个模型在市场上更好。
+
+参数 `REPO_REF` 和 Colab链接当前继续指向开发分支。用户与 Neon 检查并明确通知合并后，才把默认值和相关链接一起改为 `main`；本轮不提前改动。
