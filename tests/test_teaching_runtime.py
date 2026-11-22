@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import subprocess
 import sys
+from types import ModuleType, SimpleNamespace
 import zipfile
 
 import pytest
@@ -24,6 +25,25 @@ def session(tmp_path):
     (repo / "src/stockrank").mkdir(parents=True)
     (repo / "pyproject.toml").write_text("")
     return teaching.TeachingSession(repo, "stage1", output_root=tmp_path / "outputs")
+
+
+def mock_colab(monkeypatch, download):
+    google = ModuleType("google")
+    google.__path__ = []
+    colab = ModuleType("google.colab")
+    colab.files = SimpleNamespace(download=download)
+    google.colab = colab
+    monkeypatch.setitem(sys.modules, "google", google)
+    monkeypatch.setitem(sys.modules, "google.colab", colab)
+
+
+def export_session(tmp_path, monkeypatch):
+    lab = session(tmp_path)
+    lab.run_dir.mkdir(parents=True)
+    lab.ready = True
+    lab.metadata = {"lesson": "stage1", "synthetic": True, "holdout_accessed": False}
+    monkeypatch.setattr(teaching.importlib.metadata, "version", lambda name: "fixture-version")
+    return lab
 
 
 def test_project_kernel_guard_precedes_environment_install(tmp_path, monkeypatch):
@@ -62,15 +82,12 @@ def test_run_rejects_wrong_stage_paths_and_source_changes(tmp_path, monkeypatch)
 
 
 def test_archive_contains_only_registered_artifacts_and_verified_hashes(tmp_path, monkeypatch):
-    lab = session(tmp_path)
-    lab.run_dir.mkdir(parents=True)
-    lab.ready = True
-    lab.metadata = {"lesson": "stage1", "synthetic": True, "holdout_accessed": False}
+    lab = export_session(tmp_path, monkeypatch)
     tracked = lab.run_dir / "records.json"
     tracked.write_text('{"synthetic":true}')
     (lab.run_dir / "not-in-session.txt").write_text("not a teaching output")
     lab.files.add(tracked)
-    monkeypatch.setattr(teaching.importlib.metadata, "version", lambda name: "fixture-version")
+    mock_colab(monkeypatch, forbidden)
     archive = Path(lab.export())
     with zipfile.ZipFile(archive) as package:
         assert set(package.namelist()) == {"records.json", "manifest.json"}
@@ -78,6 +95,49 @@ def test_archive_contains_only_registered_artifacts_and_verified_hashes(tmp_path
         manifest = json.loads(package.read("manifest.json"))
         assert manifest["synthetic"] is True
         assert manifest["files"] == {"records.json": hashlib.sha256(tracked.read_bytes()).hexdigest()}
+
+
+def test_export_rejects_string_flag_before_writing(tmp_path, monkeypatch):
+    lab = export_session(tmp_path, monkeypatch)
+    mock_colab(monkeypatch, forbidden)
+    with pytest.raises(TypeError, match="download"):
+        lab.export(download="False")
+    assert list(lab.run_dir.iterdir()) == []
+
+
+def test_colab_download_receives_the_completed_archive(tmp_path, monkeypatch):
+    lab = export_session(tmp_path, monkeypatch)
+    requested = []
+
+    def download(path):
+        with zipfile.ZipFile(path) as package:
+            assert package.testzip() is None
+            assert json.loads(package.read("manifest.json"))["synthetic"] is True
+        requested.append(path)
+
+    mock_colab(monkeypatch, download)
+    archive = lab.export(download=True)
+    assert requested == [archive] and Path(archive).is_file()
+
+
+def test_download_outside_colab_keeps_the_zip(tmp_path, monkeypatch, capsys):
+    lab = export_session(tmp_path, monkeypatch)
+    monkeypatch.setitem(sys.modules, "google.colab", None)
+    archive = lab.export(download=True)
+    assert Path(archive).is_file()
+    assert "当前不是 Colab" in capsys.readouterr().out
+
+
+def test_failed_browser_request_keeps_the_zip(tmp_path, monkeypatch, capsys):
+    lab = export_session(tmp_path, monkeypatch)
+
+    def interrupted(path):
+        raise RuntimeError("browser unavailable")
+
+    mock_colab(monkeypatch, interrupted)
+    archive = lab.export(download=True)
+    assert Path(archive).is_file()
+    assert "下载请求失败" in capsys.readouterr().out
 
 
 def test_runner_rejects_unknown_lesson_before_writing(tmp_path):

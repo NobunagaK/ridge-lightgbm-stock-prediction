@@ -21,6 +21,8 @@ python -m pytest -q
 
 先学机制时，从[阶段 1：数据与特征](notebooks/01_data_and_features.ipynb)、[阶段 2：时间分区与预处理](notebooks/02_splits_preprocessing.ipynb)、[阶段 3：模型与验证](notebooks/03_models_validation.ipynb)开始。三本可独立启动，共 29 个固定合成教学步骤，包含手算、项目函数核对、图表、反例及练习；运行和下载方式见[Notebook 导航](notebooks/README.md)。阶段 3 会拟合小型合成模型，正式股票训练和完整 192 次网格不会由这些教学本自动启动。
 
+专项本末格默认只保存教学 ZIP；在 Colab 设置 `DOWNLOAD_ZIP = True` 可请求浏览器下载。下载失败时归档仍保留，可按输出路径从文件列表保存；请核对浏览器实际下载结果。
+
 打开 [notebooks/colab_workflow.ipynb](notebooks/colab_workflow.ipynb)，按顺序运行；原理和操作说明见[学习第 9 章](docs/learning/09_colab_workflow.md)。当前默认使用开发分支 `feat/temporal-splits-preprocessing`，运行时应记录实际 Git commit。私有仓库需要在 Colab 授权或通过 notebook 的隐藏输入提供只读凭据；也可复用已有本地 checkout。
 
 [在 Google Colab 打开](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/feat/temporal-splits-preprocessing/notebooks/colab_workflow.ipynb)。如私有仓库授权尚未连通，也可从 GitHub 下载 `.ipynb`，再到 Colab 上传打开。

@@ -170,8 +170,12 @@ class TeachingSession:
         _name(name)
         import matplotlib.pyplot as plt
 
-        fig.text(.99, -.02, f"SYNTHETIC teaching | {self.lesson} | {self.metadata['git_commit'][:7]}",
-                 ha="right", fontsize=8, color="#555555")
+        # Tight bounds include labels and external legends; their units are inches.
+        fig.canvas.draw()
+        content_bounds = fig.get_tightbbox(fig.canvas.get_renderer())
+        footer_y = (content_bounds.y0 - 10 / 72) / fig.get_size_inches()[1]
+        fig.text(.99, footer_y, f"SYNTHETIC teaching | {self.lesson} | {self.metadata['git_commit'][:7]}",
+                 ha="right", va="top", fontsize=8, color="#555555")
         suffix = uuid4().hex[:8]
         for extension in ("png", "pdf"):
             path = self.run_dir / f"{name}-{suffix}.{extension}"
@@ -180,9 +184,11 @@ class TeachingSession:
         plt.show()
         plt.close(fig)
 
-    def export(self):
-        """Export this session's JSON and figures with hashes, not repository files."""
+    def export(self, *, download=False):
+        """Save a teaching ZIP; optionally request its download in a Colab browser."""
         self._require_ready()
+        if type(download) is not bool:
+            raise TypeError("download 必须是 True 或 False，不能是字符串或数字。")
         plotting = {name: importlib.metadata.version(name) for name in ("numpy", "matplotlib")}
         manifest = {**self.metadata, "plotting_environment": plotting,
                     "files": {p.name: _sha256(p) for p in sorted(self.files)}}
@@ -195,9 +201,26 @@ class TeachingSession:
         print("教学产物 ZIP：", archive)
         print("SHA-256：", _sha256(archive))
         try:
-            from IPython.display import FileLink, display
-            display(FileLink(str(archive)))
+            from google.colab import files as colab_files
         except ImportError:
-            pass
-        print("Colab 可从左侧文件列表下载；运行时结束前保存 ZIP。")
+            colab_files = None
+        if colab_files is not None:
+            if download:
+                try:
+                    colab_files.download(str(archive))
+                except Exception as exc:
+                    print(f"Colab 下载请求失败（{type(exc).__name__}: {exc}）；ZIP 已保存，可从左侧文件列表下载。")
+                else:
+                    print("已向 Colab 浏览器请求下载；请确认浏览器实际保存了 ZIP。")
+            else:
+                print("Colab 可从左侧文件列表下载；需要浏览器下载时设 download=True。")
+        else:
+            if download:
+                print("当前不是 Colab，未发起浏览器下载；ZIP 已保存到上述路径。")
+            try:
+                from IPython.display import FileLink, display
+                display(FileLink(str(archive)))
+            except ImportError:
+                pass
+        print("运行时结束前保存 ZIP；归档路径仍作为返回值提供。")
         return str(archive)
