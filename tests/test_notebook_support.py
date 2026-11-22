@@ -119,3 +119,93 @@ def test_synthetic_inputs_reach_normal_panel_and_four_folds(synthetic_run):
         fold = load_fold(folds, year)
         assert len(fold.train) > 0 and len(fold.validation) > 0
         assert fold.x_train.shape[1] == fold.x_validation.shape[1] == 15
+
+
+def test_eda_uses_frozen_training_membership_and_reads_all_development_labels(
+        synthetic_run, tmp_path, monkeypatch):
+    import ast
+    import sys
+
+    import numpy as np
+    from lightgbm import LGBMRegressor
+    from sklearn.linear_model import Ridge
+
+    from stockrank import models
+    from stockrank.preprocessing import FoldPreprocessor
+    from stockrank.splits import load_panel
+
+    paths, panel, folds, _ = synthetic_run
+    repository = Path(__file__).resolve().parents[1]
+    notebook = repository / "notebooks" / "colab_workflow.ipynb"
+    document = json.loads(notebook.read_text(encoding="utf-8"))
+    cell, = [cell for cell in document["cells"] if cell.get("id") == "eda-data"]
+    parsed = ast.parse("".join(cell["source"]))
+    call, = [node for node in ast.walk(parsed) if isinstance(node, ast.Call)
+             and isinstance(node.func, ast.Name) and node.func.id == "run_project"]
+    script = ast.literal_eval(call.args[0])
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("EDA must not refit preprocessing, train models or access the network")
+
+    monkeypatch.setattr(FoldPreprocessor, "fit", forbidden)
+    monkeypatch.setattr(models, "fit_model", forbidden)
+    monkeypatch.setattr(Ridge, "fit", forbidden)
+    monkeypatch.setattr(LGBMRegressor, "fit", forbidden)
+    monkeypatch.setattr(data, "download_history", forbidden)
+    monkeypatch.setattr(data.yf, "download", forbidden)
+    monkeypatch.setattr(data.requests.Session, "request", forbidden)
+    monkeypatch.setattr(socket, "create_connection", forbidden)
+    monkeypatch.setattr(socket.socket, "connect", forbidden)
+
+    source_files = {path for root in (Path(paths["snapshot"]), panel, folds)
+                    for path in root.rglob("*") if path.is_file()}
+    before = {path: sha256_file(path) for path in source_files | {notebook}}
+    run, output = tmp_path / "run", tmp_path / "eda"
+    run.mkdir()
+    output.mkdir()
+    (run / "inputs.json").write_text(json.dumps({"snapshot": paths["snapshot"]}), encoding="utf-8")
+    (run / "settings.json").write_text(json.dumps({
+        "git_commit": "fixture-commit", "git_worktree_dirty": False,
+    }), encoding="utf-8")
+    (run / "folds_path.txt").write_text(str(folds), encoding="utf-8")
+    monkeypatch.chdir(repository)
+    monkeypatch.setattr(sys, "argv", ["notebook-eda", str(run), str(output)])
+    exec(compile(script, str(notebook) + ":eda-data", "exec"), {})
+    payload = json.loads((output / "plot_data.json").read_text(encoding="utf-8"))
+
+    frozen = load_fold(folds, 2020, "F3", model="ridge")
+    names = list(frozen.preprocessor.feature_names)
+    assert payload["feature_names"] == names
+    assert payload["train_rows"] == len(frozen.train)
+    assert payload["train_row_ids"] == frozen.train.row_id.tolist()
+    expected_correlation = frozen.train[names].corr(method="spearman").to_numpy()
+    np.testing.assert_allclose(payload["spearman"], expected_correlation, atol=1e-10, rtol=1e-9)
+    clipped = frozen.preprocessor.transform(frozen.train, model="lightgbm")
+    for name, values in payload["transforms"].items():
+        index = names.index(name)
+        np.testing.assert_array_equal(values["raw"], frozen.train[name].to_numpy())
+        np.testing.assert_array_equal(values["clipped"], clipped[name].to_numpy())
+        np.testing.assert_array_equal(values["standardized"], frozen.x_train[name].to_numpy())
+        assert (values["lower"], values["upper"]) == (
+            frozen.preprocessor.lower[index], frozen.preprocessor.upper[index])
+
+    complete_panel = load_panel(folds / "panel.csv")
+    annual = pd.DataFrame(payload["annual"]).set_index("entry_year")
+    assert annual.index.tolist() == list(range(2016, 2024))
+    assert annual.stock_weeks.sum() == len(complete_panel) == 20850
+    assert annual.available.sum() == int(complete_panel.label_available.sum()) == 20800
+    assert annual.missing.sum() == 50
+    for year in annual.index:
+        rows = complete_panel.loc[complete_panel.entry_session.dt.year.eq(year)]
+        assert annual.loc[year, "stock_weeks"] == len(rows)
+        assert annual.loc[year, "missing_reasons"] == (
+            rows.loc[~rows.label_available, "label_reason"].value_counts().to_dict())
+        np.testing.assert_array_equal(payload["labels_pct"][str(year)],
+                                      100 * rows.loc[rows.label_available, "label"].to_numpy())
+    assert payload["synthetic"] is True and payload["holdout_accessed"] is False
+    assert payload["git_commit"] == "fixture-commit" and payload["git_worktree_dirty"] is False
+    assert payload["folds_manifest_sha256"] == before[folds / "manifest.json"]
+    assert payload["panel_sha256"] == before[folds / "panel.csv"]
+    assert payload["snapshot_manifest_sha256"] == before[Path(paths["snapshot"]) / "manifest.json"]
+    assert payload["notebook_sha256"] == before[notebook]
+    assert {path: sha256_file(path) for path in before} == before
