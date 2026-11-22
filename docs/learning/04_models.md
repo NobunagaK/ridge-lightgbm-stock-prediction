@@ -1,5 +1,7 @@
 # 4. Ridge 与 LightGBM：原理和实现边界
 
+配套[第 12 章](12_models_validation_lab.md)与[阶段 3 Notebook](../../notebooks/03_models_validation.ipynb)进一步展开 Ridge 路径、手算树分裂与提升更新、官方接口和验证选择；全部为明确的合成机制实验。
+
 阅读定位：MLFT §11.2，书页 255–258；§12.2，书页 290–295。前者解释收缩和尺度，后者解释逐步修正和树的复杂度，见[参考索引 J11/J12](reference_index.md)。
 
 时间分区、训练段预处理和输入保存加载已实现；[models.py](../../src/stockrank/models.py) 现已提供官方 Ridge/LightGBM 适配和固定候选网格。本阶段开发模型与四折验证代码，检查范围为合成输入；没有运行真实股票的 192 次拟合。最终重训、封存测试、回测和模型本体的持久化仍待实现。本章的教学例子不属于真实股票实验结果。

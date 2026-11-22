@@ -19,6 +19,8 @@ python -m pytest -q
 
 ## Colab / Jupyter 分步入口
 
+先学机制时，从[阶段 1：数据与特征](notebooks/01_data_and_features.ipynb)、[阶段 2：时间分区与预处理](notebooks/02_splits_preprocessing.ipynb)、[阶段 3：模型与验证](notebooks/03_models_validation.ipynb)开始。三本可独立启动，共 29 个固定合成教学步骤，包含手算、项目函数核对、图表、反例及练习；运行和下载方式见[Notebook 导航](notebooks/README.md)。阶段 3 会拟合小型合成模型，正式股票训练和完整 192 次网格不会由这些教学本自动启动。
+
 打开 [notebooks/colab_workflow.ipynb](notebooks/colab_workflow.ipynb)，按顺序运行；原理和操作说明见[学习第 9 章](docs/learning/09_colab_workflow.md)。当前默认使用开发分支 `feat/temporal-splits-preprocessing`，运行时应记录实际 Git commit。私有仓库需要在 Colab 授权或通过 notebook 的隐藏输入提供只读凭据；也可复用已有本地 checkout。
 
 [在 Google Colab 打开](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/feat/temporal-splits-preprocessing/notebooks/colab_workflow.ipynb)。如私有仓库授权尚未连通，也可从 GitHub 下载 `.ipynb`，再到 Colab 上传打开。
@@ -96,7 +98,7 @@ finance.yahoo.com
 - [各阶段展开计划与学习交付](docs/stage_delivery_plan.md)：每阶段的输入输出、步骤、专属 Notebook 实验/图表、深入知识主题和验收要求，单独标记工程与教学完成度。
 - [深入知识文档与 Notebook 教学标准](docs/learning/teaching_standard.md)：先修知识、直觉、推导、手算、反例、迁移练习与验证，包含标准化影响 Ridge 正则化的教学示例。
 - [实施路线与云端／本地训练顺序](docs/implementation_roadmap.md)：区分已交付内容、后续开发、已确定方案和备选研究思路。
-- [从工程基础到完整复现：学习路线](docs/learning/README.md)：九篇讲解原理、手算例子、代码入口、验证方法与 Colab/Jupyter 操作，明确已实现和待实现内容。
+- [从工程基础到完整复现：学习路线](docs/learning/README.md)：十二篇讲解原理、手算例子、代码入口、验证方法与 Colab/Jupyter 操作，新增阶段 1—3 的深入实验讲义，明确已实现和待实现内容。
 - [Colab / Jupyter notebook](notebooks/colab_workflow.ipynb) / [操作讲解](docs/learning/09_colab_workflow.md)：默认合成数据与预处理流程，可选合成验证；真实快照与新下载显式选择。
 - [两本书与项目的对应关系](docs/learning/book_alignment.md) / [原书与源码索引](docs/learning/reference_index.md)：已核对 MLFT 第三版和 Powell 2022 的关键页，记录官方代码版本及迁移差异。
 - [Powell 教材机制实验](docs/learning/08_book_labs.md)：可离线运行 SPSA、Gaussian 策略梯度与 KL 的独立 NumPy 核对。

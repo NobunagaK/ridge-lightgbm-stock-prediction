@@ -1,0 +1,111 @@
+"""Guards and artifact boundaries for the standalone synthetic teaching notebooks."""
+
+import hashlib
+import json
+from pathlib import Path
+import subprocess
+import sys
+import zipfile
+
+import pytest
+
+from notebooks import teaching
+
+
+REPO = Path(__file__).resolve().parents[1]
+
+
+def forbidden(*args, **kwargs):
+    pytest.fail("The guard must stop before a process, installation or network request")
+
+
+def session(tmp_path):
+    repo = tmp_path / "repo"
+    (repo / "src/stockrank").mkdir(parents=True)
+    (repo / "pyproject.toml").write_text("")
+    return teaching.TeachingSession(repo, "stage1", output_root=tmp_path / "outputs")
+
+
+def test_project_kernel_guard_precedes_environment_install(tmp_path, monkeypatch):
+    lab = session(tmp_path)
+    monkeypatch.setattr(sys, "prefix", str(lab.repo / ".venv"))
+    monkeypatch.setattr(subprocess, "run", forbidden)
+    with pytest.raises(RuntimeError, match="独立"):
+        lab.prepare()
+    assert not lab.run_dir.exists()
+
+
+def test_relative_output_root_is_fixed_before_subprocess_changes_cwd(tmp_path, monkeypatch):
+    lab = session(tmp_path)
+    monkeypatch.chdir(tmp_path)
+    relative = teaching.TeachingSession(lab.repo, "stage1", output_root="relative-results")
+    assert relative.run_dir.is_absolute()
+    assert relative.run_dir.parent == tmp_path / "relative-results"
+
+
+def test_run_rejects_wrong_stage_paths_and_source_changes(tmp_path, monkeypatch):
+    lab = session(tmp_path)
+    monkeypatch.setattr(subprocess, "run", forbidden)
+    with pytest.raises(RuntimeError, match="setup"):
+        lab.run("stage1", "records")
+    lab.ready = True
+    with pytest.raises(ValueError, match="belong"):
+        lab.run("stage2", "timeline")
+    with pytest.raises(ValueError, match="lowercase"):
+        lab.run("stage1", "../escape")
+    source = lab.repo / "example.py"
+    source.write_text("version=1")
+    lab.metadata = {"source_sha256": {"example.py": teaching._sha256(source)}}
+    source.write_text("version=2")
+    with pytest.raises(RuntimeError, match="源码"):
+        lab.run("stage1", "records")
+
+
+def test_archive_contains_only_registered_artifacts_and_verified_hashes(tmp_path, monkeypatch):
+    lab = session(tmp_path)
+    lab.run_dir.mkdir(parents=True)
+    lab.ready = True
+    lab.metadata = {"lesson": "stage1", "synthetic": True, "holdout_accessed": False}
+    tracked = lab.run_dir / "records.json"
+    tracked.write_text('{"synthetic":true}')
+    (lab.run_dir / "not-in-session.txt").write_text("not a teaching output")
+    lab.files.add(tracked)
+    monkeypatch.setattr(teaching.importlib.metadata, "version", lambda name: "fixture-version")
+    archive = Path(lab.export())
+    with zipfile.ZipFile(archive) as package:
+        assert set(package.namelist()) == {"records.json", "manifest.json"}
+        assert package.testzip() is None
+        manifest = json.loads(package.read("manifest.json"))
+        assert manifest["synthetic"] is True
+        assert manifest["files"] == {"records.json": hashlib.sha256(tracked.read_bytes()).hexdigest()}
+
+
+def test_runner_rejects_unknown_lesson_before_writing(tmp_path):
+    target = tmp_path / "output.json"
+    result = subprocess.run([
+        sys.executable, str(REPO / "notebooks/lesson_runner.py"), "--lesson", "stockrank.data",
+        "--step", "download", "--output", str(target),
+    ], cwd=REPO, capture_output=True, text=True)
+    assert result.returncode != 0
+    assert not target.exists()
+
+
+def test_existing_old_checkout_is_reported_without_clone_or_install(tmp_path, monkeypatch):
+    lab = session(tmp_path)
+    monkeypatch.setattr(subprocess, "check_output", lambda *args, **kwargs: "old-commit\n")
+    monkeypatch.setattr(subprocess, "run", forbidden)
+    namespace = {"REPO_PATH": str(lab.repo), "REPO_REF": "main", "EXPECTED_COMMIT": "", "LESSON": "stage1"}
+    source = (REPO / "notebooks/_teaching_bootstrap.py").read_text(encoding="utf-8")
+    with pytest.raises(RuntimeError, match="缺少教学文件"):
+        exec(compile(source, "teaching-bootstrap", "exec"), namespace)
+
+
+def test_standalone_notebooks_use_identical_shared_bootstrap_and_clean_outputs():
+    canonical = (REPO / "notebooks/_teaching_bootstrap.py").read_text(encoding="utf-8")
+    for filename in teaching.LESSONS.values():
+        document = json.loads((REPO / "notebooks" / filename).read_text(encoding="utf-8"))
+        bootstrap, = [cell for cell in document["cells"] if cell["id"] == "shared-bootstrap"]
+        assert "".join(bootstrap["source"]) == canonical
+        for cell in document["cells"]:
+            if cell["cell_type"] == "code":
+                assert cell["execution_count"] is None and cell["outputs"] == []

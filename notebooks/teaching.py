@@ -1,0 +1,203 @@
+"""Shared notebook control and display; calculations run in the locked project Python."""
+
+from datetime import datetime, timezone
+import hashlib
+import html
+import importlib.metadata
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+from uuid import uuid4
+import zipfile
+
+
+LESSONS = {
+    "stage1": "01_data_and_features.ipynb",
+    "stage2": "02_splits_preprocessing.ipynb",
+    "stage3": "03_models_validation.ipynb",
+}
+UV_VERSION = "0.13.6"
+
+
+def _sha256(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+_IMPORTED_SOURCE_SHA256 = _sha256(__file__)
+
+
+def _name(value):
+    if not isinstance(value, str) or re.fullmatch(r"[a-z0-9][a-z0-9_]*", value) is None:
+        raise ValueError("Use a lowercase step/figure name containing letters, digits and underscores")
+    return value
+
+
+def _json(path, value):
+    Path(path).write_text(json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + "\n",
+                          encoding="utf-8")
+
+
+class TeachingSession:
+    """Run isolated synthetic lesson steps and retain auditable teaching artifacts."""
+
+    def __init__(self, repo, lesson, *, output_root=None):
+        if lesson not in LESSONS:
+            raise ValueError("Unknown teaching lesson")
+        self.repo = Path(repo).resolve()
+        if not (self.repo / "pyproject.toml").is_file() or not (self.repo / "src/stockrank").is_dir():
+            raise ValueError("Expected the stockrank repository checkout")
+        self.lesson = lesson
+        self.project_python = self.repo / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+        self.run_dir = Path(output_root or self.repo / "data/teaching_runs").resolve() / (
+            datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") + "-" + lesson + "-" + uuid4().hex[:8])
+        self.env = os.environ.copy()
+        for key in ("VIRTUAL_ENV", "PYTHONPATH", "UV_PROJECT_ENVIRONMENT"):
+            self.env.pop(key, None)
+        self.env["UV_CACHE_DIR"] = str(self.repo / ".cache/uv")
+        self.ready = False
+        self.files = set()
+
+    def prepare(self):
+        """Provision only the project environment; do not install plotting/kernel packages."""
+        if Path(sys.prefix).resolve() == (self.repo / ".venv").resolve():
+            raise RuntimeError("请使用项目 .venv 之外的独立 notebook 内核，避免 uv 同步卸载当前内核。")
+        if _sha256(__file__) != _IMPORTED_SOURCE_SHA256:
+            raise RuntimeError("共享教学代码已改变；请重启 notebook 内核后重新运行。")
+        if self.ready:
+            return
+        uv_path = shutil.which("uv")
+        command = [uv_path] if uv_path else [sys.executable, "-m", "uv"]
+        probe = subprocess.run(command + ["--version"], capture_output=True, text=True,
+                               check=False, env=self.env)
+        if probe.returncode or probe.stdout.split()[1:2] != [UV_VERSION]:
+            # Install the controller in the independent notebook kernel, not the project venv.
+            if importlib.util.find_spec("pip") is None:
+                subprocess.run([sys.executable, "-m", "ensurepip", "--upgrade"], check=True)
+            subprocess.run([sys.executable, "-m", "pip", "install", "uv==" + UV_VERSION], check=True)
+            command = [sys.executable, "-m", "uv"]
+        subprocess.run(command + ["sync", "--frozen", "--python", "3.12"], cwd=self.repo,
+                       env=self.env, check=True)
+        versions = subprocess.check_output([
+            str(self.project_python), "-c",
+            "import sys,json,importlib.metadata as m; print(json.dumps({'python':sys.version,"
+            "'packages':{n:m.version(n) for n in ('numpy','pandas','scikit-learn','lightgbm')}}))",
+        ], cwd=self.repo, env=self.env, text=True)
+        source_paths = [self.repo / "uv.lock", self.repo / "notebooks" / LESSONS[self.lesson],
+                        self.repo / "notebooks/teaching.py", self.repo / "notebooks/lesson_runner.py",
+                        self.repo / "notebooks/_teaching_bootstrap.py",
+                        self.repo / "notebooks/lessons" / (self.lesson + ".py")]
+        source_paths.extend(sorted((self.repo / "src/stockrank").glob("*.py")))
+        self.metadata = {
+            "purpose": "independent_synthetic_teaching", "lesson": self.lesson,
+            "synthetic": True, "holdout_accessed": False,
+            "git_commit": self._git("rev-parse", "HEAD"),
+            "git_branch": self._git("branch", "--show-current"),
+            "git_worktree_dirty": bool(self._git("status", "--porcelain")),
+            "project_environment": json.loads(versions),
+            "source_sha256": {p.relative_to(self.repo).as_posix(): _sha256(p) for p in source_paths},
+        }
+        self.run_dir.mkdir(parents=True, exist_ok=False)
+        _json(self.run_dir / "session.json", self.metadata)
+        self.files.add(self.run_dir / "session.json")
+        self.ready = True
+        print("SYNTHETIC 教学实验；不下载行情、不读取真实训练/测试数据。")
+        print("代码：", self.metadata["git_commit"], "未提交修改：", self.metadata["git_worktree_dirty"])
+        print("计算环境：", self.metadata["project_environment"])
+        print("产物目录：", self.run_dir)
+
+    def _git(self, *args):
+        return subprocess.check_output(["git", *args], cwd=self.repo, text=True).strip()
+
+    def _require_ready(self):
+        if not self.ready:
+            raise RuntimeError("Run the shared setup cell (lab.prepare) first")
+
+    def run(self, lesson, step):
+        """Run one explicitly named lesson step; repeated cells keep separate records."""
+        self._require_ready()
+        if lesson != self.lesson:
+            raise ValueError("The step must belong to this notebook's lesson")
+        _name(step)
+        # Saving notebook output is allowed; changed calculation code requires a new session.
+        for relative, expected in self.metadata["source_sha256"].items():
+            if not relative.endswith(".ipynb") and _sha256(self.repo / relative) != expected:
+                raise RuntimeError("计算源码或锁文件已改变；请重启内核并新建教学会话：" + relative)
+        target = self.run_dir / f"{step}-{uuid4().hex[:8]}.json"
+        result = subprocess.run([
+            str(self.project_python), str(self.repo / "notebooks/lesson_runner.py"),
+            "--lesson", lesson, "--step", step, "--output", str(target),
+        ], cwd=self.repo, env=self.env, capture_output=True, text=True, check=False)
+        if result.returncode:
+            failure = self.run_dir / f"{step}-failed-{uuid4().hex[:8]}.json"
+            _json(failure, {"lesson": lesson, "step": step, "status": "failed",
+                            "stdout": result.stdout, "stderr": result.stderr})
+            self.files.add(failure)
+            raise RuntimeError(f"{lesson}/{step} failed; details: {failure}\n{result.stderr}")
+        if result.stderr:
+            print(result.stderr, file=sys.stderr, end="")
+        record = json.loads(target.read_text(encoding="utf-8"))
+        if (record.get("lesson") != lesson or record.get("step") != step
+                or record.get("synthetic") is not True):
+            raise ValueError("Unexpected lesson output metadata")
+        self.files.add(target)
+        print(f"{lesson}/{step}: SYNTHETIC calculation and embedded checks passed")
+        return record["data"]
+
+    @staticmethod
+    def table(rows, columns=None):
+        """Render JSON records without importing project pandas into the kernel."""
+        from IPython.display import HTML, display
+
+        if not rows:
+            print("没有可展示的行")
+            return
+        columns = columns or list(rows[0])
+        head = "".join("<th>" + html.escape(str(c)) + "</th>" for c in columns)
+        body = "".join("<tr>" + "".join(
+            "<td>" + html.escape(str(row.get(c, ""))) + "</td>" for c in columns) + "</tr>"
+            for row in rows)
+        display(HTML("<div style='overflow:auto'><table><thead><tr>" + head +
+                     "</tr></thead><tbody>" + body + "</tbody></table></div>"))
+
+    def figure(self, fig, name):
+        """Mark synthetic figures and save shareable PNG/PDF versions outside Git."""
+        self._require_ready()
+        _name(name)
+        import matplotlib.pyplot as plt
+
+        fig.text(.99, -.02, f"SYNTHETIC teaching | {self.lesson} | {self.metadata['git_commit'][:7]}",
+                 ha="right", fontsize=8, color="#555555")
+        suffix = uuid4().hex[:8]
+        for extension in ("png", "pdf"):
+            path = self.run_dir / f"{name}-{suffix}.{extension}"
+            fig.savefig(path, dpi=160, bbox_inches="tight")
+            self.files.add(path)
+        plt.show()
+        plt.close(fig)
+
+    def export(self):
+        """Export this session's JSON and figures with hashes, not repository files."""
+        self._require_ready()
+        plotting = {name: importlib.metadata.version(name) for name in ("numpy", "matplotlib")}
+        manifest = {**self.metadata, "plotting_environment": plotting,
+                    "files": {p.name: _sha256(p) for p in sorted(self.files)}}
+        manifest_path = self.run_dir / "manifest.json"
+        _json(manifest_path, manifest)
+        archive = self.run_dir / f"{self.lesson}-teaching-{uuid4().hex[:8]}.zip"
+        with zipfile.ZipFile(archive, "x", compression=zipfile.ZIP_DEFLATED) as package:
+            for path in [*sorted(self.files), manifest_path]:
+                package.write(path, path.name)
+        print("教学产物 ZIP：", archive)
+        print("SHA-256：", _sha256(archive))
+        try:
+            from IPython.display import FileLink, display
+            display(FileLink(str(archive)))
+        except ImportError:
+            pass
+        print("Colab 可从左侧文件列表下载；运行时结束前保存 ZIP。")
+        return str(archive)

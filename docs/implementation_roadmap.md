@@ -130,3 +130,9 @@ Notebook 默认 `RUN_SYNTHETIC_VALIDATION = False`；只有显式开启且输入
 本 notebook 不模拟未来测试或回测成绩，也不改变“完整代码与离线检查 → Codex 云端真实实验 → 本机独立重训”的顺序。新增内容继续留在开发分支，默认无 PR，由用户与 Neon 审查后等待用户明确通知合并。
 
 第 11 节增加四张数据分析图：四折时间轴、V1 实际训练行的 15 特征 Spearman 相关矩阵、三个特征的冻结截尾/标准化对照、完整开发面板按入场年份的标签分布与缺失统计。数值计算复用锁定项目环境，独立 notebook 内核用 Matplotlib 展示；PNG/PDF 与来源、哈希记录另打包为 EDA ZIP。该补充不改特征、阈值、模型或项目依赖，不打开测试期，也不触发真实训练。解读与边界见[学习第 9 章 §9.9](learning/09_colab_workflow.md#99-用四组-eda-图检查数据与预处理)。
+
+### 6.5 阶段 1—3 的深入教学补充
+
+已新增三个可独立运行的[专项 Notebook](../notebooks/README.md)和学习[第 10](learning/10_data_features_lab.md)、[第 11](learning/11_temporal_preprocessing_lab.md)、[第 12](learning/12_models_validation_lab.md)章：阶段 1 的十步追踪调整、审计、窗口和标签；阶段 2 的十步检查时间边界、分位数、泄漏及冻结加载；阶段 3 的九步解释 Ridge/SVD、树分裂、提升、官方模型接口和验证选择。每步有合成输入、中间结果、独立核验及解读，默认不下载行情、不读取真实快照，不自动运行完整 192 搜索。
+
+三本共用环境/展示模块，计算仍在锁定项目虚拟环境执行；步骤 JSON、合成标记的 PNG/PDF 及 ZIP 存入忽略目录。Notebook、讲义已形成具体交付，人工复核、真实实验与合并状态仍单列；阶段 0、4—7 和 E 的专项教学本保持计划状态，不因此宣称全项目完成。实际验证证据见[开发记录](experiment_log.md)。

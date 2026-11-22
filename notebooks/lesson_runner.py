@@ -1,0 +1,36 @@
+"""Execute only registered synthetic lesson modules in the project environment."""
+
+import argparse
+import importlib
+import json
+from pathlib import Path
+import sys
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--lesson", choices=("stage1", "stage2", "stage3"), required=True)
+    parser.add_argument("--step", required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args(argv)
+
+    def no_network(event, values):
+        if event in {"socket.connect", "socket.getaddrinfo"}:
+            raise RuntimeError("Teaching lesson computations must remain offline")
+
+    # Reject Python socket requests during calculations; setup downloads happen separately.
+    sys.addaudithook(no_network)
+    module = importlib.import_module("lessons." + args.lesson)
+    data = module.run_step(args.step)
+    if not isinstance(data, dict):
+        raise TypeError("A lesson step must return a JSON record")
+    record = {"schema_version": 1, "lesson": args.lesson, "step": args.step,
+              "synthetic": True, "holdout_accessed": False, "data": data}
+    serialized = json.dumps(record, ensure_ascii=False, allow_nan=False)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    with args.output.open("x", encoding="utf-8") as stream:
+        stream.write(serialized + "\n")
+
+
+if __name__ == "__main__":
+    main()

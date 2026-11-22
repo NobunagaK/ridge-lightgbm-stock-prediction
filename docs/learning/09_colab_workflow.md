@@ -169,3 +169,11 @@ $$
 图像以 PNG 和 PDF 保存到 `RUN_DIR/eda/`，计算结果 JSON 与记录文件哈希的 manifest 一并保留，并提供单独的 EDA ZIP。前面生成的流程 ZIP 不包含这些后来生成的 EDA 文件；需要下载、备份 EDA ZIP，才能保留本次图表及其计算依据。
 
 合成模式的所有图标题始终标明 **SYNTHETIC**。合成年份只是模拟流程的日期范围，不能把某年曲线形状解释为疫情、政策或真实市场变化。课程报告中的市场数据分析必须使用真实快照，注明数据模式、来源、快照／面板标识和代码版本；合成图可以作为工程演示，但必须保留合成标注。无论哪种模式，这四组图都属于诊断与描述，不构成模型有效或策略盈利的证据。
+
+## 9.10 先学机制：三个可独立运行的专项 Notebook
+
+总工作台侧重完整输入/产物流程。逐步学习时，可先运行[阶段 1 数据与特征](../../notebooks/01_data_and_features.ipynb)、[阶段 2 时间分区与预处理](../../notebooks/02_splits_preprocessing.ipynb)、[阶段 3 模型与验证](../../notebooks/03_models_validation.ipynb)。它们分别配套[第 10](10_data_features_lab.md)、[第 11](11_temporal_preprocessing_lab.md)、[第 12](12_models_validation_lab.md)章深入讲义；每个实验先提问，再运行、看图、解释和练习，不要求先准备完整面板。
+
+共享启动复用同一份环境与控制实现；`lab.run(阶段, 步骤)` 在项目 Python 中执行固定合成实验，内核读取 JSON、画图和导出。阶段 3 的小型 Ridge、树和 LightGBM 拟合是明确的机制/接口演示，不是提前进行真实行情训练；任务计划图只列出 192 项，没有偷偷跑完整网格。数据与市场结论的边界和总工作台保持一致。
+
+每次会话在 `data/teaching_runs/` 建立新目录，每步保存独立结果，`lab.figure` 保存带合成标记的 PNG/PDF，`lab.export()` 打包当次 JSON、图表、来源及文件哈希。ZIP 和 notebook 文件需要分别保存。已有 checkout 不自动更新；更换代码目录或计算源码后重新启动内核，避免混合版本。具体操作、Colab 链接与依赖说明见[Notebook 导航](../../notebooks/README.md)。
