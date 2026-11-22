@@ -7,6 +7,7 @@ from stockrank.config import load_config
 from stockrank.data import prepare_data, verify_snapshot
 from stockrank.universe import freeze_universe
 from stockrank.panel import build_panel, verify_panel
+from stockrank.folds import prepare_folds, verify_folds
 
 
 def main(argv=None) -> int:
@@ -29,8 +30,19 @@ def main(argv=None) -> int:
     panel.add_argument("--output-dir", default="data/panels")
     check_panel = commands.add_parser("verify-panel", help="Verify an existing panel offline")
     check_panel.add_argument("--panel", required=True)
+    folds = commands.add_parser("prepare-folds", help="Prepare development splits and training-only preprocessing offline")
+    folds.add_argument("--panel", required=True)
+    folds.add_argument("--output-dir", default="data/folds")
+    check_folds = commands.add_parser("verify-folds", help="Verify a prepared development fold artifact offline")
+    check_folds.add_argument("--folds", required=True)
     args = parser.parse_args(argv)
     try:
+        if args.command in {"prepare-folds", "verify-folds"}:
+            path = (prepare_folds(args.panel, args.output_dir)
+                    if args.command == "prepare-folds" else args.folds)
+            result = verify_folds(path)
+            print(f"Folds: {path}; integrity: verified; validation years: {result['validation_years']}; no models trained")
+            return 0
         if args.command == "select-universe":
             path = freeze_universe(args.snapshot, args.candidates, args.source, args.output_dir)
             print(f"Frozen universe: {path}")

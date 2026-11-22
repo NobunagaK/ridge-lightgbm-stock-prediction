@@ -1,9 +1,9 @@
 # ridge-lightgbm-stock-prediction
 Stock return prediction and ranking with Ridge regression and LightGBM, using price-volume features, time-based validation, and transaction-cost-aware backtesting.
 
-当前阶段：**50 股固定股票池与周度特征面板**。已实现候选留档、2015 年筛选、2015—2023 年开发快照、15 个特征和周度标签；时间分区、预处理、模型搜索及回测待后续开发。没有模型研究结果。
+当前阶段：**时间分区与训练段预处理**。已实现候选留档、股票池、开发面板、2020—2023 四轮时间向前分区，以及训练段截尾和标准化；模型搜索、评价及回测仍待开发。没有模型研究结果。
 
-PR #1 交付工程基础，PR #2 的学习 PDF 已合并；本阶段补齐股票池与面板。后续先完成本轮范围内全部代码和离线正确性测试，再在 Codex 云端运行完整训练流程，最后在本机使用同一代码、数据与配置重训复现。具体范围、训练顺序和待办见[实施路线](docs/implementation_roadmap.md)。
+PR #1 交付工程基础，PR #2 的学习 PDF 已合并，PR #3 提供股票池与面板；本阶段在 PR #3 提交 `38be2433` 上继续开发。后续先完成本轮范围内全部代码和离线正确性测试，再在 Codex 云端运行完整训练流程，最后在本机使用同一代码、数据与配置重训复现。具体范围、训练顺序和待办见[实施路线](docs/implementation_roadmap.md)。
 
 ## 开发环境
 
@@ -84,13 +84,13 @@ finance.yahoo.com
 - [Powell 后训练扩展计划](docs/powell_prediction_posttraining_research_plan.md)
 - [测试集接触记录](docs/holdout_access_log.md)
 
-下一阶段实现时间分区、标签成熟过滤及 fold 内截尾/标准化，再补齐模型、评价与回测。`validate`、`freeze`、`evaluate-test`、`build-report-assets` 尚未实现。正式股票池和面板的离线复核命令见下文。
+下一阶段开发 Ridge/LightGBM 模型接口与验证搜索，再补齐评价、回测及完整复现入口。`validate`、`freeze`、`evaluate-test`、`build-report-assets` 尚未实现。数据与时间分区的离线命令见下文。
 
 ## 正式股票池与开发面板
 
 503 个当前 S&P 500 候选按 2015 年有效日数、预热能力、中位日成交金额及发行人去重规则冻结为 50 股。来源、版本和 SHA-256 见 [candidate_source.json](configs/candidate_source.json)，名单见 [universe.csv](configs/universe.csv)，全部入选/排除理由见 [universe_selection.csv](configs/universe_selection.csv)。这是回顾性固定样本，存在生存者偏差，不是历史成分股重建。
 
-实际开发快照包含 50 股 × 2,264 个交易日，共 113,200 行；周度面板为 417 周、20,850 行、15 个特征。各周 50 股信号资格均合格；最后一周的 50 个标签跨入 2024 年，保留为空，未请求测试期价格。20,800 个可用标签仍须在下一阶段按每次训练截止时间过滤。
+PR #3 审计记录中的实际开发快照包含 50 股 × 2,264 个交易日，共 113,200 行；周度面板为 417 周、20,850 行、15 个特征。各周 50 股信号资格均合格；最后一周的 50 个标签跨入 2024 年，保留为空，未请求测试期价格。20,800 个可用标签仍须通过本阶段每轮训练截止时间的过滤，不能直接整表训练。
 
 ```bash
 # 已有本地快照：离线检查，不重新访问行情服务
@@ -101,3 +101,24 @@ python -m stockrank.cli build-panel --snapshot data/snapshots/20261113T212108050
 ```
 
 数据目录被 Git 忽略，新的 clone 不包含以上快照，需要先取得相同快照并验证哈希；`prepare-data --config configs/development.yaml` 会获取一个新版本，不等同于复现。完整获取/筛选命令和原理见[学习第 2 章](docs/learning/02_data_and_cleaning.md)，面板字段及时间边界见[学习第 3 章](docs/learning/03_features_labels_splits.md)。已合并的 [PDF 包](docs/learning-pdfs/README.md)保留其原导出版本，本阶段更新的是 Markdown 学习说明。
+
+## 时间分区与预处理
+
+以下命令要求已有通过审计及哈希检查的开发面板，不会下载行情或训练模型：
+
+```bash
+python -m stockrank.cli prepare-folds --panel data/panels/<panel-id>
+python -m stockrank.cli verify-folds --folds data/folds/<run-id>
+```
+
+每次生成新的只读目录，保留输入面板副本、来源哈希、四轮全部行的分区/排除理由，以及各特征组的截尾阈值和标准化状态。按纽约时间和入场年份分区，训练标签须在验证年开始前成熟；验证只保留完整处于该年的持有期。有合格特征但缺失标签的验证行仍可预测，缺失记录不会消失。40 股门槛继续控制排名评价，不用于删减监督训练行。
+
+```python
+from stockrank.folds import load_fold
+
+fold = load_fold("data/folds/<run-id>", 2020, "F3", model="ridge")
+X_train, y_train = fold.x_train, fold.train["label"]
+X_valid = fold.x_validation  # 对应 fold.validation；其中标签可能缺失
+```
+
+`model="lightgbm"` 取得同一批样本、同一训练阈值截尾后的未标准化特征。加载只恢复已保存参数，不重新拟合。JSON 的分位数插值方法、特征顺序、训练行数、均值/方差与常数特征规则均显式留存。真实股票池的 PR #3 快照当前未恢复到本工作区，本阶段使用合成数据完成单元与端到端检查，没有生成真实行情的 fold 统计或模型结果。
