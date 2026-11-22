@@ -86,7 +86,7 @@ def prepare_folds(panel_path, output_dir="data/folds") -> Path:
         "source_sha256": {p.name: sha256_file(p) for p in sorted(Path(__file__).parent.glob("*.py"))},
         "dependencies": {name: version(name) for name in ("numpy", "pandas", "scikit-learn")},
         "models_trained": False, "holdout_accessed": False,
-        "files": {str(p.relative_to(output)): sha256_file(p)
+        "files": {p.relative_to(output).as_posix(): sha256_file(p)
                   for p in sorted(output.rglob("*")) if p.is_file()},
     }
     _json(output / "manifest.json", result)

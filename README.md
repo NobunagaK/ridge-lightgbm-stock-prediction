@@ -3,7 +3,7 @@ Stock return prediction and ranking with Ridge regression and LightGBM, using pr
 
 当前阶段：**时间分区与训练段预处理**。已实现候选留档、股票池、开发面板、2020—2023 四轮时间向前分区，以及训练段截尾和标准化；模型搜索、评价及回测仍待开发。没有模型研究结果。
 
-PR #1 交付工程基础，PR #2 的学习 PDF 已合并，PR #3 提供股票池与面板；本阶段在 PR #3 提交 `38be2433` 上继续开发。后续先完成本轮范围内全部代码和离线正确性测试，再在 Codex 云端运行完整训练流程，最后在本机使用同一代码、数据与配置重训复现。具体范围、训练顺序和待办见[实施路线](docs/implementation_roadmap.md)。
+工程基础、学习 PDF、股票池与面板、时间分区与训练段预处理均已实现。开发流程为：在用途明确的分支完成修改和必要检查，检查通过后合并到 `main`，默认不创建 PR。后续先完成本轮范围内全部代码和离线正确性测试，再在 Codex 云端运行完整训练流程，最后在本机使用同一代码、数据与配置重训复现。具体范围、训练顺序和待办见[实施路线](docs/implementation_roadmap.md)。
 
 ## 开发环境
 
@@ -73,7 +73,7 @@ finance.yahoo.com
 
 ## 研究文档与后续工作
 
-- [实施路线与云端／本地训练顺序](docs/implementation_roadmap.md)：区分本 PR 交付、后续开发、已确定方案和备选研究思路。
+- [实施路线与云端／本地训练顺序](docs/implementation_roadmap.md)：区分已交付内容、后续开发、已确定方案和备选研究思路。
 - [从工程基础到完整复现：学习路线](docs/learning/README.md)：八章讲解原理、手算例子、代码入口与验证方法，明确已实现和待实现内容。
 - [两本书与项目的对应关系](docs/learning/book_alignment.md) / [原书与源码索引](docs/learning/reference_index.md)：已核对 MLFT 第三版和 Powell 2022 的关键页，记录官方代码版本及迁移差异。
 - [Powell 教材机制实验](docs/learning/08_book_labs.md)：可离线运行 SPSA、Gaussian 策略梯度与 KL 的独立 NumPy 核对。

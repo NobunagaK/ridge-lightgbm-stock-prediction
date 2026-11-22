@@ -1,6 +1,7 @@
 """Synthetic end-to-end preparation, persistence and provenance checks."""
 
 import json
+from pathlib import PureWindowsPath
 
 import numpy as np
 import pandas as pd
@@ -130,3 +131,17 @@ def test_outputs_repeat_without_overwriting_and_are_portable(panel_artifact, tmp
         load_fold(first, 2024)
     with pytest.raises(ValueError, match="F1"):
         load_fold(first, 2020, "unknown")
+
+
+def test_windows_relative_paths_produce_a_loadable_bundle(panel_artifact, tmp_path, monkeypatch):
+    class WindowsRelativePath(type(tmp_path)):
+        def relative_to(self, *args, **kwargs):
+            return PureWindowsPath(*super().relative_to(*args, **kwargs).parts)
+
+    # Keep real filesystem I/O, but emulate Windows relative-path serialization.
+    monkeypatch.setattr("stockrank.folds.Path", WindowsRelativePath)
+    output = prepare_folds(panel_artifact, tmp_path / "folds")
+    manifest = verify_folds(output)
+    assert "V1/membership.csv" in manifest["files"]
+    assert all("\\" not in name for name in manifest["files"])
+    assert not load_fold(output, 2020).x_train.empty
