@@ -26,7 +26,7 @@
 | [8. 教材机制实验](08_book_labs.md) | 如何用已知答案核对 SPSA、Gaussian 梯度和 KL？ | 独立 NumPy 合成例子已执行；没有股票实验结果 |
 | [9. Colab / Jupyter 操作](09_colab_workflow.md) | 怎样分步运行、核对中间产物并保存数据？ | 默认到四折预处理及四图 EDA；可查看开发任务清单，合成验证需显式开启，真实实验继续等待 |
 
-后续每完成一项功能，都应更新对应章节的代码入口、例子和验收证据。文档不会因为讲到了后续阶段，就意味着该阶段已经完成。
+后续每次提交都应复查对应章节的代码入口、例子和验收证据，按实际影响补充或修正；无需改动时记录原因。完整检查范围见[文档影响复查](../stage_delivery_plan.md#14-每次提交分支或-pr-前的文档影响复查)。文档不会因为讲到了后续阶段，就意味着该阶段已经完成。
 
 分区与预处理入口为 `prepare-folds`、`verify-folds` 和 Python `folds.load_fold`，代码见 [splits.py](../../src/stockrank/splits.py)、[preprocessing.py](../../src/stockrank/preprocessing.py) 与 [folds.py](../../src/stockrank/folds.py)。阶段 3 新增 [models.py](../../src/stockrank/models.py)、[metrics.py](../../src/stockrank/metrics.py) 与 [validation.py](../../src/stockrank/validation.py)，以及 `plan-validation`、`validate`、`verify-validation`。计划命令不拟合模型；`validate` 会实际拟合，应遵守当前只用合成输入检查的约定。
 
