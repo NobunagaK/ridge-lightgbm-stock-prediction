@@ -1,6 +1,8 @@
 # 实施路线与训练顺序
 
-更新：2026-11-22。本页整理已确认的安排，便于人工 review 和后续开发；研究公式与参数仍以[主协议](research_development_plan.md)和[扩展协议](powell_prediction_posttraining_research_plan.md)为准。
+更新：2026-11-23。本页整理已确认的安排，便于人工 review 和后续开发；研究公式与参数仍以[主协议](research_development_plan.md)和[扩展协议](powell_prediction_posttraining_research_plan.md)为准。
+
+每阶段的具体输入输出、开发步骤、专属 Notebook 教学实验、知识深化主题及验收要求，统一见[各阶段展开计划](stage_delivery_plan.md)。[教学标准](learning/teaching_standard.md)规定讲义深度：除项目操作外，还应解释可迁移的理论、假设、推导、反例和练习。工程实现、Notebook、知识文档、真实实验及人工复核分别记录状态；下面的“已实现”不代表已经满足全部教学交付。
 
 ## 1. PR #1 的完成边界
 
