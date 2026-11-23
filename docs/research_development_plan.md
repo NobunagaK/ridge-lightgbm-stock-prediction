@@ -7,11 +7,11 @@
 
 **仓库位置：** `docs/research_development_plan.md`
 
-**状态：** 阶段 1—4 及必做 E 已实现并合入 main；股票池、15 特征、四折预处理、192 项固定开发验证、六规格最终拟合及持久化已有合成检查，真实股票研究训练尚未运行。当前阶段 5 在 `feat/evaluation-uncertainty` 新增固定预测评价与统计不确定性，完整范围见[阶段 5 计划](stage_5_development_plan.md)。不改变主线 192 次拟合、六规格或原统计参数；成本回测、阶段 7 联合冻结/测试入口仍待实现。实际测试与 Notebook、CI、审查证据见开发记录，不将合成区间作为市场结果。已提交 proposal 保留历史版本。
+**状态：** 阶段 1—5 及必做 E 已实现并合入 main；股票池、15 特征、四折预处理、192 项固定开发验证、六规格最终拟合及持久化已有合成检查，真实股票研究训练尚未运行。阶段 5 已交付固定预测评价与统计不确定性工具，完整范围见[阶段 5 计划](stage_5_development_plan.md)。不改变主线 192 次拟合、六规格或原统计参数；成本回测、阶段 7 联合冻结/测试入口仍待实现。实际测试与 Notebook、CI、审查证据见开发记录，不将合成区间作为市场结果。已提交 proposal 保留历史版本。
 
 本项目以课程内的 Ridge 回归为理论基础，以 LightGBM 为非线性比较模型，采用 Stefan Jansen 的 *Machine Learning for Trading* 第三版研究流程。核心成果是可信、可复现的模型比较，并据此完成课程报告、海报及源码交付。课程要求与研究协议优先明确；详尽 Notebook、深入知识讲义、工程技术指南和阶段计划作为本项目既定交付继续完整保留，支持方法理解、技术核验及结果分析。交易回测是预测信号的辅助检验，不能代替机器学习实验，也不预设能够盈利。
 
-阶段 E 已合入 main。当前 01—04 与总工作台入口为 main；新增 05 与接入统计接口的 08 使用尚未合并的 `feat/evaluation-uncertainty`。正式运行仍以全部代码与离线检查完成为前提，依次进行云端真实开发实验、联合冻结与测试、本地独立重训。
+阶段 E 与阶段 5 均已合入 main。当前 01—05、08 与总工作台共七本 Notebook 的默认入口统一为 main；历史记录保留开发时使用的分支与提交。正式运行仍以全部代码与离线检查完成为前提，依次进行云端真实开发实验、联合冻结与测试、本地独立重训。
 
 ## 1. 课程要求与交付清单
 
@@ -438,7 +438,7 @@ $$
 | `src/stockrank/persistence.py` | 已实现 Ridge JSON、LightGBM 原生文本、冻结预处理与严格版本恢复 |
 | `src/stockrank/baselines.py`、`prediction.py` | 已实现 B0/B1、六模型共同开发预测包与用途政策；不评分 |
 | `src/stockrank/metrics.py` | 共同评价掩码与周度指标原语；主线只报告协议允许的 Rank IC/MSE |
-| `src/stockrank/evaluation/` | 阶段 5 四源适配、独立日历、配对区间与可重新核验报告；当前在独立开发分支验收 |
+| `src/stockrank/evaluation/` | 阶段 5 四源适配、独立日历、配对区间与可重新核验报告；已合入 main；检查证据按实际版本登记 |
 | `src/stockrank/experiments.py` | 后续封存测试及完整实验编排目标；最终拟合已独立实现 |
 | `src/stockrank/backtest.py` | 权重漂移、下一开盘执行、成本与日频净值 |
 | `src/stockrank/cli.py` | 统一命令入口 |
@@ -516,7 +516,7 @@ python -m stockrank.cli predict --models artifacts/final_models/<运行目录> -
 
 `validation_plan()`、`run_validation()` 和 `verify_validation()` 对应计划、执行和产物检查。执行包保留完整 fold 输入副本、192 项任务状态、每年共同评价掩码、逐行预测、周指标、候选汇总和六个规格的选择或失败。文件哈希验证不等于实验成功；中断或失败包也应能保留并检查。阶段 3 验证包本身不保存最终模型权重，阶段 4 从它核验选择后另建最终模型包，具体契约见 §8.4。
 
-`freeze`、`evaluate-test`、`build-report-assets` 和成本回测仍是后续目标。阶段 5 新增 `evaluate-mainline`、`evaluate-posttraining` 及各自 `verify-evaluation-*`，只接受核验后的开发预测或开发验证包，不开放测试。输入用途、单位与完整示例见[评价技术指南](evaluation_guide.md)。真实 192 次拟合与最终重训仍等全部代码和离线检查完成；本轮 05/08 使用开发分支，既有 01—04/总工作台使用 main，运行证据与合并状态分别登记。
+`freeze`、`evaluate-test`、`build-report-assets` 和成本回测仍是后续目标。阶段 5 新增 `evaluate-mainline`、`evaluate-posttraining` 及各自 `verify-evaluation-*`，只接受核验后的开发预测或开发验证包，不开放测试。输入用途、单位与完整示例见[评价技术指南](evaluation_guide.md)。真实 192 次拟合与最终重训仍等全部代码和离线检查完成；当前七本 Notebook 均使用 main，运行证据与合并状态分别登记。
 
 最终 README 必须给出从干净环境安装依赖的真实步骤、实际命令和数据访问条件。CI 只跑小型合成数据上的正确性测试，不在每次提交时下载完整股票数据或重复解封测试集。
 

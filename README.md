@@ -41,7 +41,7 @@ E 的[08 专项 Notebook](notebooks/08_powell_extension.ipynb)紧接阶段 4 学
 
 专项本末格默认只保存教学 ZIP；在 Colab 设置 `DOWNLOAD_ZIP = True` 可请求浏览器下载。下载失败时归档仍保留，可按输出路径从文件列表保存；请核对浏览器实际下载结果。
 
-打开 [notebooks/colab_workflow.ipynb](notebooks/colab_workflow.ipynb)，按顺序运行；原理和操作说明见[学习第 9 章](docs/learning/09_colab_workflow.md)。当前七本入口中，01—04 与总工作台使用 `main`；新增 05 和修改后的 08 使用 `feat/evaluation-uncertainty`，直接链接见 [Notebook 导航](notebooks/README.md)。运行时记录实际 Git commit，已有 checkout 不自动切分支，复核开发功能时须使用包含对应接口的版本。私有仓库需要在 Colab 授权或通过 notebook 的隐藏输入提供只读凭据；也可复用已有本地 checkout。
+打开 [notebooks/colab_workflow.ipynb](notebooks/colab_workflow.ipynb)，按顺序运行；原理和操作说明见[学习第 9 章](docs/learning/09_colab_workflow.md)。七本 Notebook（01—05、08 及总工作台）的默认 ref 与 Colab 入口统一使用 `main`，直接链接见 [Notebook 导航](notebooks/README.md)。运行时记录实际 Git commit，已有 checkout 不自动切分支，复核开发功能时须使用包含对应接口的版本。私有仓库需要在 Colab 授权或通过 notebook 的隐藏输入提供只读凭据；也可复用已有本地 checkout。
 
 [在 Google Colab 打开](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb)。如私有仓库授权尚未连通，也可从 GitHub 下载 `.ipynb`，再到 Colab 上传打开。
 
@@ -61,7 +61,7 @@ Notebook 使用 uv 准备 Python 3.12 项目虚拟环境，通过子进程执行
 
 ## 固定预测的评价
 
-阶段 5 在开发分支提供 `evaluate-mainline`、`evaluate-posttraining` 与对应 `verify-evaluation-mainline`、`verify-evaluation-posttraining`。评价输入二选一：完整 `--predictions` 或 `--validation` 包；`--output` 保存新运行目录，核验用 `--evaluation` 指向该目录。它们复用完整来源、保留独立日历和无效原因、按登记协议生成区间，不重新拟合或打开测试期。精确例子和字段见[评价技术指南](docs/evaluation_guide.md)。
+阶段 5 提供 `evaluate-mainline`、`evaluate-posttraining` 与对应 `verify-evaluation-mainline`、`verify-evaluation-posttraining`。评价输入二选一：完整 `--predictions` 或 `--validation` 包；`--output` 保存新运行目录，核验用 `--evaluation` 指向该目录。它们复用完整来源、保留独立日历和无效原因、按登记协议生成区间，不重新拟合或打开测试期。精确例子和字段见[评价技术指南](docs/evaluation_guide.md)。
 
 ## 小样本下载与审计
 

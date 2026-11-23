@@ -2,7 +2,7 @@
 
 本指南解释实际输入契约、调用方式、输出、核验和错误处理。统计原理、推导、反例与练习见[第 15 章](learning/15_evaluation_uncertainty.md)；详细范围与验收见[阶段 5 开发计划](stage_5_development_plan.md)；逐步合成实验见 [05_evaluation_uncertainty.ipynb](../notebooks/05_evaluation_uncertainty.ipynb)。四类材料分别维护，不能用一组命令代替完整学习。
 
-阶段 5 在 `feat/evaluation-uncertainty` 开发，只做合成正确性检查与已有产物的受控评价。没有运行真实股票研究、没有解封测试或回测交易。代码落盘、定向/完整测试、Notebook 顺跑、人工审查与合并分开记录，实际状态见[开发记录](experiment_log.md)。
+阶段 5 提供固定预测的统计评价，已记录的工程验证使用合成输入与已有产物的受控评价。没有运行真实股票研究、没有解封测试或回测交易。代码落盘、定向/完整测试、Notebook 顺跑、人工审查与合并分开记录，实际状态见[开发记录](experiment_log.md)。
 
 ## 1. 环境与计算范围
 
@@ -215,7 +215,7 @@ JSON 必须有限；未定义数字写 null 并配原因，CSV 按约定保留�
 
 08 第 17 步改用公共统计接口。六周中间有洞形成两个三周片段时，正式 L=8/4/13 都不足；L=2 只作机制图，不“补救”正式区间。这让已有教学解释与实际工程规则一致。
 
-05/08 的默认 ref 与当前 Colab 链接均使用 `feat/evaluation-uncertainty`；01—04 与总工作台继续 main。已有 checkout 不自动切分支，记录实际 SHA 和 dirty/source hashes。这两本需要包含阶段 5 统计 API 的版本；合入 main 后同步入口，不引用缺少这些接口的旧主干。
+七本 Notebook（01—05、08 及总工作台）的默认 ref 与 Colab 链接统一使用 `main`。已有 checkout 不自动切分支或更新，记录实际 SHA 和 dirty/source hashes；05/08 需要包含阶段 5 统计 API 的版本，旧版 main 不能替代该版本。开发分支及其当时的检查结果保留在开发记录中。
 
 图表显示用途、单位、周数、seed/协议和缺失原因；同一比较各敏感性设置全部保留。导出步骤 JSON、图表 PNG/PDF、声明的合成产物与哈希清单，排除凭据、环境、缓存和无关原始数据。实际 Notebook 内核运行、图表视觉检查、ZIP 核验以及 Colab 登录/Drive/下载分别记证据。
 

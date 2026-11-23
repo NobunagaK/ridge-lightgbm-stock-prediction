@@ -20,13 +20,13 @@
 - [Colab：阶段 2](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/02_splits_preprocessing.ipynb)
 - [Colab：阶段 3](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/03_models_validation.ipynb)
 - [Colab：阶段 4](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/04_final_fit_persistence.ipynb)
-- [Colab：阶段 E](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/feat/evaluation-uncertainty/notebooks/08_powell_extension.ipynb)
-- [Colab：阶段 5](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/feat/evaluation-uncertainty/notebooks/05_evaluation_uncertainty.ipynb)
+- [Colab：阶段 E](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/08_powell_extension.ipynb)
+- [Colab：阶段 5](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/05_evaluation_uncertainty.ipynb)
 - [Colab：总工作台](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb)
 
 私有仓库的页面授权与运行时 clone 是两个环节。若 Colab 无法直接打开，可从 GitHub 下载 `.ipynb` 后上传 Colab；克隆时仍需要本仓库 `Contents: Read` 的只读 token。Notebook 隐藏输入 token，通过临时 `GIT_ASKPASS` 传递，不写入 URL、配置或输出。已有 checkout 可以通过 `REPO_PATH` 指定，也会自动从当前目录向上寻找；不会自动 pull、切换分支或覆盖本地修改。`EXPECTED_COMMIT` 可固定需要复核的完整 SHA。
 
-阶段 1—4 和 E 的代码已合入 main。当前新增 05 及接入统计接口的 08 需要尚在审查分支上的代码，**这两本的 `REPO_REF` 和 Colab 入口使用 `feat/evaluation-uncertainty`；01—04 与总工作台继续使用 `main`。**当前开发分支尚未合并。复核指定 checkout 时可用 `REPO_PATH` 与 `EXPECTED_COMMIT`；已有 checkout 不会自动更新或切换。历史实验记录保留当时版本，不把旧 main 执行证据解释为当前开发版本已通过。
+七本 Notebook 的首次克隆与 Colab 链接都使用 `main`。05 和 08 第 17 步调用同一套阶段 5 统计接口。复现实验时，可用 `REPO_PATH` 指定已有 checkout，并用 `EXPECTED_COMMIT` 核对版本。已有 checkout 不会自动更新或切换。
 
 本地 Jupyter 使用项目 `.venv` **之外**的独立内核。共享启动代码检查解释器边界后，用 uv 0.13.6 和 `uv.lock` 建立项目 Python 3.12 环境；每个 `lab.run(...)` 在这个环境的独立子进程中计算。内核只负责控制、表格和 Matplotlib 绘图；首次克隆/安装可能联网，教学计算不请求行情。Colab 通常自带 Matplotlib，本地缺少时在独立内核运行 `%pip install matplotlib`，不加入工程依赖锁。
 
@@ -52,7 +52,7 @@
 
 ## 共享代码与检查边界
 
-- [_teaching_bootstrap.py](_teaching_bootstrap.py)：专项本共用的启动单元源文件，只包含仓库定位/安全克隆和共享环境调用；更改时同步所有引用它的 notebook，测试会核对一致性。01—04 默认 `REPO_REF` 为 `main`，05/08 为 `feat/evaluation-uncertainty`，复核特定版本时使用 `EXPECTED_COMMIT`。
+- [_teaching_bootstrap.py](_teaching_bootstrap.py)：专项本共用的启动单元源文件，只包含仓库定位/安全克隆和共享环境调用；更改时同步所有引用它的 notebook，测试会核对一致性。全部专项本默认 `REPO_REF` 为 `main`，复核特定版本时使用 `EXPECTED_COMMIT`。
 - [teaching.py](teaching.py)：共享的环境、调用、展示、保存与归档，不实现模型或特征算法。
 - [lesson_runner.py](lesson_runner.py)：只接受已登记的阶段 1—5 与 E 教学模块，在项目环境执行、拒绝教学步骤中的 Python socket 请求，并写入严格 JSON。阶段 4 显式接收本会话工作目录，读回产物前再次检查。
 - [lessons/](lessons/)：各阶段独立合成实验。正式计算复用 `src/stockrank/`；手算参考明确注明适用条件，不冒充完整正式模型。

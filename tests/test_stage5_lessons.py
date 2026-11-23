@@ -170,7 +170,7 @@ def test_optional_package_rejects_unknown_market_and_changed_cache_before_report
         stage5.run_step("read_only_artifacts", work_dir=folder)
 
 
-def test_export_inventory_and_notebook_review_branch_contract(completed):
+def test_export_inventory_and_notebook_main_branch_contract(completed):
     root, _ = completed
     # Refresh inventory after the explicit re-run test appended another ledger record.
     stage5.run_step("resources", work_dir=root)
@@ -188,7 +188,7 @@ def test_export_inventory_and_notebook_review_branch_contract(completed):
         )
         namespace = {}
         exec(compile(settings, "settings", "exec"), namespace)
-        assert namespace["REPO_REF"] == "feat/evaluation-uncertainty"
+        assert namespace["REPO_REF"] == "main"
         for cell in notebook["cells"]:
             source = "".join(cell["source"])
             assert not any(ord(char) < 32 and char not in "\n\t\r" for char in source)

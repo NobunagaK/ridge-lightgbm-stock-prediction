@@ -382,3 +382,9 @@ GitHub 在提交 `eb034c8` 上完成锁文件、全量测试、教学机制和�
 依据[课程任务书第 1–3 页](PA-3-courseproject.pdf)，首页列出研究问题、四项提交物、评分项目和时间。主计划按课程要求登记小组实际贡献。提案原稿保留原有作者和研究范围。阶段记录分别说明真实开发行情的面板审计、合成输入上的方法检验和仍待执行的真实模型比较，报告和海报据此选择证据。[项目首页](../README.md) · [研究计划](research_development_plan.md)
 
 复查范围包括源码与注释、配置、计划、讲义、Notebook、PDF 正文与元数据，以及学习资料 ZIP 中的副本。两本 Notebook 调整了说明文字，七本共 110 个代码格与前一提交一致。课程任务书和英文提案 PDF 的文件内容逐字节一致。第 6 章旧版 PDF 和归档中的对应副本同步修订，12 份学习 PDF 均与 ZIP 中的副本逐一核对。37 份 Markdown 和七本 Notebook 中的 735 个本地链接及其中指向标题的 17 处锚点均可解析。Notebook 入口与运行时的 22 项离线测试通过。[学习资料下载说明](learning-pdfs/README.md)
+
+## 2026-11-24　阶段 5 与课程文档合入主分支
+
+阶段 5 的统计评价和教学实现对应 `1b26c71`，课程文档整理对应其后继提交 `8aa11d6`。核对两版的差异后，主分支以快进方式纳入两次提交。阶段 5 专项本和阶段 E 专项本第 17 步均可从 `main` 加载共享统计接口。七本 Notebook 的首次克隆和 Colab 链接已统一，已有 checkout 可用 `EXPECTED_COMMIT` 核对版本。[Notebook 导航](../notebooks/README.md)
+
+发布检查复算了短片段拒估、单块退化、共同抽样索引和固定种子结果，并执行了阶段 5 教学及 Notebook 入口测试，71 项通过。正式行情训练与封存测试留待后续阶段，阶段 6 的交易成本回测仍待开发。[阶段 5 验收计划](stage_5_development_plan.md) · [主分支 CI](https://github.com/NobunagaK/ridge-lightgbm-stock-prediction/actions/workflows/tests.yml?query=branch%3Amain)
