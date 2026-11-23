@@ -2,7 +2,7 @@
 
 入口是 [colab_workflow.ipynb](../../notebooks/colab_workflow.ipynb)。本章解释怎样运行、每一步在检查什么，以及怎样区分一次操作演示与真实研究复现。时间边界和预处理原理见[第 3 章](03_features_labels_splits.md)，产物与复现约定见[第 6 章](06_reproducibility.md)。
 
-**默认 notebook 执行“开发数据 → 面板 → 四折分区 → 预处理保存加载”，并展示固定192次验证搜索计划。**默认不训练预测模型。模型封装和开发验证代码已实现，可以显式开启仅针对合成输入的验证检查；真实行情实验、最终拟合、回测和 Powell 股票后训练尚未进行。
+**默认 notebook 执行“开发数据 → 面板 → 四折分区 → 预处理保存加载”，并展示固定192次验证搜索计划。**默认不训练预测模型。模型封装和开发验证代码已实现，可以显式开启仅针对合成输入的验证检查；最终拟合与持久化另有阶段 4 专项本，已用合成数据验证。真实行情上的开发验证与最终拟合尚未进行，回测和 Powell 股票后训练仍待实现。
 
 本章是项目运行说明，沿用已登记的协议和[教材来源索引](reference_index.md)；新增 notebook 不代表已经复现 MLFT 官方原工程，也没有在本轮重新核对原书。
 
@@ -126,7 +126,7 @@ UNIVERSE_METADATA_PATH = "/path/to/unpacked/inputs/metadata/universe_metadata.js
 
 某个候选训练完成不一定有效：任一共同评价周全常数预测，或某一fold失败，会使该候选不可选。如果某规格没有有效候选，状态为failed；不能只看跑到了192/192就声称研究成功。时间、缺失、等周平均和平局规则见[第4章](04_models.md)与[第5章](05_evaluation_backtest.md)。合成指标仅验证执行与计算，不用于判断哪个模型在市场上更好。
 
-本轮已按用户明确合并指令，将四本 Notebook 的 `REPO_REF` 与 Colab 链接同步改为 `main`。已有 checkout 不会自动 pull 或切换；使用新版本时先更新代码，必要时重启内核，并核对打印的 commit。
+此前阶段 1—3 与总工作台共四个 Notebook 已随授权合并使用 `main`。本轮阶段 4 也已取得用户明确合并授权，合并准备同步其参数和链接后，四个专项本加总工作台共五个入口均默认 `main`；阶段 4 的主干入口在本次合并落地后使用。已有 checkout 不会自动 pull 或切换；使用新版本时先更新代码，必要时重启内核，并核对打印的 commit。
 
 ## 9.9 用四组 EDA 图检查数据与预处理
 
@@ -178,7 +178,7 @@ $$
 
 [阶段 4 最终拟合与持久化](../../notebooks/04_final_fit_persistence.ipynb)在独立合成会话中进一步贯通实际的 192 次开发验证与六模型最终拟合，展示三组预处理、B0/B1、同进程与新进程恢复、错列/损坏/版本反例，以及八规格统一预测包和导出。这一专项本为验证正式交接入口而执行完整的小型合成搜索，与阶段 3 只列预算的教学方式不同；它不要求运行前三本，也不读取真实股票或测试期行情。缓存只在同一会话内复用，重复运行拟合单元会先核验产物再读取，不悄悄再次搜索。深入学习见[第 13 章](13_final_fit_persistence.md)。
 
-本轮阶段 4 尚在 `feat/final-fit-persistence` 开发分支，新专项本的 clone 默认值与 [Notebook 导航](../../notebooks/README.md)中的 Colab 链接使用该分支；已有三个专项及总工作台保持 main。未来用户授权合并后，须确认主干含新文件，再同步新本的默认 ref 和链接。不能先把新入口改为尚无该文件的 main。
+阶段 4 曾在 `feat/final-fit-persistence` 开发分支接受审查。Neon 对 `e7a1d72` 的复核后，用户已明确授权本轮合并；本次合并准备将其 clone 默认值和 [Notebook 导航](../../notebooks/README.md)中的 Colab 链接同步为 `main`，与其他四个 Notebook 一致。合并落地前可通过 `REPO_PATH` 和 `EXPECTED_COMMIT` 复核开发 checkout；使用主干入口前确认实际 commit 已包含阶段 4 文件。历史记录中的分支名称仍描述当时状态，不因本轮授权回写。
 
 每次会话在 `data/teaching_runs/` 建立新目录，每步保存独立结果，`lab.figure` 保存带合成标记的 PNG/PDF，`lab.export()` 打包当次 JSON、图表、来源及文件哈希。ZIP 和 notebook 文件需要分别保存。已有 checkout 不自动更新；更换代码目录或计算源码后重新启动内核，避免混合版本。具体操作、Colab 链接与依赖说明见[Notebook 导航](../../notebooks/README.md)。
 

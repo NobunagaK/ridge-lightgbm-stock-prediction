@@ -1,7 +1,7 @@
 # ridge-lightgbm-stock-prediction
 Stock return prediction and ranking with Ridge regression and LightGBM, using price-volume features, time-based validation, and transaction-cost-aware backtesting.
 
-当前阶段：**最终拟合、模型保存加载与基准预测**。股票池、开发面板、四轮开发验证已经实现；阶段 4 新增验证胜者核验、三组最终预处理、六个最终模型、B0/B1 和开发面板冻结预测。封存测试入口、配对不确定性、成本回测与完整研究复现仍待开发。目前只有合成正确性检查，没有真实行情模型研究结果；本轮位于 `feat/final-fit-persistence`，尚未获合并授权。
+当前阶段：**最终拟合、模型保存加载与基准预测**。股票池、开发面板、四轮开发验证已经实现；阶段 4 新增验证胜者核验、三组最终预处理、六个最终模型、B0/B1 和开发面板冻结预测。Neon 已复核 `e7a1d72`，用户于 2026-11-23 明确授权本轮合并，五本现有 Notebook 的入口同步为 `main`。封存测试入口、配对不确定性、成本回测与完整研究复现仍待开发。目前只有合成正确性检查，没有真实行情模型研究结果。
 
 这是学习项目，**详尽 Notebook、深入知识讲义、工程技术文档和详细项目计划均为核心交付**，与工程实现同步建设。不得因赶工或“文档精简”而降低覆盖和深度；具体要求见[教学标准](docs/learning/teaching_standard.md)与[阶段交付计划](docs/stage_delivery_plan.md)。
 
@@ -27,7 +27,7 @@ python -m pytest -q
 
 专项本末格默认只保存教学 ZIP；在 Colab 设置 `DOWNLOAD_ZIP = True` 可请求浏览器下载。下载失败时归档仍保留，可按输出路径从文件列表保存；请核对浏览器实际下载结果。
 
-打开 [notebooks/colab_workflow.ipynb](notebooks/colab_workflow.ipynb)，按顺序运行；原理和操作说明见[学习第 9 章](docs/learning/09_colab_workflow.md)。已合并的阶段 1—3 与总工作台默认使用 `main`；新增阶段 4 的 `REPO_REF` 和 [Colab 链接](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/feat/final-fit-persistence/notebooks/04_final_fit_persistence.ipynb)使用 `feat/final-fit-persistence`。运行时记录实际 Git commit，已有 checkout 不自动切分支。私有仓库需要在 Colab 授权或通过 notebook 的隐藏输入提供只读凭据；也可复用已有本地 checkout。
+打开 [notebooks/colab_workflow.ipynb](notebooks/colab_workflow.ipynb)，按顺序运行；原理和操作说明见[学习第 9 章](docs/learning/09_colab_workflow.md)。本轮按合并授权将阶段 4 的 `REPO_REF` 和 [Colab 链接](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/04_final_fit_persistence.ipynb)同步为 `main`，与阶段 1—3 及总工作台一致。运行时记录实际 Git commit，已有 checkout 不自动切分支。私有仓库需要在 Colab 授权或通过 notebook 的隐藏输入提供只读凭据；也可复用已有本地 checkout。
 
 [在 Google Colab 打开](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb)。如私有仓库授权尚未连通，也可从 GitHub 下载 `.ipynb`，再到 Colab 上传打开。
 
@@ -41,7 +41,7 @@ python -m pytest -q
 
 Notebook 使用 uv 准备 Python 3.12 项目虚拟环境，通过子进程执行核心代码；无需把工程依赖装进 notebook 内核，也不需要 GPU。默认合成数据路径不访问 Yahoo，首次安装依赖和克隆仓库仍可能联网。真实模式使用冻结的 `configs/universe.csv`，不自动重选正式股票池；重新下载不等于复现已有快照。
 
-总工作台显示数据审计、面板样例、四折统计及训练/验证极值的预处理前后数值，保存 `run_summary.json` 和本次输出 ZIP，可选 Drive 备份。**总工作台默认不拟合预测模型；可选的合成验证调用同一套完整192次搜索代码并归档全部候选。**真实行情的开发实验、最终拟合及回测尚未进行；阶段 4 合成拟合见上述独立入口。云端合成执行与实际 Colab 登录、Drive 挂载是不同的验证；后者仍需用户与 Neon 实机审查。此前阶段 3 及其教学补充已于 2026-11-23 获用户明确合并授权，本轮阶段 4 仍等待人工审查与新的合并通知。
+总工作台显示数据审计、面板样例、四折统计及训练/验证极值的预处理前后数值，保存 `run_summary.json` 和本次输出 ZIP，可选 Drive 备份。**总工作台默认不拟合预测模型；可选的合成验证调用同一套完整192次搜索代码并归档全部候选。**真实行情的开发实验、最终拟合及回测尚未进行；阶段 4 合成拟合见上述独立入口。云端合成执行与实际 Colab 登录、Drive 挂载是不同的验证；后者仍需用户与 Neon 实机审查。本轮阶段 4 合并已有用户明确授权；后续工作仍逐分支复核，由用户明确通知后才合并。
 
 第 11 节还提供四折时间轴、V1 训练特征相关矩阵、截尾/标准化对照和开发期年度标签分布，保留缺失标签统计。图表分别保存为 PNG/PDF，并生成独立 EDA ZIP；第 10 节的工程 ZIP 不包含这些后续文件。绘图使用独立 notebook 内核的 Matplotlib，Colab 通常已提供，本地缺少时按[第 9 章 §9.9](docs/learning/09_colab_workflow.md#99-用四组-eda-图检查数据与预处理)安装；不改变项目锁定依赖。合成图明确标注来源，不能作为真实市场研究结果。
 

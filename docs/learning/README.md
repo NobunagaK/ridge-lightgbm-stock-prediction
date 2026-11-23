@@ -38,7 +38,7 @@ Notebook、知识讲义、工程技术文档和详细计划必须分别交付、
 
 阶段 4 新增 [final_fit.py](../../src/stockrank/final_fit.py)、[persistence.py](../../src/stockrank/persistence.py)、[baselines.py](../../src/stockrank/baselines.py) 和 [prediction.py](../../src/stockrank/prediction.py)。`fit-final` 在验证胜者核验后，对全部合格成熟开发行重新拟合三组预处理和六个模型；`verify-final-models` 核对保存包，`predict` 只做开发面板冻结预测、不评分。B0 为零收益 MSE 参考，B1 为未经预处理的 `ret_20` 排序参考，B2 仍归后续回测。深入原理见第 13 章，命令、字段、版本恢复与排错见[最终拟合技术指南](../final_fit_guide.md)，可运行教学见[阶段 4 Notebook](../../notebooks/04_final_fit_persistence.ipynb)；这三类交付不能互相替代。
 
-此前真实 50 股快照不在本轮工作区，不能把历史面板审计当成本轮真实 fold 或模型的运行结果。真实股票的 192 次开发拟合与最终重训尚未执行；封存测试入口、配对区间、回测、完整研究复现和 Powell 股票后训练仍待完成。最终拟合与模型导出代码已实现，当前证据仅来自合成检查。此前阶段 3 及教学补充获准合并，阶段 1—3 与总工作台仍用 `main`；本轮阶段 4 使用 `feat/final-fit-persistence`，等待用户与 Neon 审查及新的合并通知。Colab 网页交互仍待实机验证，默认不创建 PR。
+此前真实 50 股快照不在本轮工作区，不能把历史面板审计当成本轮真实 fold 或模型的运行结果。真实股票的 192 次开发拟合与最终重训尚未执行；封存测试入口、配对区间、回测、完整研究复现和 Powell 股票后训练仍待完成。最终拟合与模型导出代码已实现，当前证据仅来自合成检查。阶段 4 开发时使用 `feat/final-fit-persistence`，Neon 已复核 `e7a1d72`，用户现已明确授权本轮合并；本次合并准备把四个专项本与总工作台共五个 Notebook 的默认 ref 和入口统一到 `main`，主干入口在合并落地后使用。历史分支记录保留当时状态，实际合并提交见[开发记录](../experiment_log.md)。Colab 网页交互仍待实机验证，后续修改继续按开发分支复核与明确合并授权的约定处理，默认不创建 PR。
 
 本轮补充的是代码与学习讲解，既有教材定位沿用原来的[来源索引](reference_index.md)，没有重新核对原书或运行官方案例。现有 [PDF 导出](../learning-pdfs/README.md) 是此前版本，本轮没有重新生成；更新后的章节和新增深入讲义以本目录 Markdown 为准。专项 Notebook 导出的图表 PDF 不等于整章讲义的 PDF 版本。
 

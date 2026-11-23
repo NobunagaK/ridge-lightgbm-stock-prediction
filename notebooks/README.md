@@ -17,11 +17,12 @@
 - [Colab：阶段 1](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/01_data_and_features.ipynb)
 - [Colab：阶段 2](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/02_splits_preprocessing.ipynb)
 - [Colab：阶段 3](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/03_models_validation.ipynb)
-- [Colab：阶段 4（开发分支）](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/feat/final-fit-persistence/notebooks/04_final_fit_persistence.ipynb)
+- [Colab：阶段 4](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/04_final_fit_persistence.ipynb)
+- [Colab：总工作台](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb)
 
 私有仓库的页面授权与运行时 clone 是两个环节。若 Colab 无法直接打开，可从 GitHub 下载 `.ipynb` 后上传 Colab；克隆时仍需要本仓库 `Contents: Read` 的只读 token。Notebook 隐藏输入 token，通过临时 `GIT_ASKPASS` 传递，不写入 URL、配置或输出。已有 checkout 可以通过 `REPO_PATH` 指定，也会自动从当前目录向上寻找；不会自动 pull、切换分支或覆盖本地修改。`EXPECTED_COMMIT` 可固定需要复核的完整 SHA。
 
-此前阶段 3 及教学补充已获用户明确合并授权，阶段 1—3 和总工作台的默认 `REPO_REF` 与 Colab 链接使用 `main`。**新增阶段 4 尚在 `feat/final-fit-persistence`，其参数和链接使用该分支，本轮尚未获合并授权。**复现时仍需记录实际 commit，已有 checkout 不会自动更新或切分支；若旧 checkout 没有阶段 4 文件，需先按开发分支说明准备正确版本。将来获准合并后再同步阶段 4 参数与链接，历史实验记录中的分支名保留。
+阶段 4 开发期间使用 `feat/final-fit-persistence`；Neon 已复核 `e7a1d72`，用户现已明确授权本轮合并。**本次合并准备将阶段 4 入口同步到 `main`，四个专项本与总工作台共五个 Notebook 的默认 `REPO_REF` 和 Colab 链接统一使用 `main`。**主干链接在合并落地后使用；准备期间复核可用 `REPO_PATH` 指向现有开发 checkout，并用 `EXPECTED_COMMIT` 核对版本。已有 checkout 不会自动更新或切分支，复现时仍需记录实际 commit。历史实验记录保留当时的分支和提交，不改写成当时已经合并。
 
 本地 Jupyter 使用项目 `.venv` **之外**的独立内核。共享启动代码检查解释器边界后，用 uv 0.13.6 和 `uv.lock` 建立项目 Python 3.12 环境；每个 `lab.run(...)` 在这个环境的独立子进程中计算。内核只负责控制、表格和 Matplotlib 绘图；首次克隆/安装可能联网，教学计算不请求行情。Colab 通常自带 Matplotlib，本地缺少时在独立内核运行 `%pip install matplotlib`，不加入工程依赖锁。
 
@@ -43,11 +44,11 @@
 
 ## 共享代码与检查边界
 
-- [_teaching_bootstrap.py](_teaching_bootstrap.py)：四个专项本相同的启动单元源文件，只包含仓库定位/安全克隆和共享环境调用；更改时同步四个 notebook，测试会核对一致性。各本的 `REPO_REF` 配置按实际所在分支设置。
+- [_teaching_bootstrap.py](_teaching_bootstrap.py)：四个专项本相同的启动单元源文件，只包含仓库定位/安全克隆和共享环境调用；更改时同步四个 notebook，测试会核对一致性。本次合并交付的默认 `REPO_REF` 均为 `main`，复核特定版本时使用 `EXPECTED_COMMIT`。
 - [teaching.py](teaching.py)：共享的环境、调用、展示、保存与归档，不实现模型或特征算法。
 - [lesson_runner.py](lesson_runner.py)：只接受已登记的阶段 1—4 教学模块，在项目环境执行、拒绝教学步骤中的 Python socket 请求，并写入严格 JSON。阶段 4 显式接收本会话工作目录，读回产物前再次检查。
 - [lessons/](lessons/)：各阶段独立合成实验。正式计算复用 `src/stockrank/`；手算参考明确注明适用条件，不冒充完整正式模型。
 
-运行步骤中的检查只支持其所验证的机制、边界或接口；不证明股票预测有效。Notebook 顺序执行、离线测试、Colab 私库认证和浏览器下载分别记录证据，不能用其中一项通过代替其他项。阶段 4 的用户与 Neon 审查及合并仍待明确确认，Colab 网页交互也不由云端合成检查替代；具体已运行证据见[开发记录](../docs/experiment_log.md)。
+运行步骤中的检查只支持其所验证的机制、边界或接口；不证明股票预测有效。Notebook 顺序执行、离线测试、Colab 私库认证和浏览器下载分别记录证据，不能用其中一项通过代替其他项。本轮阶段 4 的合并授权已取得，Colab 网页交互仍待实机验证，真实行情训练与最终研究实验尚未运行；具体复核、运行和合并记录见[开发记录](../docs/experiment_log.md)。
 
 这里的 audit hook 拦截指定的 Python `socket.connect` / `socket.getaddrinfo` 事件，不是能限制任意原生库或外部子进程的网络沙箱。独立手算、NumPy 矩阵/SVD 和树/提升参考例子与正式项目接口分别注明，不能把全部课程计算都说成直接调用 `src/`。
