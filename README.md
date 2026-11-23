@@ -3,6 +3,8 @@ Stock return prediction and ranking with Ridge regression and LightGBM, using pr
 
 当前阶段：**Ridge/LightGBM 模型封装与固定开发验证**。股票池、开发面板、四轮时间分区、训练段预处理、固定模型网格及逐周验证选择代码已实现；最终拟合、模型导出、回测及统计不确定性仍待开发。目前只有合成正确性检查，没有真实行情模型研究结果。
 
+这是学习项目，**详尽 Notebook、深入知识讲义、工程技术文档和详细项目计划均为核心交付**，与工程实现同步建设。不得因赶工或“文档精简”而降低覆盖和深度；具体要求见[教学标准](docs/learning/teaching_standard.md)与[阶段交付计划](docs/stage_delivery_plan.md)。
+
 工程基础、学习 PDF、股票池与面板、时间分区与训练段预处理均已实现。开发流程为：在用途明确的分支完成修改、提交、推送和必要检查，保留分支供用户与 Neon 运行和审查；等待用户明确通知后才合并到 `main`。测试与 CI 通过不会自动触发合并，默认不创建 PR。后续先完成本轮范围内全部代码和离线正确性测试，再在 Codex 云端运行完整训练流程，最后在本机使用同一代码、数据与配置重训复现。具体范围、训练顺序和待办见[实施路线](docs/implementation_roadmap.md)。
 
 ## 开发环境
