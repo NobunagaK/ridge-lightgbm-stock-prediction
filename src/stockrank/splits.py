@@ -100,7 +100,12 @@ def validate_panel(panel: pd.DataFrame) -> pd.DataFrame:
         result[name] = _booleans(result[name], name)
     for name in (*FEATURES, "label"):
         try:
-            result[name] = pd.to_numeric(result[name], errors="raise").astype(float)
+            values = result[name]
+            if (values.dtype.kind in "bcmM" or
+                    (values.dtype.kind == "O" and
+                     values.map(lambda v: isinstance(v, (bool, np.bool_, complex, np.complexfloating))).any())):
+                raise ValueError("Expected real-valued numbers")
+            result[name] = pd.to_numeric(values, errors="raise").astype(float)
         except (TypeError, ValueError) as exc:
             raise ValueError(f"Non-numeric panel field: {name}") from exc
 

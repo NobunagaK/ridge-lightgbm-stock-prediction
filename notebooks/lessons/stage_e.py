@@ -6,12 +6,14 @@ but neither a shortened curve nor an invented result is a formal selection.
 
 from dataclasses import asdict
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
 import time
+from uuid import uuid4
 
 import numpy as np
 import pandas as pd
@@ -38,7 +40,7 @@ from stockrank.posttraining.protocol import posttraining_plan
 from stockrank.posttraining.rewards import Week, rank_ic, weeks_from_panel
 from stockrank.posttraining.splits import split_posttraining
 from stockrank.posttraining.spsa import spsa_gradient
-from stockrank.posttraining.trainer import CurveConfig, load_checkpoint, run_curve
+from stockrank.posttraining.trainer import CurveConfig, load_checkpoint, read_curve_state, run_curve
 
 STEPS = (
     "problem", "two_clocks", "partitions", "eligibility", "initialization",
@@ -71,7 +73,13 @@ def _clean(value):
 def _write(path, value):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(_clean(value), ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+    temporary = path.with_name("." + path.name + "." + uuid4().hex + ".tmp")
+    try:
+        temporary.write_text(json.dumps(_clean(value), ensure_ascii=False, indent=2, allow_nan=False) + "\n", encoding="utf-8")
+        os.replace(temporary, path)
+    finally:
+        if temporary.exists():
+            temporary.unlink()
 
 
 def _read(path):
@@ -110,8 +118,8 @@ def _panel(root):
 
 
 def _reference(root, control=False):
-    _require(root, "references_ready", "initialization")
     path = root / "references" / ("supervised.json" if control else "reference.json")
+    _require(root, path.stem + "_sha256", "initialization")
     if sha256_file(path) != _state(root)[path.stem + "_sha256"]:
         raise ValueError("Frozen teaching reference SHA-256 changed")
     return Reference.from_dict(_read(path))
@@ -254,22 +262,28 @@ def _eligibility(root):
 
 
 def _initialization(root):
-    reused = "references_ready" in _state(root)
     split = split_posttraining(_panel(root), 2020)
-    if reused:
-        reference, supervised = _reference(root), _reference(root, True)
+    fitted_now = []
+    if "reference_sha256" in _state(root):
+        reference = _reference(root)
     else:
         reference = fit_reference(split)
-        supervised = fit_supervised_control(split, reference)
         _write(root / "references/reference.json", reference.to_dict())
+        _remember(root, reference_sha256=sha256_file(root / "references/reference.json"))
+        fitted_now.append("A reference")
+    if "supervised_sha256" in _state(root):
+        supervised = _reference(root, True)
+    else:
+        supervised = fit_supervised_control(split, reference)
         _write(root / "references/supervised.json", supervised.to_dict())
-        _remember(root, references_ready=True,
-                  reference_sha256=sha256_file(root / "references/reference.json"),
-                  supervised_sha256=sha256_file(root / "references/supervised.json"))
+        _remember(root, supervised_sha256=sha256_file(root / "references/supervised.json"))
+        fitted_now.append("C-SUP")
+    _remember(root, references_ready=True)
     return {"rows": [{"group": group, **ref.metadata} for group, ref in
                      (("A reference", reference), ("C-SUP", supervised))],
             "reference_selection": reference.selection, "supervised_selection": supervised.selection,
-            "reused": reused, "interpretation": "Actual eight-lambda internal selections and refits on synthetic inputs; no formal E selection has run."}
+            "reused": not fitted_now, "fitted_groups_this_call": fitted_now,
+            "interpretation": "Actual eight-lambda internal selections and refits on synthetic inputs; each completed reference is retained independently. No formal E selection has run."}
 
 
 def _normalization(root):
@@ -425,7 +439,7 @@ def _adam_pairwise(root):
 def _curve_config(method, *, beta=.10, baseline="loo"):
     steps = 1 if method == "E-SPSA" else 8
     return CurveConfig(method=method, learning_rate=.10 if method == "E-SPSA" else .003,
-                       beta_kl=beta, max_steps=steps, checkpoints=(steps,),
+                       beta_kl=beta, max_steps=steps, checkpoints=(1,) if steps == 1 else (2, 4, 8),
                        batch_size=8, samples=8, directions=4, baseline=baseline, purpose="teaching")
 
 
@@ -434,8 +448,11 @@ def _training_weeks(root, reference):
     return weeks_from_panel(split.b, transformed_panel(split.b, reference.preprocessor)), split
 
 
-def _curve(root, name, reference, config, *, resume=False, stop_after=None):
+def _curve(root, name, reference, config, *, resume=None, stop_after=None):
     weeks, _ = _training_weeks(root, reference)
+    if resume is None:
+        resume = any((root / "curves" / name / filename).is_file()
+                     for filename in ("latest.json", "interruption.json"))
     return run_curve(reference.policy, weeks, config, 11, root / "curves" / name,
                      resume=resume, stop_after=stop_after)
 
@@ -443,6 +460,36 @@ def _curve(root, name, reference, config, *, resume=False, stop_after=None):
 def _curve_policy(root, name, result):
     checkpoint = root / "curves" / name / result["checkpoints"][-1]["path"]
     return LinearPolicy.from_dict(load_checkpoint(checkpoint)["policy"])
+
+
+def _complete_curves(root, category, reference, specifications):
+    """Retain each finished group; a rerun continues only unfinished checkpoints."""
+    results = _state(root).get(category, {}).copy()
+    costs = {key: 0 for key in ("training_steps", "training_reward_calls", "training_pair_evals", "diagnostic_calls")}
+    reused = True
+    for name, config in specifications:
+        if name in results and results[name]["status"] == "completed":
+            _curve_policy(root, name, results[name])
+            continue
+        directory = root / "curves" / name
+        before = (read_curve_state(directory)["budget"] if any(
+            (directory / filename).is_file() for filename in ("latest.json", "interruption.json")) else {})
+        result = _curve(root, name, reference, config)
+        results[name] = result
+        # Persist before starting another group: completed work survives a later interruption.
+        _remember(root, **{category: results})
+        for key in costs:
+            costs[key] += result["budget"][key] - before.get(key, 0)
+        reused = reused and not any(costs.values())
+        if result["status"] != "completed":
+            raise ValueError(f"Teaching curve {name} is {result['status']}; its failure is retained, not retried with another seed")
+    return results, reused, costs
+
+
+def _require_five_groups(root):
+    results = _state(root).get("five_groups", {})
+    if any(results.get(name, {}).get("status") != "completed" for name in ("C-RANK", "E-PG", "E-SPSA")):
+        raise ValueError("Finish or resume the earlier lesson step first: five_groups")
 
 
 def _evaluation(policy, rows, preprocessor):
@@ -460,19 +507,26 @@ def _evaluation(policy, rows, preprocessor):
 def _five_groups(root):
     ref, sup = _reference(root), _reference(root, True)
     _, split = _training_weeks(root, ref)
-    state, results = _state(root), {}
-    reused = "five_groups" in state
-    if reused:
-        results = state["five_groups"]
-    else:
-        for method in ("C-RANK", "E-PG", "E-SPSA"):
-            results[method] = _curve(root, method, ref, _curve_config(method))
-        _remember(root, five_groups=results)
+    results, reused, costs = _complete_curves(root, "five_groups", ref,
+        [(method, _curve_config(method)) for method in ("C-RANK", "E-PG", "E-SPSA")])
     policies = {"C-FROZEN": (ref.policy, ref.preprocessor), "C-SUP": (sup.policy, sup.preprocessor)}
     for method, result in results.items():
         if result["status"] != "completed":
             raise ValueError("A teaching curve failed; inspect it instead of inventing a winner")
         policies[method] = (_curve_policy(root, method, result), ref.preprocessor)
+    # The control probes use the exact B weeks/noise of all registered node probes.
+    from stockrank.posttraining.trainer import diagnose_policy
+    control_probes = _state(root).get("fixed_b_control_probes", {}).copy()
+    weeks, _ = _training_weeks(root, ref)
+    for group in ("C-FROZEN", "C-SUP"):
+        if group not in control_probes:
+            control_probes[group] = diagnose_policy(policies[group][0], weeks, step=0)
+            costs["diagnostic_calls"] += control_probes[group]["diagnostic"]["diagnostic_calls"]
+            _remember(root, fixed_b_control_probes=control_probes)
+    probes = {group: [value["diagnostic"]] for group, value in control_probes.items()}
+    for method, result in results.items():
+        assert result["diagnostic_spec"] == control_probes["C-FROZEN"]["specification"]
+        probes[method] = [control_probes["C-FROZEN"]["diagnostic"], *result["diagnostics"]]
     rows, weekly = [], []
     for group, (policy, processor) in policies.items():
         summary, metrics = _evaluation(policy, split.validation, processor)
@@ -483,7 +537,9 @@ def _five_groups(root):
     assert results["E-PG"]["budget"]["training_reward_calls"] == results["E-SPSA"]["budget"]["training_reward_calls"] == 512
     return {"rows": rows, "weekly": weekly,
             "trajectories": {method: result["trajectory"] for method, result in results.items()},
-            "reused": reused, "formal_selection_created": False,
+            "fixed_b_probes": probes, "fixed_b_probe_specification": control_probes["C-FROZEN"]["specification"],
+            "curve_timings": {method: result["timing"] for method, result in results.items()},
+            "reused": reused, "new_training_costs": costs, "formal_selection_created": False,
             "interpretation": "Three actual short teaching curves plus two actual supervised controls; no method is required to improve."}
 
 
@@ -526,20 +582,71 @@ def _registered_search(root):
             "interpretation": "Registered plan is real; candidate scores are manually supplied teaching fixtures, never a completed formal validation package."}
 
 
+def _diagnostic_retraining(root):
+    """Use the production synthetic diagnostic pipeline, including its resume contract."""
+    from stockrank.posttraining.diagnostics import diagnostic_plan, run_diagnostics, verify_diagnostics
+
+    saved = _state(root).get("diagnostic_retraining_path")
+    if saved is None:
+        # A killed subprocess may not return its path. This directory belongs only
+        # to this one teaching diagnostic; do not guess between multiple runs.
+        candidates = sorted((root / "diagnostics").glob("*/run.json"))
+        if len(candidates) > 1:
+            raise ValueError("Multiple diagnostic attempts are retained; inspect them before choosing one to resume")
+        if candidates:
+            saved = candidates[0].parent.relative_to(root).as_posix()
+            _remember(root, diagnostic_retraining_path=saved)
+    path = root / saved if saved else None
+    before, saved_fits_before = {}, 0
+
+    def retained_fit_attempts(directory):
+        references = [_read(p) for p in sorted((directory / "runs").glob("*/*.json"))
+                      if p.name in {"reference.json", "supervised.json"}]
+        return sum(ref["metadata"]["ridge_fit_count"]["attempted"] for ref in references)
+
+    if path is not None:
+        path = path.resolve()
+        if not path.is_relative_to((root / "diagnostics").resolve()):
+            raise ValueError("The diagnostic run must remain inside this teaching session")
+        if (path / "manifest.json").is_file():
+            before = _read(path / "manifest.json").get("resources", {}).get("training", {})
+        saved_fits_before = retained_fit_attempts(path)
+    reused = path is not None and (path / "manifest.json").is_file() and _read(path / "manifest.json")["status"] == "completed"
+    if not reused:
+        try:
+            path = run_diagnostics(root / "diagnostics", teaching=True, scenarios=("linear",), methods=("E-PG",), resume=path)
+        except BaseException as exc:
+            if getattr(exc, "artifact_path", None):
+                retained = Path(exc.artifact_path).resolve()
+                if retained.is_relative_to((root / "diagnostics").resolve()):
+                    _remember(root, diagnostic_retraining_path=retained.relative_to(root).as_posix())
+            raise
+        _remember(root, diagnostic_retraining_path=path.relative_to(root).as_posix())
+    manifest = verify_diagnostics(path)
+    plan = _read(path / "plan.json")
+    if plan != diagnostic_plan(teaching=True, scenarios=("linear",), methods=("E-PG",)):
+        raise ValueError("Retained diagnostics differ from this lesson's fixed plan")
+    summary = _read(path / "summary.json")
+    saved_fit_attempts = retained_fit_attempts(path)
+    training = manifest["resources"]["training"]
+    new_costs = {"diagnostic_retraining_" + key: training[key] - before.get(key, 0)
+                 for key in ("training_steps", "training_reward_calls", "training_pair_evals")}
+    new_costs["diagnostic_retraining_retained_ridge_fit_attempts"] = saved_fit_attempts - saved_fits_before
+    return {"rows": summary, "trials": _read(path / "trials.json"), "plan": plan,
+            "path": path.relative_to(root).as_posix(), "status": manifest["status"], "reused": reused,
+            "new_training_costs": new_costs, "resources": manifest["resources"],
+            "saved_reference_fit_attempts": saved_fit_attempts,
+            "interpretation": "Three fixed seeds retrain the complete A initialization and B updates with original or within-week shuffled A+B labels; V labels are unchanged. Saved fit evidence is not a claim that failed/unknown work cost zero."}
+
+
 def _ablations(root):
-    _require(root, "five_groups", "five_groups")
+    _require_five_groups(root)
     ref = _reference(root)
     _, split = _training_weeks(root, ref)
-    state, results = _state(root), {}
-    reused = "ablations" in state
-    if "ablations" in state:
-        results = state["ablations"]
-    else:
-        for name, method, beta, baseline in (("PG-no-KL", "E-PG", 0., "loo"),
-                                            ("SPSA-no-KL", "E-SPSA", 0., "loo"),
-                                            ("PG-zero-baseline", "E-PG", .10, "zero")):
-            results[name] = _curve(root, name, ref, _curve_config(method, beta=beta, baseline=baseline))
-        _remember(root, ablations=results)
+    variants = (("PG-no-KL", "E-PG", 0., "loo"), ("SPSA-no-KL", "E-SPSA", 0., "loo"),
+                ("PG-zero-baseline", "E-PG", .10, "zero"))
+    results, reused, costs = _complete_curves(root, "ablations", ref,
+        [(name, _curve_config(method, beta=beta, baseline=baseline)) for name, method, beta, baseline in variants])
     rows = []
     for name, result in results.items():
         policy = _curve_policy(root, name, result)
@@ -556,33 +663,45 @@ def _ablations(root):
     for name, target in (("known linear", signal), ("symmetric nonlinear", signal**2),
                          ("one fixed shuffled-label realization", rng.permutation(signal))):
         diagnostics.append({"case": name, "rank_ic": rank_ic(score, target)})
+    retraining = _diagnostic_retraining(root)
     return {"rows": rows, "variance_rows": [{"coordinate": i, "LOO_batch_variance": a, "zero_batch_variance": b}
                 for i, (a, b) in enumerate(zip(mc["loo_variance"], mc["zero_baseline_variance"]))],
             "signal_diagnostics": diagnostics, "formal_ablation_curves_executed": 0, "reused": reused,
-            "interpretation": "Three actually trained teaching variants and separate fixed-score relationship examples; a single shuffled IC need not be exactly zero, and LOO need not reduce variance in every problem."}
+            "new_training_costs": costs,
+            "retraining_diagnostics": retraining,
+            "interpretation": "Three teaching ablations, independent fixed-score examples, and actual three-seed original/shuffled-A+B retraining. No single shuffled IC is required to equal zero; LOO need not always reduce variance."}
 
 
 def _restoration(root):
-    _require(root, "five_groups", "five_groups")
+    _require_five_groups(root)
     ref = _reference(root)
     config = _curve_config("E-PG")
     state = _state(root)
     reused = "restoration" in state
+    directory = root / "curves/resume-PG"
+    checkpoint = (read_curve_state(directory) if any((directory / name).is_file()
+                  for name in ("latest.json", "interruption.json")) else None)
+    before = checkpoint["budget"] if checkpoint else {}
     if "restoration" in state:
         result = state["restoration"]
     else:
-        interrupted = _curve(root, "resume-PG", ref, config, stop_after=3)
-        assert interrupted["status"] == "interrupted"
-        result = _curve(root, "resume-PG", ref, config, resume=True)
+        if checkpoint is None or checkpoint["step"] < 3:
+            interrupted = _curve(root, "resume-PG", ref, config, stop_after=3)
+            if interrupted["status"] != "interrupted":
+                raise ValueError("The interrupted teaching run failed; inspect its retained state")
+            _remember(root, restoration_pause_step=interrupted["step"])
+        result = _curve(root, "resume-PG", ref, config)
+        if result["status"] != "completed":
+            raise ValueError("The resumed teaching run failed; inspect its retained state")
         _remember(root, restoration=result)
     uninterrupted = state["five_groups"]["E-PG"]
     resumed_policy = _curve_policy(root, "resume-PG", result)
     full_policy = _curve_policy(root, "E-PG", uninterrupted)
     np.testing.assert_allclose(resumed_policy.theta, full_policy.theta, atol=1e-12, rtol=0.)
-    for key in ("training_steps", "training_reward_calls", "training_pair_evals"):
+    for key in ("training_steps", "training_reward_calls", "training_pair_evals", "diagnostic_calls"):
         assert result["budget"][key] == uninterrupted["budget"][key]
-    continued_state = load_checkpoint(root / "curves/resume-PG/latest.json")
-    full_state = load_checkpoint(root / "curves/E-PG/latest.json")
+    continued_state = read_curve_state(root / "curves/resume-PG")
+    full_state = read_curve_state(root / "curves/E-PG")
     assert continued_state["rng_states"] == full_state["rng_states"]
     assert continued_state["adam"]["step"] == full_state["adam"]["step"]
     for key in ("m", "v"):
@@ -645,6 +764,8 @@ Path(sys.argv[3]).write_text(json.dumps({"scores":p.predict_scores(x).tolist(),"
     return {"rows": [{"probe": i, "before_save": old, "fresh_process": new} for i, (old, new) in enumerate(zip(expected_returns, fresh["returns"]))],
             "resume_max_theta_error": np.max(np.abs(resumed_policy.theta - full_policy.theta)),
             "reused": reused,
+            "new_training_costs": {key: result["budget"][key] - before.get(key, 0)
+                                   for key in ("training_steps", "training_reward_calls", "training_pair_evals", "diagnostic_calls")},
             "uninterrupted_budget": uninterrupted["budget"], "resumed_budget": result["budget"],
             "rng_exact": True, "adam_state_checked": True,
             "wrong_columns": rejection, "damaged_package": damaged, "wrong_version": version_error,
@@ -660,7 +781,7 @@ def _statistical_contract(root):
              "seed_mean_difference": np.mean([a, b, c]), "continuous_segment": 0 if i < 3 else 1}
             for i, (date, (a, b, c)) in enumerate(zip(dates, differences))]
     return {"rows": rows, "illustrative_week_equal_mean": differences.mean(axis=1).mean(),
-            "independent_market_weeks": len(rows), "algorithm_seeds": 3,
+            "market_weeks": len(rows), "algorithm_seeds": 3,
             "planned_primary_block_weeks": 8, "planned_resamples": 5000,
             "bootstrap_executed": False, "confidence_interval": None,
             "interpretation": "Stage5 integration contract only: six artificial weeks, a missing calendar week, and paired seed differences. No inferential claim or implemented bootstrap is implied."}
@@ -675,7 +796,7 @@ def _resources(root):
     if "restoration" in state:
         rows.append({"category": "resume_demonstration", "run": "resume-PG", **state["restoration"]["budget"]})
     owned = []
-    for name in ("input", "references", "curves", "policies", "probe", "mechanisms"):
+    for name in ("input", "references", "curves", "policies", "probe", "mechanisms", "diagnostics"):
         directory = root / name
         if directory.exists():
             owned.extend(p for p in directory.rglob("*") if p.is_file())
@@ -700,13 +821,12 @@ def _operation_counts(step, result):
     """Keep unlike units separate; do not turn diagnostics or pair work into IC calls."""
     counts = {}
     if step == "initialization":
-        counts["official_ridge_fit_attempts"] = (0 if result["reused"] else
-            sum(row["ridge_fit_count"]["attempted"] for row in result["rows"]))
-        counts["internal_validation_rank_ic_calls_known"] = (0 if result["reused"] else
-            sum(row["internal_validation_rank_ic_calls_known"] for row in result["rows"]))
-        counts["internal_validation_unknown_trials"] = ([] if result["reused"] else
-            [{"group": row["group"], "candidate_id": candidate} for row in result["rows"]
-             for candidate in row["internal_validation_rank_ic_calls_unknown_trials"]])
+        fitted = [row for row in result["rows"] if row["group"] in result["fitted_groups_this_call"]]
+        counts["official_ridge_fit_attempts"] = sum(row["ridge_fit_count"]["attempted"] for row in fitted)
+        counts["internal_validation_rank_ic_calls_known"] = sum(row["internal_validation_rank_ic_calls_known"] for row in fitted)
+        counts["internal_validation_unknown_trials"] = [
+            {"group": row["group"], "candidate_id": candidate} for row in fitted
+            for candidate in row["internal_validation_rank_ic_calls_unknown_trials"]]
     elif step == "normalization":
         counts["official_ridge_fit_attempts"] = result["extra_reference_fits"]
     elif step == "gaussian_ranks":
@@ -722,18 +842,17 @@ def _operation_counts(step, result):
     elif step == "adam_pairwise":
         counts.update(diagnostic_pair_evaluations=5 * result["pair_count"], illustrative_adam_updates=1)
     elif step in {"five_groups", "ablations"}:
-        budgets = [row["budget"] for row in result["rows"] if row["budget"]]
-        for key in ("training_steps", "training_reward_calls", "training_pair_evals"):
-            counts[key] = 0 if result["reused"] else sum(budget[key] for budget in budgets)
+        counts.update(result["new_training_costs"])
         counts["evaluation_weeks_processed"] = (len(result["weekly"]) if step == "five_groups" else
                                                 sum(row["valid_rank_weeks"] for row in result["rows"]))
         if step == "ablations":
             counts["fixed_relationship_rank_attempts"] = 3
+            counts.update(result["retraining_diagnostics"]["new_training_costs"])
+            counts["diagnostic_bundle_verifications"] = 1
     elif step == "scale_trap":
         counts["diagnostic_rank_attempts"] = result["diagnostic_reward_calls"] + len(result["rows"])
     elif step == "restoration":
-        for key in ("training_steps", "training_reward_calls", "training_pair_evals"):
-            counts[key] = 0 if result["reused"] else result["resumed_budget"][key]
+        counts.update(result["new_training_costs"])
     return counts
 
 
@@ -745,10 +864,11 @@ def run_step(step, *, work_dir):
     start = time.perf_counter()
     try:
         result = globals()["_" + step](root)
-    except Exception:
+    except BaseException as exc:
         ledger_path = root / "teaching_ledger.json"
         ledger = _read(ledger_path) if ledger_path.exists() else []
-        ledger.append({"step": step, "status": "failed", "elapsed_seconds": time.perf_counter() - start,
+        ledger.append({"step": step, "status": "interrupted" if isinstance(exc, KeyboardInterrupt) else "failed",
+                       "elapsed_seconds": time.perf_counter() - start,
                        "operation_counts": None, "counts_complete": False})
         _write(ledger_path, ledger)
         raise

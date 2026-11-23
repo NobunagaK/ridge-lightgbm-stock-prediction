@@ -15,6 +15,104 @@ from stockrank.labels import opening_returns
 from stockrank.universe import load_candidates, read_history
 
 
+SOURCE_MANIFEST_NAME = "source_snapshot_manifest.json"
+
+
+def _snapshot_kind(manifest: dict) -> str:
+    """Classify retained source evidence; absence of a flag alone is not market data."""
+    declared = manifest.get("synthetic")
+    if declared is not None and type(declared) is not bool:
+        raise ValueError("Source synthetic flag must be a boolean")
+    provider = manifest.get("provider", "")
+    items = manifest.get("tickers", {})
+    if not isinstance(items, dict) or any(not isinstance(item, dict) for item in items.values()):
+        raise ValueError("Source ticker provenance must be a mapping")
+    if any(not isinstance(item.get("provider_metadata", {}), dict) for item in items.values()):
+        raise ValueError("Source provider metadata must be a mapping")
+    item_flags = [item.get("provider_metadata", {}).get("synthetic") for item in items.values()]
+    if any(value is not None and type(value) is not bool for value in item_flags):
+        raise ValueError("Source ticker synthetic flags must be booleans")
+    synthetic_items = [value is True for value in item_flags]
+    if any(synthetic_items) and not all(synthetic_items):
+        raise ValueError("Source mixes synthetic and unclassified or market ticker provenance")
+    synthetic = (declared is True or str(provider).startswith("SYNTHETIC")
+                 or bool(manifest.get("generator")) or any(synthetic_items))
+    if synthetic:
+        if declared is False:
+            raise ValueError("Source declares market data but retains synthetic provenance")
+        return "synthetic"
+    if manifest.get("acquisition_backend") not in {None, "legacy", "yfinance"}:
+        return "unknown"
+    return "market" if provider == "Yahoo Finance via yfinance" else "unknown"
+
+
+def snapshot_provenance(path):
+    """Verify a source snapshot and classify it without treating unknown as market."""
+    manifest = verify_snapshot(path)
+    result, kind = dict(manifest), _snapshot_kind(manifest)
+    result.pop("synthetic", None)
+    if kind != "unknown":
+        result["synthetic"] = kind == "synthetic"
+    result["data_origin"] = {"kind": kind, "evidence": "verified_snapshot_manifest",
+                             "source_manifest_sha256": sha256_file(Path(path) / "manifest.json")}
+    return result
+
+
+def resolve_panel_provenance(manifest, *, source_manifest=None, source_digest=None):
+    """Return an in-memory classification, never rewrite historical manifests.
+
+    Old standalone teaching fixtures explicitly declare synthetic=True. A legacy
+    production-built panel instead needs its already-bound source manifest;
+    missing evidence is unknown, never silently interpreted as market data.
+    """
+    result = dict(manifest)
+    declared = manifest.get("synthetic")
+    if declared is not None and type(declared) is not bool:
+        raise ValueError("Panel synthetic flag must be a boolean")
+    if source_manifest is not None:
+        if (not isinstance(source_manifest, dict) or not isinstance(source_digest, str)
+                or source_digest != manifest.get("source_manifest_sha256")
+                or source_manifest.get("run_id") != manifest.get("source_snapshot")
+                or source_manifest.get("purpose") != "development"
+                or source_manifest.get("request", {}).get("start") != "2015-01-01"
+                or source_manifest.get("request", {}).get("end") != "2024-01-01"):
+            raise ValueError("Source snapshot manifest does not match the panel's retained binding")
+        kind, evidence = _snapshot_kind(source_manifest), "bound_snapshot_manifest"
+        if declared is not None and kind != "unknown" and declared != (kind == "synthetic"):
+            raise ValueError("Panel and bound source disagree on synthetic provenance")
+    elif declared is True and not manifest.get("source_manifest_sha256"):
+        kind, evidence = "synthetic", "legacy_explicit_synthetic_fixture"
+    else:
+        kind, evidence = "unknown", "source_snapshot_required"
+    result.pop("synthetic", None)
+    if kind != "unknown":
+        result["synthetic"] = kind == "synthetic"
+    result["data_origin"] = {"kind": kind, "evidence": evidence,
+                             "source_manifest_sha256": source_digest}
+    return result
+
+
+def panel_provenance(path, *, source_snapshot=None):
+    """Verify a new embedded source or an explicitly supplied bound legacy source."""
+    root = Path(path)
+    manifest = verify_snapshot(root)
+    if manifest.get("purpose") != "development_panel":
+        raise ValueError("Not a development panel")
+    source, digest = None, None
+    retained = root / SOURCE_MANIFEST_NAME
+    if retained.exists():
+        if SOURCE_MANIFEST_NAME not in manifest["files"] or retained.is_symlink():
+            raise ValueError("Retained panel source must be an ordinary registered file")
+        source, digest = json.loads(retained.read_text()), sha256_file(retained)
+    if source_snapshot is not None:
+        supplied = verify_snapshot(source_snapshot)
+        supplied_digest = sha256_file(Path(source_snapshot) / "manifest.json")
+        if digest is not None and supplied_digest != digest:
+            raise ValueError("Explicit snapshot differs from the panel's retained source")
+        source, digest = supplied, supplied_digest
+    return resolve_panel_provenance(manifest, source_manifest=source, source_digest=digest)
+
+
 def weekly_panel(histories: dict[str, pd.DataFrame], start="2015-01-01", end="2024-01-01",
                  *, min_stocks=40) -> tuple[pd.DataFrame, pd.DataFrame]:
     """No model fitting, filling, future-dependent eligibility or stock replacement."""
@@ -66,8 +164,16 @@ def build_panel(snapshot, universe_path, metadata_path, output_dir) -> Path:
     """Verify inputs, then persist a fresh immutable panel and compact audit."""
     root, universe_path, metadata_path = Path(snapshot), Path(universe_path), Path(metadata_path)
     manifest = verify_snapshot(root)
+    kind = _snapshot_kind(manifest)
     universe = load_candidates(universe_path)
     metadata = json.loads(metadata_path.read_text())
+    declared_universe = metadata.get("synthetic")
+    candidate_synthetic = metadata.get("candidate_source", {}).get("synthetic") is True
+    if declared_universe is not None and type(declared_universe) is not bool:
+        raise ValueError("Universe synthetic flag must be a boolean")
+    if (kind == "market" and (declared_universe is True or candidate_synthetic)
+            or kind == "synthetic" and declared_universe is False):
+        raise ValueError("Universe and development snapshot have conflicting synthetic provenance")
     digest = sha256_file(universe_path)
     if (len(universe) != 50 or universe["issuer_id"].duplicated().any()
             or digest != metadata.get("universe_sha256") or metadata.get("selection_year") != 2015):
@@ -89,6 +195,9 @@ def build_panel(snapshot, universe_path, metadata_path, output_dir) -> Path:
     weekly.to_csv(output / "weekly_summary.csv", index=False)
     (output / "universe.csv").write_bytes(universe_path.read_bytes())
     (output / "universe_metadata.json").write_bytes(metadata_path.read_bytes())
+    # Retain the source's exact bytes, already verified above, so provenance
+    # survives exporting this panel without the much larger daily snapshot.
+    (output / SOURCE_MANIFEST_NAME).write_bytes((root / "manifest.json").read_bytes())
     audit = {
         "rows": len(panel), "weeks": len(weekly), "stocks": len(universe),
         "signal_eligible_rows": int(panel["eligible"].sum()),
@@ -121,6 +230,8 @@ def build_panel(snapshot, universe_path, metadata_path, output_dir) -> Path:
         "audit": audit,
         "files": {p.name: sha256_file(p) for p in sorted(output.iterdir()) if p.is_file()},
     }
+    if kind != "unknown":
+        result["synthetic"] = kind == "synthetic"
     _json(output / "manifest.json", result)
     for path in output.iterdir():
         path.chmod(0o444)
@@ -131,4 +242,7 @@ def verify_panel(path) -> dict:
     manifest = verify_snapshot(path)
     if manifest.get("purpose") != "development_panel":
         raise ValueError("Not a development panel")
+    # New source evidence is checked when present. Old panels remain readable;
+    # unknown provenance is resolved explicitly at an experiment's entry point.
+    panel_provenance(path)
     return manifest

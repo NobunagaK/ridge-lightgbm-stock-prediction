@@ -129,6 +129,7 @@ def prepare_data(config: DataConfig, *, fetcher=None, reuse=None, progress=None)
     offline. A failed or suspicious download is recorded and never reported as
     a successful acquisition.
     """
+    acquisition_backend = "yfinance" if fetcher is None else "custom"
     fetcher = download_history if fetcher is None else fetcher
     prior = verify_snapshot(reuse) if reuse else None
     if prior and (prior["request"] != config.request_parameters()
@@ -138,6 +139,33 @@ def prepare_data(config: DataConfig, *, fetcher=None, reuse=None, progress=None)
                   or prior["config_sha256"] != sha256_file(config.source)
                   or prior.get("tickers_file_sha256") != (sha256_file(config.tickers_file) if config.tickers_file else None)):
         raise ValueError("Reuse requires identical request, purpose, configuration and tickers")
+    synthetic_prior = bool(prior and (
+        prior.get("synthetic") is True or str(prior.get("provider", "")).startswith("SYNTHETIC")
+        or prior.get("generator")
+        or any(item.get("provider_metadata", {}).get("synthetic") is True
+               for item in prior["tickers"].values())))
+    ticker_origins = [item.get("provider_metadata", {}).get("synthetic") is True
+                      for item in prior["tickers"].values()] if prior else []
+    if prior and (prior.get("synthetic") is not None and type(prior["synthetic"]) is not bool
+                  or synthetic_prior and prior.get("synthetic") is False
+                  or any(ticker_origins) and not all(ticker_origins)):
+        raise ValueError("Reused snapshot has inconsistent synthetic provenance")
+    if synthetic_prior and any("audit" not in item for item in prior["tickers"].values()):
+        # A retry fetcher could silently mix real quotes with a mathematical
+        # fixture. Regenerate a complete fixture instead of guessing its origin.
+        raise ValueError("Cannot retry partial synthetic snapshots; regenerate the synthetic inputs")
+    fully_reused = bool(prior and all("audit" in item for item in prior["tickers"].values()))
+    if prior:
+        prior_backend = prior.get("acquisition_backend", "legacy")
+        if fully_reused:
+            acquisition_backend = prior_backend
+        elif (prior_backend not in {"legacy", acquisition_backend}
+              or prior_backend == "legacy" and (
+                  prior.get("provider") != "Yahoo Finance via yfinance" or acquisition_backend != "yfinance")):
+            acquisition_backend = "mixed"
+    provider = (prior.get("provider", "Unknown retained source") if fully_reused
+                else "Yahoo Finance via yfinance" if acquisition_backend == "yfinance"
+                else "Custom or mixed acquisition backend (origin not established)")
     now = datetime.now(timezone.utc)
     run_id = now.strftime("%Y%m%dT%H%M%S%fZ") + "-" + uuid4().hex[:8]
     snapshot = config.data_dir / "snapshots" / run_id
@@ -152,7 +180,8 @@ def prepare_data(config: DataConfig, *, fetcher=None, reuse=None, progress=None)
     yf.set_tz_cache_location(str(cache))
     manifest = {
         "schema_version": 1, "purpose": config.purpose, "run_id": run_id,
-        "created_utc": now.isoformat(), "provider": "Yahoo Finance via yfinance",
+        "created_utc": now.isoformat(), "provider": provider,
+        "acquisition_backend": acquisition_backend,
         "request": config.request_parameters(), "calendar": config.calendar,
         "extreme_return_threshold": config.extreme_return_threshold,
         "config_sha256": sha256_file(config_copy),
@@ -169,6 +198,13 @@ def prepare_data(config: DataConfig, *, fetcher=None, reuse=None, progress=None)
             "volume": "Provider units, unchanged; never multiplied by the dividend adjustment factor",
         },
     }
+    if synthetic_prior:
+        for name in ("provider", "generator", "limitations", "field_dictionary"):
+            if name in prior:
+                manifest[name] = prior[name]
+        if not str(manifest["provider"]).startswith("SYNTHETIC"):
+            manifest["provider"] = "SYNTHETIC retained input (offline; inherited source provenance)"
+        manifest["synthetic"] = True
     for position, ticker in enumerate(config.tickers, 1):
         raw_dir = snapshot / "raw" / ticker
         raw_dir.mkdir(parents=True)
@@ -202,7 +238,14 @@ def prepare_data(config: DataConfig, *, fetcher=None, reuse=None, progress=None)
     else:
         manifest["status"] = "checks_passed"
     manifest["completed_utc"] = datetime.now(timezone.utc).isoformat()
-    (snapshot / "audit.md").write_text(render_report(manifest))
+    report = render_report(manifest)
+    if synthetic_prior:
+        report = report.split("## Interpretation and remaining work", 1)[0]
+        report = report.replace("# Data acquisition audit", "# SYNTHETIC input audit", 1)
+        report += "## Synthetic provenance\n\nProvider: " + str(manifest["provider"]) + "\n\n"
+        report += "Complete synthetic input reuse; no market data were downloaded.\n\n"
+        report += "\n".join("- " + value for value in manifest.get("limitations", [])) + "\n"
+    (snapshot / "audit.md").write_text(report)
     manifest["files"] = {
         str(p.relative_to(snapshot)): sha256_file(p)
         for p in sorted(snapshot.rglob("*")) if p.is_file()

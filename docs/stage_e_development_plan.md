@@ -1,10 +1,10 @@
 # 阶段 E 开发展开计划：Powell 启发的线性预测器后训练
 
-更新：2026-11-24。状态：**用户已正式授权阶段 E 的代码与完整教学交付，已在 `feat/powell-extension` 实现；工程离线验收和 Notebook 整本顺序执行通过，等待用户与 Neon 复核，不代表真实实验完成。** 用户已明确把 E 纳入本轮必做范围，开发顺序为 **4 → E → 5 → 6 → 7**。阶段 4 已在 `2991bf1` 合入 main；E 保留独立开发分支供用户与 Neon 复核，未获明确通知不合并、默认不创建 PR。已提交的 course proposal 保留其历史版本。
+更新：2026-11-24。状态：**用户已正式授权阶段 E 的代码与完整教学交付，已在 `feat/powell-extension` 实现；本轮主线/扩展定向检查及六本最终版 Notebook 共 93 个代码格已通过；全量 pytest 和对应提交远程 CI 以开发记录与 GitHub Actions 为准，不预填总数，不代表真实实验完成。** 用户已明确把 E 纳入本轮必做范围，开发顺序为 **4 → E → 5 → 6 → 7**。阶段 4 已在 `2991bf1` 合入 main；E 保留独立开发分支供用户与 Neon 复核，未获明确通知不合并、默认不创建 PR。已提交的 course proposal 保留其历史版本。
 
 研究目标、窗口、五组核心对照、网格和预算继承[扩展研究协议](powell_prediction_posttraining_research_plan.md)。本页将其展开为数据契约、算法、软件、教学、验收与阶段衔接。本轮已对齐 CPU float64 + NumPy 解析梯度、每步无放回抽 8 个完整周、信号资格 40 股与有效标签至少 2 股的双重门槛、C-SUP 完整成熟历史、独立 RNG 与完整恢复状态。复用现有依赖，不引入 PyTorch；完整研究预算和四项教学交付均不削减。规则已确认不等于代码已经验收或研究有效。
 
-总阶段入口见[阶段交付计划](stage_delivery_plan.md)，教学要求见[教学标准](learning/teaching_standard.md)，来源边界见[参考资料索引](learning/reference_index.md)。以下列出本轮实现契约；准确命令和产物字段以同步更新的[工程指南](posttraining_guide.md)和源码为准。尚未实现的阶段 5—7 接口仍是计划，尤其联合冻结与测试解封门控不由本轮 E 冒充完成。
+本轮八项问题、附带问题、教学措辞、单位耦合及各项已执行证据见[审核清单](stage_e_review_checklist.md)。总阶段入口见[阶段交付计划](stage_delivery_plan.md)，教学要求见[教学标准](learning/teaching_standard.md)，来源边界见[参考资料索引](learning/reference_index.md)。以下列出本轮实现契约；准确命令和产物字段以同步更新的[工程指南](posttraining_guide.md)和源码为准。尚未实现的阶段 5—7 接口仍是计划，尤其联合冻结与测试解封门控不由本轮 E 冒充完成。
 
 ## 1. 要解决什么问题，交付什么结果
 
@@ -73,6 +73,8 @@ C-SUP 在 A+B 最后完整年度内部验证，使用此前合法历史训练，
 5. 开发确定性评价复用 `metrics.build_evaluation_mask` / `evaluate_predictions` 的完整周规则；MSE 和 IC 使用各自合法掩码，不能把低于 40 股或目标常数周的合法 MSE 一并删除。
 
 A/B/V membership 至少记录 `row_id`、入场/退出/成熟时间、归属、是否可监督训练、是否可排序、缺失/排除原因及内部验证归属。任何 mask 改变都影响研究定义，必须进入配置、哈希和文档，不能藏在优化器实现里。
+
+内部两次选参各保存训练/验证逐行字段，前缀为 `a_internal_train/a_internal_validation/c_sup_internal_train/c_sup_internal_validation`；角色内保留成员、标签可用、监督资格、排序资格和排除原因。内部周唯一、时点合法、八候选共同可评价集合须核对。恢复用 `verify_reference` 绑定当前 fold/角色、原始与监督输入、内部输入哈希、A 变换和 d0；仅 JSON 格式或维度相同不足以防止串折。
 
 ## 4. Powell 框架、线性初始化与量纲
 
@@ -225,6 +227,8 @@ $$
 
 将冻结参考评分乘以正数 1、2、5：确定性排序应不变，但固定 `sigma_a` 下随机奖励可能改变。Notebook 和正式开发诊断同时展示确定性 IC、带噪声奖励、评分截面标准差、KL 和系数漂移；不能只画 reward 曲线宣布模型学得更好。诊断使用开发数据与独立 RNG，额外 reward 调用另记账，不能改变训练随机序列。
 
+当前曲线候选节点保存更新后 theta 的固定 B 探针：按周键排序等距取最多 8 周，固定噪声种子 548709、每周 8 个动作，每完整节点另计 72 次 IC。任一固定周不可评价时保留缺失/原因，不删周凑均值；探针不参与超参选择。SPSA 的 `probe_reward_mean` 专指正负参数扰动，当前 reward/目标字段留空；当前策略指标从 `diagnostics` 读取。Notebook 的短曲线另在 2/4/8 步展示 PG/C-RANK 轨迹，SPSA 在第 1 步，控制参考探针另计成本，不能冒充正式候选节点。
+
 ## 7. 完整网格、预算与选择规则
 
 ### 7.1 不缩减的登记规模
@@ -276,6 +280,8 @@ C-RANK 每次更新计算 8 周的有效股票对。若每周 50 只且标签均
 
 **本轮已确认：**候选身份包含配置和 checkpoint 预算。较晚 checkpoint 失败时，该节点及其后未完成节点不可选择；此前已经完整、不可变保存且全部四 folds/三种子均有效的预定 checkpoint 可按原规则参选。不能在失败发生后新造一个提前停止节点。最终选定配置若某个最终种子失败，保留该种子失败，不补抽替代 seed，不把 4 个种子结果当成预定 5 个的确认性分析。
 
+消融独立记录 `training_status` 与节点 `evaluation`。执行完成但无有效 IC 时为 `invalid_evaluation`，保留共同周、无效周及原因；完整执行审计不等于有效评价，不将缺失改零或删除，不由消融成绩重新选择核心方法。顶层清单汇总 `ablations_invalid_evaluation`。
+
 初始化无有效内部验证/尺度退化、时间边界错误、预算不符和状态校验错误须阻断受影响下游；不能因为还有其他成功方法就将整个实验包标为完整成功。真实样本外无提升与实现异常是两类结论，报告须分开。
 
 ### 8.2 固定随机流与恢复事务
@@ -285,6 +291,10 @@ C-RANK 每次更新计算 8 周的有效股票对。若每周 50 只且标签均
 PG/SPSA 更新步数不同，不能声称相同 seed 意味着它们消耗完全相同的随机轨迹。共享的是相同数据/初始状态和登记预算；所做的额外配对必须准确说明。改变日志频率或画图不能改变训练 RNG。
 
 checkpoint 保存 theta、theta0/b0/d0、预处理与输入标识、算法配置、Adam 矩和 step（适用时）、SPSA 迭代号、逻辑预算、实际计算账本、各 RNG 状态、代码/依赖/dtype/线程。按每 5 分钟或每 10% 预算先到者保存，另在全部候选节点保存；周期恢复点不自动成为可选择的额外 checkpoint。
+
+当前 checkpoint 为 v2，包含固定探针、分段计时、generation 与 publication；发布失败尽可能另存 `interruption.json`，恢复先补发布，不重复已提交更新。历史 v1 只能按原来源做只读回放，不能接到新代码继续训练。每步仍写完整轨迹 JSON，其 I/O 成本须测量，不宣称已有增量保存优化。
+
+资源分别汇总逻辑训练、实际已知训练、编排账本和独立探针；`all_calls_known` 同时受训练实耗完整性和事件账本约束。`runtime/<attempt-id>.json` 记录启动/恢复各段，累计已知墙钟与阶段耗时；硬中止未结算尾部使完整 `elapsed_seconds` 为 null。RSS 是进程生命期已观察峰值，不是算法独占内存，不相加不同运行的峰值。详见[指南第 7—8 节](posttraining_guide.md#7-预算和性能账本)。
 
 只在完整更新后原子提交状态，恢复须与最后提交的配置/数据/环境一致。中途失败重算记录为同一运行的恢复 attempt，既不能把逻辑步重复计入有效预算，也不能抹掉实际额外计算；崩溃导致无法精确计量的成本要标记已知范围/未知部分，不宣称实耗绝对相等。数值失败不能自动重试到成功，I/O 中断恢复也不能重新抽 seed。
 
@@ -320,13 +330,15 @@ checkpoint 保存 theta、theta0/b0/d0、预处理与输入标识、算法配置
 | `posttraining/trainer.py` | 单条曲线、RNG、预算、轨迹和版本化 checkpoint | 原子保存、恢复校验、失败留档；包含原先设想的 state 职责，不另有 state.py |
 | `posttraining/protocol.py` | 权威注册网格、种子、节点、消融及教学缩减模式 | 计划命令不拟合；教学/研究用途不能重标 |
 | `posttraining/ledger.py` | 验证、诊断、尝试的先登记后计算事件 | 已知计数与中断未知成本分开；恢复追加事件 |
+| `posttraining/measurement.py` | 每次启动/恢复的墙钟与进程 RSS | 分阶段、跨恢复累计、未知尾部和峰值范围明确 |
+| `posttraining/diagnostics.py` | 已知关系和完整 A+B 周内置乱的多种子重训 | 独立模拟包；不产生研究选择、不读测试；逐项恢复 |
 | `posttraining/artifacts.py` | 有限 JSON、来源、文件库存与清单 | 原子运行记录、严格来源与目录核验 |
-| `posttraining/cli.py` | 七个终端入口 | 调用相同正式函数，恢复是 validate 的 --resume 选项 |
+| `posttraining/cli.py` | 九个终端入口 | 正式编排与独立模拟诊断分别恢复，不另建教学算法 |
 | `posttraining/runner.py` | 144 曲线/18 消融/选择/15 最终运行编排 | 全部计划与状态可核对，不能隐式加载测试 |
 | `posttraining/persistence.py` | E 专用冻结预测包 | 与 trainer 的恢复 checkpoint 分开 schema，无 fit 加载，不接受损坏/失败预测包 |
 | `posttraining/runner.py` 的评价/预测边界 | 向后续阶段 5/6 提供 E 预测、种子和比较声明 | 本轮开发评价不冒充阶段 5 的最终区间分析；预测不更新参数 |
 
-核心 API 契约：`split_posttraining(panel, validation_year)` 返回 A/B/V/C-SUP 与 membership，`validation_year=None` 表示最终 A/B；`fit_reference(split)` 产生 A 参考与变换；`fit_supervised_control(split, reference)` 复用 A 变换；`run_curve(policy, weeks, config, seed, output_dir, resume=False, stop_after=None)` 只接 B 的合法周；`save_policy(path, reference, policy, metadata)`、`verify_policy(path)` 与 `load_policy(path)` 使用 E 专用产物。编排层公开 `run_posttraining(panel_path, output_dir, *, teaching=False, resume=None)`、`verify_posttraining(path)`、`fit_final_posttraining(validation_path, output_dir)`、`verify_final_posttraining(path)`、`predict_posttraining(models_path, panel_path, output_dir)` 与 `verify_posttraining_predictions(path)`；分别负责完整网格、重算选择、最终 A/B、包级核验和开发面板只读预测。完整调用见工程指南。
+核心 API 契约：`split_posttraining(panel, validation_year)` 返回 A/B/V/C-SUP 与 membership，`validation_year=None` 表示最终 A/B；`fit_reference(split)` 产生 A 参考与变换；`fit_supervised_control(split, reference)` 复用 A 变换；`run_curve(policy, weeks, config, seed, output_dir, resume=False, stop_after=None)` 只接 B 的合法周；`save_policy(path, reference, policy, metadata)`、`verify_policy(path)` 与 `load_policy(path)` 使用 E 专用产物。编排层公开 `run_posttraining(panel_path, output_dir, *, teaching=False, resume=None, source_snapshot=None)`、`verify_posttraining(path)`、`fit_final_posttraining(validation_path, output_dir)`、`verify_final_posttraining(path)`、`predict_posttraining(models_path, panel_path, output_dir, *, source_snapshot=None)` 与 `verify_posttraining_predictions(path)`；分别负责完整网格、重算选择、最终 A/B、包级核验和开发面板只读预测。完整调用见工程指南。
 
 预测对象提供 `predict_scores(raw_feature_df)` 和 `predict_returns(raw_feature_df)`，先检查原始 F3 列顺序、重复/缺失/多余列和有限实数，再按冻结 A 变换处理。内部数值函数明确命名为 transformed 输入，不能让调用方不知输入是否已经标准化。空的正确 schema 可以返回空预测；不允许加载时隐式拟合。
 
@@ -363,6 +375,7 @@ artifacts/posttraining/<run-id>/
   ablations.json
   ablations/<trial-id>/...          # 18 条开发消融，曲线结构相同
   cost_ledger.json                  # 验证/内部选择/诊断/尝试事件
+  runtime/<attempt-id>.json         # 分段墙钟、跨恢复累计及进程 RSS
   failures.json
   manifest.json                    # 文件库存、状态、来源和 resources 汇总
 
@@ -397,21 +410,33 @@ E 冻结预测包使用 `stockrank.posttraining_policy_package` schema，绑定 
 
 文件哈希证明保留清单下的完整性，不证明原始行情真实、参数来自正确训练或研究有效。verify 应检查配置/维度/参考一致性、计数和引用，而不只是比较哈希；selection 必须从完整登记节点重新核算，不能只相信“best”文件。只读文件权限是额外防误写措施，不等于不可篡改。
 
-数据、完整 checkpoint、认证信息不进 Git；提交源码、锁文件、配置模板、讲义与精简可复核结果。Notebook 导出白名单 ZIP，包含必要配置/表/图/日志和声明的模型产物，排除 token、凭据、`.git`、虚拟环境及无关 Drive 文件。
+数据、完整 checkpoint、认证信息不进 Git；提交源码、锁文件、注册配置源码、讲义与精简可复核结果。Notebook 导出白名单 ZIP，包含必要配置/表/图/日志和声明的模型产物，排除 token、凭据、`.git`、虚拟环境及无关 Drive 文件。
 
 ### 10.2 已实现 CLI 的职责与权限边界
 
 | 已实现命令 | 做什么 | 不能做什么 |
 | --- | --- | --- |
 | `plan-posttraining` | 打印 144 曲线、18 消融、最终种子与预算，无训练 | 隐式下载行情或选择超参 |
-| `validate-posttraining --panel ... [--teaching] [--resume ...]` | 从审计开发面板初始化，执行核心曲线及胜者预算对应消融；恢复使用同一输入、模式和环境 | 自动跑最终测试、按最好 seed 选优，或改变配置后冒充同一运行 |
+| `validate-posttraining --panel ... [--teaching] [--resume ...] [--source-snapshot ...]` | 从审计开发面板初始化，执行核心曲线及胜者预算对应消融；恢复使用同一输入、模式和环境 | 自动跑最终测试、按最好 seed 选优，或改变配置后冒充同一运行 |
 | `verify-posttraining --run ...` | 重算节点预测、周表、完整候选选择及包状态 | 通过修改失败记录把无效包升级为成功 |
 | `fit-final-posttraining --validation ...` | 读取已核验的完整开发包，最终 A/B 拟合 2 个确定性对照和 15 个随机预测器 | 接受手写胜者、使用测试作 early stopping 或回归校准 |
 | `verify-final-posttraining --models ...` | 检查完整 17 模型、来源、配置及独立预测包 | 把最终拟合完成解释为阶段 7 联合冻结 |
-| `predict-posttraining --models ... --panel ...` | 只读冻结预测，当前仅接审计开发面板 | 拟合、评分、计算测试成绩或修改参数 |
+| `predict-posttraining --models ... --panel ... [--source-snapshot ...]` | 只读冻结预测，当前仅接审计开发面板 | 拟合、评分、计算测试成绩或修改参数 |
 | `verify-predictions-posttraining --predictions ...` | 检查复制模型、完整行键、信号资格、收益单位和来源 | 执行新的训练或将预测误称为研究结论 |
+| `diagnose-posttraining [--teaching] [--resume ...]` | 三种已知关系、三 seeds、原标签/完整 A+B 周内置乱后重新初始化与训练，独立持久化 | 读取真实行情、产生研究胜者、改变核心网格 |
+| `verify-posttraining-diagnostics --run ...` | 核验模拟来源、置乱和原 V、冻结预测、完整种子及成本 | 重新 fit 或把模拟结果升级为研究结论 |
 
 没有独立的 `prepare-posttraining` 或 `resume-posttraining` 命令；分区由 `split_posttraining` 在编排内完成，恢复使用 `validate-posttraining --resume`。`--teaching` 保留全体 144 条核心曲线、四节点和 18 条消融，但单曲线预算为正式值的 1/8，且只接受明确标为合成的面板；它不同于 Notebook 的更小机制训练，也不能成为正式研究选择。
+
+新标准面板保存来源快照清单原字节和 SHA，并传播 synthetic 类别。旧面板可通过 `--source-snapshot` 提供经核验、与既有来源 SHA/run_id 一致的原快照，不修改原面板或猜测来源。研究拒绝 synthetic，教学拒绝真实/未知来源；预测的模型与输入类别须一致。证据传入开发、最终和预测包，完整旧包只读兼容不代表可以重标用途。
+
+### 10.3 独立模拟诊断的完整范围
+
+`diagnostics.run_diagnostics` 固定 V=2022，场景为带噪声线性、非线性与从 2020 起 ret_1 关系翻转。每场景有原标签/完整 A+B 训练周内置乱两条件、seeds 11/29/47、五组，必须重新拟合 A 与 C-SUP，再训练 B，在完全不改的 V 上评价；只打乱 B 或固定评分的评价标签不能替代。配置固定为较小登记学习率及 KL=0.10，不以诊断选超参。
+
+完整 CLI 共 54 条曲线和 36 个控制记录，正式首节点 PG/C-RANK 64 步、SPSA 8 步，随机训练 reward 上限 147,456；`--teaching` 为 8/1 步、18,432 次，条目和种子均保留。两者 Ridge 拟合上限各 324。Notebook 实际运行 linear＋PG 子集六条 8 步曲线和 12 个控制，训练 reward 3,072、Ridge 最多 108；两种条件和三 seeds 不缩减。初始化评分、固定 B 探针、V 评价及重试另外计费；不从核心预算扣除。
+
+诊断始终 synthetic/simulated，即使使用正式首节点也不是正式市场实验。独立包保存 plan、run、每场景输入、每组 membership/参考、每项 checkpoint/预测器/原 V 周表、summary 和成本清单。逐项落盘，完整结果可核验复用，中断以 `--resume` 接续，失败保留而不换 seed；三 seeds 不全有效则汇总均值缺失。完整结构、API 与排错见[工程指南第 15 节](posttraining_guide.md#15-已知关系与完整打乱训练标签的独立诊断)。
 
 命令、返回状态与异常处理详见[工程指南](posttraining_guide.md)。阶段 7 联合冻结及受控测试入口尚未实现；E 的最终包仍记录 `joint_protocol_frozen=false`。测试访问最终由阶段 7 的统一门控委派，不能为了 E 另开一条绕过 `holdout_access_log` 的通道。
 
@@ -434,10 +459,10 @@ E 冻结预测包使用 `stockrank.posttraining_policy_package` schema，绑定 
 | 9. SPSA 一步 | 低维二次函数、正负共享噪声、4 方向到更新 | 双侧差分/已知梯度图；上升/下降符号及首步 schedule |
 | 10. PG 与 LOO | 固定动作计算 joint score、同周 K−1 baseline | 动作/奖励/优势表、多个独立批次梯度误差与 MC 标准误 |
 | 11. Adam 与 C-RANK | 手算一轮矩更新；三股所有不等标签对梯度 | clipped/unclipped 梯度、pair loss 和参数变化；与 Spearman 不等价 |
-| 12. 五组小闭环 | 同一合成 A/B/V、官方初始化、三方法有限教学预算 | 全组无噪声 IC/MSE、预算账；明确不预设 PG 胜出 |
+| 12. 五组小闭环 | 同一合成 A/B/V、官方初始化、三方法有限教学预算 | 全组 IC/MSE；固定 B 的当前 theta IC、noisy reward、score SD、KL 与漂移五图及独立成本；不预设 PG 胜出 |
 | 13. 尺度反例 | 固定评分乘 1/2/5，比较确定性/随机奖励 | IC、随机 reward、score std、KL 四联图；奖励提高未必改排名 |
 | 14. 注册网格与选择 | 展开 144 曲线/576 节点，以手工结果练选择与失败 | 候选×fold/seed 状态矩阵、预算图；手工 fixtures 不冒充实跑 |
-| 15. 三消融 | 有限合成示意与正式 18 条计划，独立重复检验方差 | PG 有/无 LOO 的跨独立批次梯度离散；无 KL 的尺度漂移 |
+| 15. 消融与重训负例 | 正式 18 条计划、独立批次方差；linear 原标签/完整 A+B 置乱后分别重拟合 A/C-SUP 并训练 PG，三 seeds 六条短曲线 | 有/无 LOO 方差、无 KL 尺度漂移；原 V 标签不变的五组/seed 证据，支持中断接续，不要求置乱恰好零 IC |
 | 16. 恢复和失败 | 中断一个合成运行再恢复，保存/加载和篡改反例 | 连续/恢复参数与预算差表；乱序特征、版本错误明确拒绝 |
 | 17. 开发证据与统计接口 | 用合成周差值接阶段 5 接口，保留种子配对和周顺序 | 配对差序列、分块示意；不把 5 seeds 当 5 条市场历史 |
 | 18. 成本与导出 | 展示全部训练/验证/诊断/重试账本及报告模板 | 性能—调用/时间图，配置/图表/日志白名单导出与练习答案 |

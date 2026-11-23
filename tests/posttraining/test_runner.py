@@ -318,3 +318,69 @@ def test_rehashed_final_inventory_cannot_drop_a_seed(completed_experiment, tmp_p
     _rehash(copy)
     with pytest.raises(ValueError, match="fifteen|seventeen|inventory"):
         verify_final_posttraining(copy)
+
+
+@pytest.mark.parametrize("change", ["weights", "sampling"])
+def test_final_predictor_must_match_its_actual_completed_curve(completed_experiment, tmp_path, change):
+    from stockrank.posttraining.runner import verify_final_posttraining
+    copied = tmp_path / change
+    shutil.copytree(completed_experiment.final, copied)
+    package = copied / "models/E-PG-11"
+    if change == "weights":
+        path = package / "policy.json"
+        value = _read_json(path)
+        value["theta"][0] += .125
+    else:
+        path = package / "metadata.json"
+        value = _read_json(path)
+        # The product remains 64, so only checking reward totals would miss this.
+        value["config"].update(batch_size=16, samples=4)
+    _write_json(path, value)
+    _rehash(package)
+    _rehash(copied)
+    with pytest.raises(ValueError, match="completed selected-budget curve"):
+        verify_final_posttraining(copied)
+
+
+def test_final_curve_replay_binds_actual_b_data_even_after_rehash(completed_experiment, tmp_path):
+    from stockrank.posttraining import trainer
+    from stockrank.posttraining.runner import verify_final_posttraining
+    copied = tmp_path / "wrong-b-input"
+    shutil.copytree(completed_experiment.final, copied)
+    path = copied / "curves/E-PG-11/latest.json"
+    value = _read_json(path)
+    value["input_fingerprint"] = "0" * 64
+    value["payload_sha256"] = trainer._checksum(value)
+    _write_json(path, value)
+    _rehash(copied)
+    with pytest.raises(ValueError, match="actual B samples"):
+        verify_final_posttraining(copied)
+
+
+def test_final_and_prediction_packages_keep_measured_runtime(completed_experiment):
+    for folder in (completed_experiment.final, completed_experiment.predictions):
+        manifest = _read_json(folder / "manifest.json")
+        assert manifest["review_version"] == 2
+        assert manifest["runtime"]["attempt_count"] == 1
+        assert manifest["runtime"]["elapsed_seconds_known"] > 0
+        assert manifest["runtime"]["phase_seconds_known"]["data_loading"] > 0
+    final = _read_json(completed_experiment.final / "manifest.json")
+    assert final["runtime"]["phase_seconds_known"]["initialization"] > 0
+    assert final["runtime"]["phase_seconds_known"]["curve_execution"] > 0
+
+
+def test_prediction_forwards_bound_source_and_rejects_relabeling_before_inference(tmp_path, monkeypatch):
+    from stockrank.posttraining import runner
+    # Isolated preflight control-flow test; no synthetic completed artifact is built.
+    seen = []
+    monkeypatch.setattr(runner, "verify_final_posttraining", lambda path: {"status": "completed", "mode": "research"})
+    def panel_input(path, *, source_snapshot=None):
+        seen.append(source_snapshot)
+        return pd.DataFrame(), {"synthetic": True}
+    monkeypatch.setattr(runner, "panel_input", panel_input)
+    monkeypatch.setattr(runner, "load_policy", _forbidden)
+    with pytest.raises(ValueError, match="provenance"):
+        runner.predict_posttraining(tmp_path / "models", tmp_path / "panel", tmp_path / "output",
+                                    source_snapshot=tmp_path / "bound-snapshot")
+    assert seen == [tmp_path / "bound-snapshot"]
+    assert not (tmp_path / "output").exists()

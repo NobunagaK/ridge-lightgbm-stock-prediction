@@ -79,6 +79,15 @@ def _window(frame: pd.DataFrame, start, end, role: str) -> pd.DataFrame:
     return rows
 
 
+def _internal_windows(rows: pd.DataFrame, validation_year: int) -> dict[str, pd.DataFrame]:
+    """Use the same nested cutoff masks for selection and its row-level audit."""
+    return {
+        "train": _window(rows, _midnight(2016), _midnight(validation_year), "internal_train"),
+        "validation": _window(rows, _midnight(validation_year), _midnight(validation_year + 1),
+                              "internal_validation"),
+    }
+
+
 def split_posttraining(panel: pd.DataFrame, validation_year: int | None) -> PosttrainingSplit:
     """Prepare one registered development fold, or final 2016–2021 / 2022–2023 A/B.
 
@@ -95,6 +104,13 @@ def split_posttraining(panel: pd.DataFrame, validation_year: int | None) -> Post
     ranges["validation"] = (boundaries["validation_start"],
                             boundaries["validation_end"] or boundaries["validation_start"])
     intervals = {name: _window(frame, start, end, name) for name, (start, end) in ranges.items()}
+    for parent in ("a", "c_sup"):
+        year = boundaries[parent + "_internal_validation_year"]
+        for role, rows in _internal_windows(intervals[parent], year).items():
+            name = parent + "_internal_" + role
+            intervals[name] = rows
+            ranges[name] = ((_midnight(2016), _midnight(year)) if role == "train"
+                            else (_midnight(year), _midnight(year + 1)))
     membership = frame[["row_id", "ticker", *SESSION_COLUMNS, *TIME_COLUMNS,
                         "eligible", "label_available", "ranking_eligible"]].copy()
     membership = membership.rename(columns={"label_available": "source_label_available"})

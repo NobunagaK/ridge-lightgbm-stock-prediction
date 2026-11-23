@@ -23,6 +23,67 @@ def test_adjustment_once_preserves_raw_and_volume(history, config):
     assert event["adjusted_close_return"] == 0
 
 
+def test_complete_synthetic_reuse_preserves_origin_and_never_downloads(history, config, monkeypatch):
+    from notebooks.support import _mark_synthetic
+    from stockrank import data
+    source = prepare_data(config, fetcher=lambda *args: history.copy())
+    _mark_synthetic(source, {"version": 1, "fixture": "offline source identity regression"})
+    original = (source / "manifest.json").read_bytes()
+    monkeypatch.setattr(data, "download_history", lambda *a: pytest.fail("Synthetic reuse downloaded real quotes"))
+    reused = prepare_data(config, reuse=source)
+    manifest = verify_snapshot(reused)
+    assert manifest["synthetic"] is True and manifest["provider"].startswith("SYNTHETIC")
+    assert manifest["generator"]["version"] == 1
+    assert all(item["provider_metadata"]["synthetic"] for item in manifest["tickers"].values())
+    assert (reused / "audit.md").read_text().startswith("# SYNTHETIC input audit")
+    assert "no market data were downloaded" in (reused / "audit.md").read_text()
+    assert (source / "manifest.json").read_bytes() == original
+
+
+def test_partial_synthetic_reuse_is_rejected_before_creating_or_fetching(history, config, monkeypatch):
+    from stockrank import data
+    def fetch(ticker, *args):
+        if ticker == "MSFT":
+            raise RuntimeError("synthetic missing fixture")
+        return history.copy()
+    source = prepare_data(config, fetcher=fetch)
+    manifest = verify_snapshot(source)
+    # Construct an old partial synthetic fixture; never relabel production inputs.
+    manifest.update(synthetic=True, provider="SYNTHETIC unit-test generator")
+    path = source / "manifest.json"
+    path.chmod(0o644)
+    path.write_text(json.dumps(manifest))
+    before = set(source.parent.iterdir())
+    monkeypatch.setattr(data, "download_history", lambda *a: pytest.fail("Mixed synthetic and real downloads"))
+    with pytest.raises(ValueError, match="partial synthetic"):
+        prepare_data(config, reuse=source)
+    assert set(source.parent.iterdir()) == before
+
+
+def test_custom_fetcher_is_unknown_until_explicitly_marked_synthetic(history, config, monkeypatch):
+    from stockrank import data
+    from stockrank.panel import snapshot_provenance
+    source = prepare_data(config, fetcher=lambda *args: history.copy())
+    manifest = snapshot_provenance(source)
+    assert manifest["acquisition_backend"] == "custom"
+    assert manifest["data_origin"]["kind"] == "unknown" and "synthetic" not in manifest
+    monkeypatch.setattr(data, "download_history", lambda *a: pytest.fail("Complete reuse must not fetch"))
+    reused = prepare_data(config, reuse=source)
+    assert snapshot_provenance(reused)["data_origin"]["kind"] == "unknown"
+    assert verify_snapshot(reused)["acquisition_backend"] == "custom"
+
+
+def test_default_downloader_keeps_market_classification(history, config, monkeypatch):
+    from stockrank import data
+    from stockrank.panel import snapshot_provenance
+    # Mock the registered downloader, not the custom-fetcher extension point.
+    monkeypatch.setattr(data, "download_history", lambda *args: history.copy())
+    source = prepare_data(config)
+    manifest = snapshot_provenance(source)
+    assert manifest["acquisition_backend"] == "yfinance"
+    assert manifest["data_origin"]["kind"] == "market" and manifest["synthetic"] is False
+
+
 def test_already_split_adjusted_prices_are_not_adjusted_again(history):
     history.loc[history.index[0], ["Open", "High", "Low", "Close"]] /= 4
     frame = normalize_history(history)

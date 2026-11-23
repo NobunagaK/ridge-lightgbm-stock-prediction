@@ -48,8 +48,9 @@ def spsa_gradient(policy, weeks, noise_rng, direction_rng, *, iteration, directi
         norm = float(_finite(np.linalg.norm(gradient), "SPSA gradient norm"))
         rewards = np.concatenate(observed_rewards)
         return gradient, {
-            "reward_calls": calls, "reward_mean": float(rewards.mean()),
-            "reward_min": float(rewards.min()), "reward_max": float(rewards.max()),
+            "reward_calls": calls, "probe_reward_mean": float(rewards.mean()),
+            "probe_reward_min": float(rewards.min()), "probe_reward_max": float(rewards.max()),
+            "reward_semantics": "plus_minus_parameter_probes",
             "perturbation_radius": radius,
             "difference_nonzero_fraction": float(np.mean(np.asarray(differences) != 0)),
             "direction_reward_differences": differences,

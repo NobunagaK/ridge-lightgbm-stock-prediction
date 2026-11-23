@@ -2,8 +2,10 @@
 
 import ast
 import json
+import os
 from pathlib import Path
 import sys
+import tempfile
 from types import SimpleNamespace
 
 import pytest
@@ -89,6 +91,55 @@ def test_serialized_string_false_cannot_authorize_download(tmp_path, monkeypatch
         execute_inputs(tmp_path, monkeypatch, mode="download", allow_download="False")
     assert not (tmp_path / "download_config.yaml").exists()
     assert not (tmp_path / "inputs.json").exists()
+
+
+def test_existing_unknown_source_is_not_silently_labeled_market(tmp_path, monkeypatch):
+    snapshot = tmp_path / "snapshot"
+    snapshot.mkdir()
+    (snapshot / "manifest.json").write_text("{}")
+    monkeypatch.setattr("stockrank.panel.snapshot_provenance", lambda path: {
+        "data_origin": {"kind": "unknown"}, "status": "checks_passed", "tickers": {}})
+    with pytest.raises(ValueError, match="来源未知"):
+        execute_inputs(tmp_path, monkeypatch, mode="existing", existing_snapshot=str(snapshot))
+    assert not (tmp_path / "inputs.json").exists()
+
+
+def test_eda_unknown_source_stops_before_loading_folds(tmp_path, monkeypatch):
+    (tmp_path / "inputs.json").write_text(json.dumps({"snapshot": "retained-snapshot"}))
+    (tmp_path / "settings.json").write_text("{}")
+    monkeypatch.setattr("stockrank.panel.snapshot_provenance", lambda path: {"data_origin": {"kind": "unknown"}})
+    monkeypatch.setattr("stockrank.folds.load_fold", forbidden)
+    monkeypatch.setattr(sys, "argv", ["notebook-eda", str(tmp_path), str(tmp_path)])
+    with pytest.raises(ValueError, match="来源未知"):
+        exec(compile(project_script("# Count each stock-week once"), str(NOTEBOOK) + ":eda", "exec"), {})
+    assert not (tmp_path / "plot_data.json").exists()
+
+
+def test_cold_clone_uses_the_branch_containing_the_new_snapshot_api(tmp_path):
+    parameters = {}
+    exec(compile(cell_source('MODE = "synthetic"'), str(NOTEBOOK) + ":parameters", "exec"), parameters)
+    assert parameters["REPO_REF"] == "feat/powell-extension"
+    checkout = ast.parse(cell_source("def clone_private_repository"))
+    function = next(node for node in checkout.body if isinstance(node, ast.FunctionDef)
+                    and node.name == "clone_private_repository")
+    observed = []
+
+    def record_clone(command, *, env, check):
+        assert check is True and env["GIT_TERMINAL_PROMPT"] == "0"
+        assert Path(env["GIT_ASKPASS"]).is_file()
+        observed.append(command)
+
+    namespace = {"getpass": SimpleNamespace(getpass=lambda prompt: "synthetic-test-token"),
+                 "os": os, "tempfile": tempfile, "Path": Path,
+                 "subprocess": SimpleNamespace(run=record_clone),
+                 "REPO_REF": parameters["REPO_REF"],
+                 "REPO_URL": "https://github.com/NobunagaK/ridge-lightgbm-stock-prediction.git"}
+    exec(compile(ast.Module(body=[function], type_ignores=[]), str(NOTEBOOK) + ":clone", "exec"), namespace)
+    namespace["clone_private_repository"](tmp_path / "fresh-checkout")
+    assert len(observed) == 1
+    command = observed[0]
+    assert command[command.index("--branch") + 1] == "feat/powell-extension"
+    assert all("synthetic-test-token" not in argument for argument in command)
 
 
 def execute_validation(tmp_path, monkeypatch, *, enabled, synthetic):

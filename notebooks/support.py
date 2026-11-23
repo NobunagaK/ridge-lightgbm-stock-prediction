@@ -59,6 +59,8 @@ def create_synthetic_inputs(output_dir: str | Path) -> dict[str, str]:
 
     All files belong to a fresh subdirectory of output_dir. Selection, auditing,
     and downstream panel/fold construction use the normal project functions.
+    The source manifest is finalized before build_panel binds and embeds it;
+    no downstream caller needs to relabel a panel after it has been published.
     """
     root = Path(output_dir).expanduser().resolve() / (
         "synthetic-" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S%fZ")

@@ -223,3 +223,12 @@ def test_observed_label_with_holdout_exit_is_rejected():
 def test_only_registered_development_years_allowed(year):
     with pytest.raises(ValueError, match="validation_year"):
         split_panel(example_panel(), year)
+
+
+@pytest.mark.parametrize("value", [1 + 2j, True, np.bool_(False)])
+def test_validate_panel_rejects_nonreal_features_before_numeric_conversion(value):
+    panel = example_panel()
+    panel["ret_1"] = panel.ret_1.astype(object)
+    panel.loc[0, "ret_1"] = value
+    with pytest.raises(ValueError, match="Non-numeric panel field: ret_1"):
+        validate_panel(panel)

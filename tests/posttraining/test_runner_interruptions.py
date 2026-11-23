@@ -134,3 +134,17 @@ def test_resume_rejects_tampered_immutable_header_before_fit(interrupted_run, tm
     monkeypatch.setattr(runner, "run_curve", _forbidden)
     with pytest.raises(ValueError, match="same protocol"):
         runner.run_posttraining(run.source, tmp_path / "unused", teaching=True, resume=copied)
+
+
+@pytest.mark.parametrize("file", ["reference.json", "supervised.json"])
+def test_resume_rejects_later_fold_reference_before_validation(interrupted_run, tmp_path, monkeypatch, file):
+    run = interrupted_run
+    copied = tmp_path / "cross-fold"
+    shutil.copytree(run.output, copied)
+    shutil.copyfile(copied / "folds/2023" / file, copied / "folds/2020" / file)
+    before = sha256_file(copied / "trials.json")
+    for name in ("_node", "fit_reference", "fit_supervised_control", "run_curve"):
+        monkeypatch.setattr(runner, name, _forbidden)
+    with pytest.raises(ValueError, match="fold|training rows"):
+        runner.run_posttraining(run.source, tmp_path / "unused", teaching=True, resume=copied)
+    assert sha256_file(copied / "trials.json") == before

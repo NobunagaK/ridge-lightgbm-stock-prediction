@@ -16,6 +16,7 @@ from stockrank.preprocessing import FoldPreprocessor
 from stockrank.posttraining import initialization
 from stockrank.posttraining.initialization import (
     InitializationError, Reference, fit_reference, fit_supervised_control, transformed_panel,
+    verify_reference,
 )
 from stockrank.posttraining.splits import split_posttraining
 
@@ -322,3 +323,118 @@ def test_modified_temporal_metadata_cannot_authorize_a_different_period(panel, f
     metadata[field] = "2024-01-01T05:00:00+00:00"
     with pytest.raises(ValueError, match="boundaries"):
         fit_reference(replace(split, metadata=metadata))
+
+
+def _refresh_selected(state):
+    selected_id = state["selection"]["selected"]["candidate_id"]
+    state["selection"]["selected"] = deepcopy(next(
+        candidate for candidate in state["selection"]["candidates"]
+        if candidate["candidate_id"] == selected_id))
+
+
+@pytest.mark.parametrize("change", ["future", "duplicate", "missing", "unequal_samples", "range"])
+def test_internal_week_evidence_rejects_future_duplicate_missing_or_unshared_samples(reference, change):
+    state = reference.to_dict()
+    candidate = state["selection"]["candidates"][0]
+    weekly = candidate["weekly_metrics"]
+    if change == "future":
+        for item in state["selection"]["candidates"]:
+            for row in item["weekly_metrics"]:
+                row["signal_session"] = "2024-01-05"
+    elif change == "duplicate":
+        weekly[1]["signal_session"] = weekly[0]["signal_session"]
+    elif change == "missing":
+        weekly.pop()
+    elif change == "unequal_samples":
+        weekly[0]["source_count"] += 1
+        weekly[1]["source_count"] -= 1
+    else:
+        next(row for row in weekly if row["rank_status"] == "ok")["rank_ic"] = 1.1
+    _refresh_selected(state)
+    with pytest.raises(ValueError):
+        Reference.from_dict(state)
+
+
+def test_source_reference_verification_accepts_legal_prior_year_signal_and_never_fits(panel, reference, monkeypatch):
+    split = split_posttraining(panel, 2020)
+    control = fit_supervised_control(split, reference)
+    monkeypatch.setattr(FoldPreprocessor, "fit", lambda *a, **kw: pytest.fail("verify cannot fit"))
+    monkeypatch.setattr(initialization, "fit_model", lambda *a, **kw: pytest.fail("verify cannot fit"))
+    verify_reference(reference, split, role="A_reference")
+    verify_reference(control, split, role="C_SUP", a_reference=reference)
+    changed = control.to_dict()
+    changed["preprocessor"]["mean"][0] += 1e-4
+    changed["selection"]["preprocessor"] = deepcopy(changed["preprocessor"])
+    with pytest.raises(ValueError, match="frozen A preprocessing"):
+        verify_reference(Reference.from_dict(changed), split, role="C_SUP", a_reference=reference)
+    assert "2016-12-30" in {row["signal_session"]
+                             for row in reference.selection["selected"]["weekly_metrics"]}
+    legacy = reference.to_dict()
+    legacy["selection"].pop("train_inputs_sha256")
+    legacy["selection"].pop("validation_inputs_sha256")
+    restored = Reference.from_dict(legacy)
+    verify_reference(restored, split, role="A_reference")
+    with pytest.raises(ValueError, match="same fold"):
+        verify_reference(control, split, role="C_SUP")
+    with pytest.raises(ValueError, match="fold, role"):
+        verify_reference(reference, split_posttraining(panel, 2021), role="A_reference")
+    with pytest.raises(ValueError, match="fold, role"):
+        verify_reference(reference, split, role="C_SUP", a_reference=reference)
+
+
+def test_source_reference_verification_rejects_stale_rows_and_internal_evidence(panel, reference):
+    changed = panel.copy(deep=True)
+    location = changed.index[changed.entry_session.dt.year.eq(2016)][0]
+    changed.loc[location, "ret_1"] += .01
+    with pytest.raises(ValueError, match="exact training rows"):
+        verify_reference(reference, split_posttraining(changed, 2020), role="A_reference")
+    state = reference.to_dict()
+    state["selection"]["train_inputs_sha256"] = "0" * 64
+    restored = Reference.from_dict(state)
+    with pytest.raises(ValueError, match="exact training and validation rows"):
+        verify_reference(restored, split_posttraining(panel, 2020), role="A_reference")
+    # A syntactically valid earlier date is not enough: it must be a source week.
+    state = reference.to_dict()
+    for candidate in state["selection"]["candidates"]:
+        candidate["weekly_metrics"][0]["signal_session"] = "2016-12-29"
+    _refresh_selected(state)
+    restored = Reference.from_dict(state)
+    with pytest.raises(ValueError, match="full source validation interval"):
+        verify_reference(restored, split_posttraining(panel, 2020), role="A_reference")
+    state = reference.to_dict()
+    for candidate in state["selection"]["candidates"]:
+        missing = next(row for row in candidate["weekly_metrics"] if row["missing_label_count"] > 0)
+        missing["eligible_count"] -= 1
+        missing["missing_label_count"] -= 1
+    _refresh_selected(state)
+    restored = Reference.from_dict(state)
+    with pytest.raises(ValueError, match="sample evidence"):
+        verify_reference(restored, split_posttraining(panel, 2020), role="A_reference")
+
+
+@pytest.mark.parametrize("year", [2020, 2021, 2022, 2023, None])
+def test_both_internal_splits_have_complete_row_membership_and_boundary_reasons(panel, year):
+    split = split_posttraining(panel, year)
+    membership = split.membership
+    assert len(membership) == len(panel) and membership.row_id.is_unique
+    for parent in ("a", "c_sup"):
+        internal_year = split.metadata[parent + "_internal_validation_year"]
+        cutoff = pd.Timestamp(f"{internal_year}-01-01", tz="America/New_York")
+        end = pd.Timestamp(f"{internal_year+1}-01-01", tz="America/New_York")
+        train = parent + "_internal_train"
+        valid = parent + "_internal_validation"
+        before = membership.entry_time.ge(pd.Timestamp("2016-01-01", tz="America/New_York")) & membership.entry_time.lt(cutoff)
+        during = membership.entry_time.ge(cutoff) & membership.entry_time.lt(end)
+        np.testing.assert_array_equal(membership[train + "_member"], before)
+        np.testing.assert_array_equal(membership[valid + "_member"], during)
+        crossing = before & membership.exit_time.ge(cutoff)
+        assert crossing.any()
+        assert not membership.loc[crossing, train + "_supervised_eligible"].any()
+        assert membership.loc[crossing, train + "_exclusion_reason"].str.contains(
+            "label_not_mature_before_internal_train_end").all()
+        assert membership.loc[crossing, parent + "_supervised_eligible"].all()
+        for role in (train, valid):
+            for suffix in ("_member", "_label_available", "_supervised_eligible", "_rank_eligible", "_exclusion_reason"):
+                assert role + suffix in membership
+            assert split.metadata[role + "_rows"] == membership[role + "_member"].sum()
+            assert split.metadata[role + "_supervised_rows"] == membership[role + "_supervised_eligible"].sum()

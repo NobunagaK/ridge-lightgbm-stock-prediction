@@ -6,6 +6,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import shutil
 from uuid import uuid4
 
 import numpy as np
@@ -13,7 +14,7 @@ import pandas as pd
 
 from stockrank.data import sha256_file, verify_snapshot
 from stockrank.features import FEATURE_GROUPS
-from stockrank.panel import verify_panel
+from stockrank.panel import SOURCE_MANIFEST_NAME, panel_provenance, resolve_panel_provenance
 from stockrank.persistence import _read_json
 from stockrank.splits import load_panel
 
@@ -82,18 +83,68 @@ def new_directory(parent):
     return path
 
 
-def panel_input(path):
-    root = Path(path).resolve()
-    manifest = verify_panel(root)
+def _panel_header(manifest):
     if (manifest.get("purpose") != "development_panel"
             or "panel.csv" not in manifest.get("files", {})
             or manifest.get("audit", {}).get("status") != "checks_passed"
             or manifest.get("feature_groups") != {k: list(v) for k, v in FEATURE_GROUPS.items()}):
         raise ValueError("Post-training requires an audited development panel")
+
+
+def panel_input(path, *, source_snapshot=None):
+    root = Path(path).resolve()
+    manifest = panel_provenance(root, source_snapshot=source_snapshot)
+    _panel_header(manifest)
     panel = load_panel(root / "panel.csv")
     if len(panel) != manifest["audit"].get("rows"):
         raise ValueError("Panel rows differ from source audit")
     return panel, manifest
+
+
+def copy_panel_inputs(path, inputs_dir, *, source_snapshot=None):
+    """Copy original input bytes and verified provenance, without relabelling inputs."""
+    root, target = Path(path), Path(inputs_dir)
+    manifest = panel_provenance(root, source_snapshot=source_snapshot)
+    _panel_header(manifest)
+    target.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(root / "panel.csv", target / "panel.csv")
+    shutil.copyfile(root / "manifest.json", target / "source_panel_manifest.json")
+    source = (Path(source_snapshot) / "manifest.json" if source_snapshot is not None
+              else root / SOURCE_MANIFEST_NAME)
+    if source.exists():
+        shutil.copyfile(source, target / SOURCE_MANIFEST_NAME)
+    elif (target / SOURCE_MANIFEST_NAME).exists():
+        raise ValueError("Cannot retain stale panel-source evidence in an output package")
+    return manifest
+
+
+def panel_copy_provenance(root):
+    """Recover the same source classification from exported or downstream inputs."""
+    root = Path(root)
+    manifest = read_json(root / "inputs/source_panel_manifest.json")
+    if manifest.get("files", {}).get("panel.csv") != sha256_file(root / "inputs/panel.csv"):
+        raise ValueError("Retained panel differs from source provenance")
+    source_path = root / "inputs" / SOURCE_MANIFEST_NAME
+    source = read_json(source_path) if source_path.exists() else None
+    digest = sha256_file(source_path) if source_path.exists() else None
+    if SOURCE_MANIFEST_NAME in manifest.get("files", {}) and digest != manifest["files"][SOURCE_MANIFEST_NAME]:
+        raise ValueError("Retained panel is missing or has changed its registered source evidence")
+    return resolve_panel_provenance(manifest, source_manifest=source, source_digest=digest)
+
+
+def copy_retained_panel_inputs(root, inputs_dir):
+    """Preserve the verified panel/source pair while final-fit and prediction copy it."""
+    root, target = Path(root), Path(inputs_dir)
+    manifest = panel_copy_provenance(root)
+    _panel_header(manifest)
+    target.mkdir(parents=True, exist_ok=True)
+    for name in ("panel.csv", "source_panel_manifest.json", SOURCE_MANIFEST_NAME):
+        source = root / "inputs" / name
+        if source.exists():
+            shutil.copyfile(source, target / name)
+        elif (target / name).exists():
+            raise ValueError("Cannot retain stale panel-source evidence in an output package")
+    return manifest
 
 
 def finish_manifest(root, purpose, status, **extra):
@@ -123,9 +174,11 @@ def verify_manifest(root, purpose):
     return manifest
 
 
-def bound_path(root, relative):
+def bound_path(root, relative, *, manifest=None):
+    """Resolve one registered file, optionally reusing an already verified manifest."""
     root = Path(root).resolve()
-    if not isinstance(relative, str) or relative not in read_json(root / "manifest.json")["files"]:
+    manifest = read_json(root / "manifest.json") if manifest is None else manifest
+    if not isinstance(relative, str) or relative not in manifest["files"]:
         raise ValueError("Artifact reference is not covered by its manifest")
     path = (root / relative).resolve()
     if not path.is_relative_to(root) or not path.is_file():
@@ -135,13 +188,8 @@ def bound_path(root, relative):
 
 def read_panel_copy(root):
     root = Path(root)
-    manifest = read_json(root / "inputs/source_panel_manifest.json")
-    if manifest.get("files", {}).get("panel.csv") != sha256_file(root / "inputs/panel.csv"):
-        raise ValueError("Retained panel differs from source provenance")
-    if (manifest.get("purpose") != "development_panel"
-            or manifest.get("audit", {}).get("status") != "checks_passed"
-            or manifest.get("feature_groups") != {k: list(v) for k, v in FEATURE_GROUPS.items()}):
-        raise ValueError("Source was not an audited development panel")
+    manifest = panel_copy_provenance(root)
+    _panel_header(manifest)
     frame = load_panel(root / "inputs/panel.csv")
     if len(frame) != manifest["audit"].get("rows"):
         raise ValueError("Retained panel row count differs from source audit")

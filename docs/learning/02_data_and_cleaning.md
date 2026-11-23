@@ -26,6 +26,8 @@
 
 [data.py](../../src/stockrank/data.py) 为每次运行生成新快照，保存参数、版本、时间和 SHA-256。Cookie、crumb 认证响应和认证头不进入快照。哈希用于发现文件变化，不证明来源一定正确；只读权限用于防止误写，也不能代替备份。
 
+来源类别也须随数据保存，不能仅由股票代码或文件名猜测。新默认下载记 `acquisition_backend=yfinance`；自定义 fetcher 记 `custom`，只有明确的 synthetic 证据才能称为合成，未确认的自定义来源保持 unknown。不同 backend 混合为 mixed/未知，不能冒称 Yahoo 行情。明确合成快照完整复用时继承 `synthetic/generator/provider/backend`；部分合成快照不允许通过网络重试拼入真实记录。面板保存已核验的来源清单原字节 `source_snapshot_manifest.json` 及其 SHA，后续实验继承同一证据链。这样即使 50 股×8 年的表看起来相似，也不会把模拟输出误写成市场结果。
+
 本项目已观察到：两次下载的 AAPL/MSFT `Adj Close` 有微小差异，且差异已存在于原始 JSON。详细数值见[审计报告](../data_audit.md)。这说明复现应引用固定快照，而非每次重新下载同一日期区间。
 
 ## 2.3 OHLCV 与公司行动
@@ -105,6 +107,8 @@ python -m stockrank.cli prepare-data --config configs/development.yaml
 ```
 
 仓库已存在冻结结果时，第二条命令会拒绝覆盖；复核筛选可传 `--output-dir data/universe-recheck`。下载部分失败时，`prepare-data --config ... --reuse <旧快照>` 会在哈希通过且请求完全相同的前提下复制成功记录，只重试失败项，仍生成一个新快照。旧快照及其失败证据保留。筛选和面板命令本身不访问网络。
+
+上述失败项网络重试针对合法真实下载路径；合成部分快照明确拒绝混入网络记录。完整合成复用仍为合成，而自定义/混合来源若无法证明类别，不因校验通过就升级为真实研究输入。
 
 ## 自检
 

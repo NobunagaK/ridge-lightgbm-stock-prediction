@@ -62,9 +62,9 @@ def test_equal_pg_spsa_reward_budget_and_distinct_pair_cost(inputs, tmp_path):
     assert rank["budget"]["training_pair_evals"] == 8 * 8 * (6 * 5 // 2)
     for result in (pg, spsa, rank):
         assert result["budget"]["validation_rank_ic_calls"] == 0
-        assert result["budget"]["diagnostic_calls"] == 0
+        assert result["budget"]["diagnostic_calls"] == 8 * (1 + 8)
         assert result["budget"]["retry_overhead"] == {
-            "attempts": 0, "reward_calls": 0, "pair_evals": 0, "unknown_events": 0, "unknown_updates": 0}
+            "attempts": 0, "reward_calls": 0, "pair_evals": 0, "unknown_events": 0, "unknown_updates": 0, "diagnostic_calls": 0}
         assert result["budget"]["actual_costs_complete"] is True
 
 
@@ -86,7 +86,7 @@ def test_update_sign_analytic_kl_and_spsa_schedule(inputs, tmp_path, monkeypatch
     kl_gradient = np.array([.2, .3, -.1])
     monkeypatch.setattr(trainer, "kl_value_gradient", lambda policy, x: (.4, kl_gradient))
     monkeypatch.setattr(trainer, "pg_gradient", lambda *a, **k: (reward_ascent, {"reward_calls": 64, "reward_mean": .1}))
-    monkeypatch.setattr(trainer, "spsa_gradient", lambda *a, **k: (reward_ascent, {"reward_calls": 512, "reward_mean": .1}))
+    monkeypatch.setattr(trainer, "spsa_gradient", lambda *a, **k: (reward_ascent, {"reward_calls": 512, "probe_reward_mean": .1}))
     monkeypatch.setattr(trainer, "pairwise_loss_gradient", lambda *a, **k: (.2, -reward_ascent, 120))
     setting = config(method, 1, (1,))
     result = run_curve(policy, weeks, setting, 7, tmp_path / method)
@@ -136,7 +136,7 @@ def test_failure_keeps_prior_nodes_and_cannot_be_automatically_retried(inputs, t
     assert [n["step"] for n in failed["checkpoints"]] == [2]
     load_checkpoint(tmp_path / "retry" / failed["checkpoints"][0]["path"])
     assert failed["budget"]["retry_overhead"] == {
-        "attempts": 1, "reward_calls": 11, "pair_evals": 0, "unknown_events": 0, "unknown_updates": 0}
+        "attempts": 1, "reward_calls": 11, "pair_evals": 0, "unknown_events": 0, "unknown_updates": 0, "diagnostic_calls": 0}
     assert failed["budget"]["training_reward_calls"] == 128
     assert failed["budget"]["actual_reward_calls"] == 139
     monkeypatch.setattr(trainer, "pg_gradient", original)
@@ -279,3 +279,189 @@ def test_research_rejects_small_policy_and_too_few_weeks(inputs, tmp_path):
         run_curve(policy, weeks, CurveConfig("E-PG", .001, .1, 64, (64,)), 1, tmp_path)
     with pytest.raises(ValueError, match="enough unique"):
         run_curve(policy, weeks[:7], config(), 1, tmp_path)
+
+
+def test_interrupt_after_estimator_return_keeps_completed_attempt_cost(inputs, tmp_path):
+    """Reproduce the signal window before assigning the estimator's cost locally."""
+    import inspect
+    import sys
+
+    policy, weeks = inputs
+    lines, first = inspect.getsourcelines(trainer.run_curve)
+    target = first + next(i for i, line in enumerate(lines) if 'calls = _integer(stats["reward_calls"]' in line)
+    fired = False
+
+    def interrupt(frame, event, arg):
+        nonlocal fired
+        if not fired and event == "line" and frame.f_code is trainer.run_curve.__code__ and frame.f_lineno == target:
+            fired = True
+            sys.settrace(None)
+            raise KeyboardInterrupt("after complete PG estimate")
+        return interrupt
+
+    sys.settrace(interrupt)
+    try:
+        with pytest.raises(KeyboardInterrupt):
+            run_curve(policy, weeks, config(steps=2, nodes=(2,)), 3, tmp_path)
+    finally:
+        sys.settrace(None)
+    state = trainer.read_curve_state(tmp_path)
+    assert fired and state["step"] == 0 and state["status"] == "interrupted"
+    assert state["budget"]["training_reward_calls"] == 0
+    assert state["budget"]["retry_overhead"]["reward_calls"] == 64
+    assert state["budget"]["actual_reward_calls"] == 64
+    assert state["budget"]["actual_costs_complete"] is True
+    result = run_curve(policy, weeks, config(steps=2, nodes=(2,)), 3, tmp_path, resume=True)
+    assert result["budget"]["training_reward_calls"] == 128
+    assert result["budget"]["actual_reward_calls"] == 192
+
+
+@pytest.mark.parametrize("failed_path", ["checkpoints", "recovery", "latest.json"])
+def test_archive_publication_failure_retains_known_cost_and_resumes_without_refit(inputs, tmp_path, monkeypatch, failed_path):
+    policy, weeks = inputs
+    setting = config(steps=1, nodes=(1,))
+    original = trainer._atomic_json
+    failed = False
+
+    def fail_publication(path, value):
+        nonlocal failed
+        if not failed and value["step"] == 1 and (path.parent.name == failed_path or path.name == failed_path):
+            failed = True
+            raise OSError("synthetic archive publication failure")
+        original(path, value)
+
+    monkeypatch.setattr(trainer, "_atomic_json", fail_publication)
+    with pytest.raises(OSError, match="archive publication") as caught:
+        run_curve(policy, weeks, setting, 10, tmp_path)
+    assert caught.value.curve_state_durable is True
+    state = trainer.read_curve_state(tmp_path)
+    assert state["step"] == 1 and state["status"] == "interrupted"
+    assert state["budget"]["actual_reward_calls"] == 64
+    assert state["budget"]["diagnostic_calls"] == 72
+    assert state["budget"]["actual_costs_complete"] is True
+    assert state["publication"]["pending_paths"]
+    assert load_checkpoint(tmp_path / "latest.json")["step"] == 0
+    assert caught.value.curve_result["generation"] == state["generation"]
+    monkeypatch.setattr(trainer, "pg_gradient", lambda *a, **k: pytest.fail("committed update must not rerun"))
+    monkeypatch.setattr(trainer, "_diagnose", lambda *a, **k: pytest.fail("completed probe must not rerun"))
+    resumed = run_curve(policy, weeks, setting, 10, tmp_path, resume=True)
+    assert resumed["status"] == "completed"
+    assert resumed["budget"] == state["budget"]
+    assert resumed["publication"] == {"pending_paths": [], "error": None}
+    assert trainer.read_curve_state(tmp_path)["generation"] > state["generation"]
+    for node in resumed["checkpoints"] + resumed["recovery_snapshots"]:
+        assert load_checkpoint(tmp_path / node["path"])["policy"] == state["policy"]
+    assert run_curve(policy, weeks, setting, 10, tmp_path, resume=True) == resumed
+
+
+def test_complete_storage_failure_exposes_newer_in_memory_ledger(inputs, tmp_path, monkeypatch):
+    policy, weeks = inputs
+    original = trainer._atomic_json
+
+    def no_writes_after_work(path, state):
+        if state["step"]:
+            raise OSError("all storage unavailable")
+        original(path, state)
+
+    monkeypatch.setattr(trainer, "_atomic_json", no_writes_after_work)
+    with pytest.raises(OSError, match="all storage") as caught:
+        run_curve(policy, weeks, config(steps=1, nodes=(1,)), 3, tmp_path)
+    error = caught.value
+    assert error.curve_state_durable is False
+    assert "all storage" in error.sidecar_error
+    assert error.curve_result["budget"]["actual_reward_calls"] == 64
+    assert error.curve_result["budget"]["diagnostic_calls"] == 72
+    assert error.curve_result["generation"] > trainer.read_curve_state(tmp_path)["generation"]
+    assert trainer.read_curve_state(tmp_path)["status"] == "running"
+
+
+def test_fixed_probe_uses_same_current_policy_for_all_methods_and_separate_rng(inputs, tmp_path):
+    policy, weeks = inputs
+    results = [run_curve(policy, weeks, replace(config(method, 1, (1,)), learning_rate=0.),
+                         20, tmp_path / method) for method in ("E-PG", "E-SPSA", "C-RANK")]
+    for result in results:
+        assert result["diagnostic_spec"] == results[0]["diagnostic_spec"]
+        assert result["diagnostics"] == results[0]["diagnostics"]
+        assert result["diagnostics"][0]["theta_drift_l2"] == 0.
+        assert result["diagnostics"][0]["kl"] == 0.
+        assert result["timing"]["training_seconds"] > 0
+        assert result["timing"]["diagnostic_seconds"] > 0
+    spsa_row = results[1]["trajectory"][0]
+    assert spsa_row["reward_mean"] is None and spsa_row["objective_before_update"] is None
+    assert spsa_row["probe_reward_mean"] is not None
+    assert spsa_row["estimator"]["reward_semantics"] == "plus_minus_parameter_probes"
+    assert "reward_mean" not in spsa_row["estimator"]
+    a = run_curve(policy, weeks, config(steps=3, nodes=()), 4, tmp_path / "no-probes")
+    b = run_curve(policy, weeks, config(steps=3, nodes=(1, 2, 3)), 4, tmp_path / "many-probes")
+    assert a["trajectory"] == b["trajectory"]
+    for name in ("policy", "adam", "rng_states"):
+        assert load_checkpoint(tmp_path / "no-probes/latest.json")[name] == load_checkpoint(tmp_path / "many-probes/latest.json")[name]
+    assert a["budget"]["diagnostic_calls"] == 0 and b["budget"]["diagnostic_calls"] == 216
+
+
+def test_constant_diagnostic_is_explicit_missing_and_does_not_fail_training(inputs, tmp_path):
+    _, weeks = inputs
+    policy = LinearPolicy(np.zeros(3), np.zeros(3), 0., .03)
+    result = run_curve(policy, weeks, replace(config(steps=1, nodes=(1,)), learning_rate=0.), 4, tmp_path)
+    diagnostic = result["diagnostics"][0]
+    assert result["status"] == "completed"
+    assert diagnostic["status"] == "partial"
+    assert diagnostic["deterministic_rank_ic"] is None
+    assert diagnostic["score_std"] == 0.
+    assert diagnostic["noisy_reward_mean"] is not None
+    assert diagnostic["diagnostic_calls"] == 72
+    assert all(row["deterministic_rank_ic"] is None for row in diagnostic["weeks"])
+
+
+def test_diagnostic_interruption_preserves_update_and_counts_retried_probe(inputs, tmp_path, monkeypatch):
+    policy, weeks = inputs
+    original = trainer.rank_ic
+    seen = 0
+
+    def interrupted(actions, *args, **kwargs):
+        nonlocal seen
+        seen += 1
+        if seen == 2:
+            raise KeyboardInterrupt("during first noisy diagnostic batch")
+        return original(actions, *args, **kwargs)
+
+    monkeypatch.setattr(trainer, "rank_ic", interrupted)
+    with pytest.raises(KeyboardInterrupt):
+        run_curve(policy, weeks, config(steps=1, nodes=(1,)), 20, tmp_path)
+    state = trainer.read_curve_state(tmp_path)
+    assert state["step"] == 1 and state["status"] == "interrupted"
+    assert state["budget"]["training_reward_calls"] == 64
+    assert state["budget"]["diagnostic_calls"] == state["budget"]["retry_overhead"]["diagnostic_calls"] == 9
+    monkeypatch.setattr(trainer, "rank_ic", original)
+    monkeypatch.setattr(trainer, "pg_gradient", lambda *a, **k: pytest.fail("training must not repeat"))
+    result = run_curve(policy, weeks, config(steps=1, nodes=(1,)), 20, tmp_path, resume=True)
+    assert result["budget"]["training_reward_calls"] == 64
+    assert result["budget"]["diagnostic_calls"] == 81
+    assert result["diagnostics"][0]["diagnostic_calls"] == 72
+    load_checkpoint(tmp_path / "latest.json")
+
+
+def test_old_checkpoint_replay_preserves_semantics_but_never_allows_resume(inputs, tmp_path):
+    policy, weeks = inputs
+    run_curve(policy, weeks, config("E-SPSA", 1, (1,)), 2, tmp_path)
+    path = tmp_path / "latest.json"
+    legacy = load_checkpoint(path)
+    legacy["schema_version"] = 1
+    for field in ("generation", "publication", "diagnostic_spec", "diagnostics", "timing"):
+        legacy.pop(field)
+    legacy["budget"]["diagnostic_calls"] = 0
+    legacy["budget"]["retry_overhead"].pop("diagnostic_calls")
+    for row in legacy["trajectory"]:
+        row["reward_mean"] = row.pop("probe_reward_mean")
+        row["objective_before_update"] = -row["reward_mean"]
+        row.pop("reward_semantics")
+    legacy["source_hashes"]["trainer.py"] = "0" * 64
+    legacy["runtime_provenance"]["platform"]["machine"] = "another-machine"
+    trainer._publish(path, legacy)
+    replay = load_checkpoint(path, replay_only=True)
+    assert replay["schema_version"] == 1
+    assert replay["trajectory"][0]["reward_mean"] is not None
+    with pytest.raises(ValueError, match="Legacy checkpoint v1"):
+        load_checkpoint(path)
+    with pytest.raises(ValueError, match="Legacy checkpoint v1"):
+        run_curve(policy, weeks, config("E-SPSA", 1, (1,)), 2, tmp_path, resume=True)

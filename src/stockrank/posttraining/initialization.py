@@ -11,14 +11,14 @@ import pandas as pd
 
 from stockrank.data import _error
 from stockrank.features import FEATURES
-from stockrank.metrics import evaluate_predictions
+from stockrank.metrics import build_evaluation_mask, evaluate_predictions
 from stockrank.models import _parameters, candidate_grid, fit_model
 from stockrank.preprocessing import FoldPreprocessor
 from stockrank.splits import validate_panel
 from stockrank.validation import select_candidate
 from stockrank.posttraining.policy import LinearPolicy
 from stockrank.posttraining.rewards import weeks_from_panel
-from stockrank.posttraining.splits import PosttrainingSplit, _bounds, _midnight, _window
+from stockrank.posttraining.splits import PosttrainingSplit, _bounds, _internal_windows, _midnight
 
 
 class InitializationError(ValueError):
@@ -50,6 +50,7 @@ def _supervised(rows):
 
 
 def _digest(rows):
+    # Keep the established reference fingerprint readable for existing packages.
     columns = ["row_id", "entry_time", "exit_time", "label_available_time", "eligible", "label", *FEATURES]
     return hashlib.sha256(rows.loc[:, columns].to_csv(
         index=False, float_format="%.17g", lineterminator="\n").encode("utf-8")).hexdigest()
@@ -75,6 +76,47 @@ def _interval(split, role):
     return rows, expected
 
 
+def _weekly_signature(weekly, validation_year):
+    """Check dates and prediction-independent weekly evidence, without fitting."""
+    signature = []
+    for row in weekly:
+        session = row.get("signal_session")
+        if not isinstance(session, str) or re.fullmatch(r"\d{4}-\d{2}-\d{2}", session) is None:
+            raise ValueError("Internal weekly evidence requires ISO signal dates")
+        try:
+            timestamp = pd.Timestamp(session)
+        except ValueError as exc:
+            raise ValueError("Invalid internal weekly signal date") from exc
+        if timestamp >= pd.Timestamp(f"{validation_year + 1}-01-01"):
+            raise ValueError("Internal weekly evidence reaches beyond its validation cutoff")
+        counts = [row.get(name) for name in ("source_count", "eligible_count", "labeled_count",
+                                             "missing_label_count")]
+        if (any(type(value) is not int or value < 0 for value in counts)
+                or not 0 <= counts[2] <= counts[1] <= counts[0]
+                or counts[3] != counts[1] - counts[2]
+                or type(row.get("common_rank_eligible")) is not bool
+                or type(row.get("prediction_constant")) is not bool):
+            raise ValueError("Invalid internal weekly sample counts or eligibility flags")
+        common = row["common_rank_eligible"]
+        if common:
+            if counts[1] < 40 or counts[2] < 2 or row.get("rank_status") not in {"ok", "constant_prediction"}:
+                raise ValueError("Internal rank evidence disagrees with the shared sample gate")
+        elif row.get("rank_status") not in {"below_minimum_stocks", "insufficient_labels", "constant_target"}:
+            raise ValueError("Invalid prediction-independent rank exclusion")
+        if row["rank_status"] == "ok":
+            value = row.get("rank_ic")
+            if type(value) not in {int, float} or not np.isfinite(value) or not -1 <= value <= 1:
+                raise ValueError("Internal Rank IC must be finite and lie in [-1, 1]")
+        elif row.get("rank_ic") is not None:
+            raise ValueError("Undefined internal Rank IC must remain null")
+        signature.append((session, *counts, row["common_rank_eligible"],
+                          row.get("missing_label_reasons"), row.get("mse_status")))
+    dates = [row[0] for row in signature]
+    if len(set(dates)) != len(dates) or dates != sorted(dates):
+        raise ValueError("Internal weekly evidence must contain unique chronological weeks")
+    return signature
+
+
 def _validate_selection(selection):
     if (not isinstance(selection, dict) or selection.get("purpose") != "posttraining_internal_selection"
             or selection.get("status") != "completed" or selection.get("tie_tolerance") != 1e-6
@@ -83,6 +125,15 @@ def _validate_selection(selection):
     candidates = selection.get("candidates")
     if not isinstance(candidates, list) or len(candidates) != 8:
         raise ValueError("Internal selection must retain all eight Ridge candidates")
+    year = selection.get("internal_validation_year")
+    if type(year) is not int or not 2017 <= year <= 2023:
+        raise ValueError("Invalid internal validation year")
+    hashes = ("train_inputs_sha256", "validation_inputs_sha256")
+    if any(name in selection for name in hashes):
+        for name in hashes:
+            if not isinstance(selection.get(name), str) or re.fullmatch(r"[0-9a-f]{64}", selection[name]) is None:
+                raise ValueError("Internal selection must bind both exact input row hashes")
+    signatures = []
     for candidate, registered in zip(candidates, candidate_grid("ridge")):
         if (candidate.get("candidate_id") != registered["candidate_id"]
                 or _parameters("ridge", candidate.get("parameters")) != registered["parameters"]
@@ -91,6 +142,13 @@ def _validate_selection(selection):
         weekly = candidate.get("weekly_metrics")
         if not isinstance(weekly, list):
             raise ValueError("Internal candidate must retain its weekly metric records")
+        signature = _weekly_signature(weekly, year)
+        if candidate["status"] in {"valid", "invalid"}:
+            if (not signature or sum(row[1] for row in signature) != selection["validation_rows"]
+                    or candidate.get("train_rows") != selection["train_rows"]
+                    or candidate.get("validation_rows") != selection["validation_rows"]):
+                raise ValueError("Internal candidate does not retain the complete validation panel")
+            signatures.append(signature)
         if candidate["status"] == "valid":
             valid = [row for row in weekly if row["common_rank_eligible"]]
             if (not valid or any(row["rank_status"] != "ok" or row["rank_ic"] is None for row in valid)
@@ -102,6 +160,8 @@ def _validate_selection(selection):
                 raise ValueError("Internal candidate score disagrees with its weekly metrics")
         elif candidate.get("mean_rank_ic") is not None:
             raise ValueError("An invalid or failed candidate cannot retain a selectable score")
+    if not signatures or any(signature != signatures[0] for signature in signatures[1:]):
+        raise ValueError("Internal candidates must use identical complete weeks and common samples")
     processor = FoldPreprocessor.from_dict(selection["preprocessor"])
     if processor.feature_names != FEATURES:
         raise ValueError("Internal selection preprocessing must retain all fifteen features")
@@ -218,8 +278,8 @@ class Reference:
 
 def _select(rows, validation_year, *, preprocessor=None):
     start, split_at, end = _midnight(2016), _midnight(validation_year), _midnight(validation_year + 1)
-    training = _window(rows, start, split_at, "internal_train")
-    validation = _window(rows, split_at, end, "internal_validation")
+    windows = _internal_windows(rows, validation_year)
+    training, validation = windows["train"], windows["validation"]
     supervised = _supervised(training)
     if supervised.empty or validation.empty:
         raise ValueError("Internal Ridge selection requires nonempty training and validation intervals")
@@ -273,6 +333,7 @@ def _select(rows, validation_year, *, preprocessor=None):
         "internal_validation_year": int(validation_year), "train_start": start.isoformat(),
         "train_cutoff": split_at.isoformat(), "validation_end": end.isoformat(),
         "train_rows": len(supervised), "validation_rows": len(validation),
+        "train_inputs_sha256": _digest(supervised), "validation_inputs_sha256": _digest(validation),
         "preprocessor": processor.to_dict(), "candidates": candidates,
         "selected": deepcopy(winner),
         "ridge_fit_count": {"attempted": len(candidates),
@@ -359,3 +420,84 @@ def fit_supervised_control(split: PosttrainingSplit, reference: Reference) -> Re
     return _assemble(rows, boundaries, reference.preprocessor, selection, fitted,
                      reference.policy.d0, reference.metadata["d0_weekly_variances"],
                      reference.metadata["a_inputs_sha256"], "C_SUP")
+
+
+def verify_reference(reference: Reference, split: PosttrainingSplit, *, role: str,
+                     a_reference: Reference | None = None) -> None:
+    """Bind a restored reference to its actual fold and complete input evidence.
+
+    No estimator or preprocessor is fitted. Signal dates are checked against the
+    entry-time-derived panel, so a valid prior-December signal remains legal.
+    """
+    if role not in {"A_reference", "C_SUP"} or not isinstance(reference, Reference):
+        raise ValueError("Expected an A_reference or C_SUP Reference")
+    reference = Reference.from_dict(reference.to_dict())
+    a_rows, boundaries = _interval(split, "a")
+    rows, _ = _interval(split, "a" if role == "A_reference" else "c_sup")
+    supervised = _supervised(rows)
+    if (reference.metadata["role"] != role
+            or any(reference.metadata.get(key) != value for key, value in boundaries.items())
+            or reference.metadata["a_inputs_sha256"] != _digest(a_rows)
+            or reference.metadata["fit_inputs_sha256"] != _digest(supervised)
+            or reference.metadata["train_rows"] != len(supervised)):
+        raise ValueError("Reference does not bind this fold, role and exact training rows")
+    if role == "C_SUP":
+        if not isinstance(a_reference, Reference):
+            raise ValueError("C_SUP verification requires the same fold's A reference")
+        verify_reference(a_reference, split, role="A_reference")
+        if (reference.preprocessor != a_reference.preprocessor
+                or reference.policy.d0 != a_reference.policy.d0
+                or reference.metadata["d0_weekly_variances"] != a_reference.metadata["d0_weekly_variances"]):
+            raise ValueError("C_SUP changed the same fold's frozen A preprocessing or scale")
+    selection = reference.selection
+    windows = _internal_windows(rows, selection["internal_validation_year"])
+    training, validation = _supervised(windows["train"]), windows["validation"]
+    if (selection["train_rows"] != len(training) or selection["validation_rows"] != len(validation)
+            or ("train_inputs_sha256" in selection and selection["train_inputs_sha256"] != _digest(training))
+            or ("validation_inputs_sha256" in selection and selection["validation_inputs_sha256"] != _digest(validation))):
+        raise ValueError("Internal selection does not bind its exact training and validation rows")
+    mask = build_evaluation_mask(validation)
+    expected = {}
+    for session, positions in validation.groupby("signal_session", sort=True).indices.items():
+        week = validation.iloc[positions]
+        eligible = week.eligible.to_numpy(dtype=bool)
+        labeled = eligible & np.isfinite(week.label.to_numpy(dtype=float))
+        missing = week.loc[eligible & ~labeled, "label_reason"].value_counts()
+        expected[pd.Timestamp(session).date().isoformat()] = {
+            "source_count": len(week), "eligible_count": int(eligible.sum()),
+            "labeled_count": int(labeled.sum()), "missing_label_count": int((eligible & ~labeled).sum()),
+            "common_rank_eligible": bool(mask.iloc[positions].evaluation_eligible.any()),
+            "missing_label_reasons": {str(key): int(value) for key, value in missing.items()},
+            "mse_status": "ok" if labeled.any() else "no_available_labels",
+            "week_status": mask.iloc[positions[0]].week_status,
+        }
+    for candidate in selection["candidates"]:
+        weekly = candidate["weekly_metrics"]
+        dates = [row["signal_session"] for row in weekly]
+        if candidate["status"] in {"valid", "invalid"} and dates != list(expected):
+            raise ValueError("Internal candidate weeks differ from the full source validation interval")
+        for row in weekly:
+            source = expected.get(row["signal_session"])
+            if source is None:
+                raise ValueError("Internal weekly evidence references a week outside its actual interval")
+            for field, value in source.items():
+                if field == "missing_label_reasons":
+                    try:
+                        actual = json.loads(row[field])
+                    except (TypeError, ValueError) as exc:
+                        raise ValueError("Invalid internal missing-label audit") from exc
+                elif field == "week_status":
+                    actual = "ok" if row["common_rank_eligible"] else row["rank_status"]
+                else:
+                    actual = row.get(field)
+                if actual != value:
+                    raise ValueError("Internal weekly sample evidence differs from source labels and eligibility")
+    if role == "A_reference":
+        weeks = weeks_from_panel(a_rows, transformed_panel(a_rows, reference.preprocessor))
+        stored = reference.metadata["d0_weekly_variances"]
+        if [(row["signal_session"], row["n_active"]) for row in stored] != [
+                (week.key, len(week.y)) for week in weeks]:
+            raise ValueError("A scale evidence uses different common weeks or active stocks")
+        variances = [np.var(reference.policy.predict_returns(week.x), ddof=0) for week in weeks]
+        if not np.allclose(variances, [row["variance"] for row in stored], atol=1e-15, rtol=1e-10):
+            raise ValueError("A scale evidence differs from restored reference predictions")

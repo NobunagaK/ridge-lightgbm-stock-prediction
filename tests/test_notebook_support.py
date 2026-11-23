@@ -12,7 +12,7 @@ from stockrank import data
 from stockrank.config import load_config
 from stockrank.data import sha256_file, verify_snapshot
 from stockrank.folds import load_fold, prepare_folds, verify_folds
-from stockrank.panel import build_panel, verify_panel
+from stockrank.panel import SOURCE_MANIFEST_NAME, build_panel, verify_panel
 from stockrank.universe import read_history
 
 
@@ -111,6 +111,8 @@ def test_synthetic_inputs_reach_normal_panel_and_four_folds(synthetic_run):
     assert panel_manifest["audit"]["rows"] == 20850
     assert panel_manifest["audit"]["label_available_rows"] == 20800
     assert panel_manifest["source_manifest_sha256"] == sha256_file(Path(paths["snapshot"]) / "manifest.json")
+    assert panel_manifest["synthetic"] is True
+    assert panel_manifest["files"][SOURCE_MANIFEST_NAME] == panel_manifest["source_manifest_sha256"]
     assert json.loads((panel / "universe_metadata.json").read_text())["synthetic"]
     manifest = verify_folds(folds)
     assert manifest["validation_years"] == [2020, 2021, 2022, 2023]
@@ -119,6 +121,41 @@ def test_synthetic_inputs_reach_normal_panel_and_four_folds(synthetic_run):
         fold = load_fold(folds, year)
         assert len(fold.train) > 0 and len(fold.validation) > 0
         assert fold.x_train.shape[1] == fold.x_validation.shape[1] == 15
+
+
+def test_normal_workbench_panel_reaches_posttraining_with_verified_origin(synthetic_run, tmp_path, monkeypatch):
+    from stockrank.posttraining.artifacts import copy_panel_inputs, panel_input, panel_copy_provenance
+    from stockrank.posttraining import runner
+    paths, panel, _, _ = synthetic_run
+    before = sha256_file(panel / "manifest.json")
+    rows, source = panel_input(panel)
+    assert len(rows) == 20850 and source["synthetic"] is True
+    assert source["data_origin"]["evidence"] == "bound_snapshot_manifest"
+    run = tmp_path / "exported"
+    copy_panel_inputs(panel, run / "inputs")
+    assert panel_copy_provenance(run)["synthetic"] is True
+    assert sha256_file(run / "inputs" / SOURCE_MANIFEST_NAME) == sha256_file(Path(paths["snapshot"]) / "manifest.json")
+    assert sha256_file(panel / "manifest.json") == before
+    def accepted_boundary(**kwargs):
+        raise RuntimeError("accepted-panel-before-search")
+    # Full search is tested separately. Stop at its registration point, proving
+    # the normal OHLCV workbench panel passes the production source gate.
+    monkeypatch.setattr(runner, "posttraining_plan", accepted_boundary)
+    with pytest.raises(RuntimeError, match="accepted-panel-before-search"):
+        runner.run_posttraining(panel, tmp_path / "no-training", teaching=True)
+    assert not (tmp_path / "no-training").exists()
+
+
+def test_panel_refuses_conflicting_universe_origin_before_writing_output(synthetic_run, tmp_path):
+    paths, _, _, _ = synthetic_run
+    metadata = json.loads(Path(paths["metadata"]).read_text())
+    metadata["synthetic"] = False
+    copied = tmp_path / "contradictory-universe.json"
+    copied.write_text(json.dumps(metadata))
+    output = tmp_path / "should-not-exist"
+    with pytest.raises(ValueError, match="conflicting synthetic"):
+        build_panel(paths["snapshot"], paths["universe"], copied, output)
+    assert not output.exists()
 
 
 def test_eda_uses_frozen_training_membership_and_reads_all_development_labels(

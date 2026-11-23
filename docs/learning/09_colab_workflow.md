@@ -2,7 +2,7 @@
 
 入口是 [colab_workflow.ipynb](../../notebooks/colab_workflow.ipynb)。本章解释怎样运行、每一步在检查什么，以及怎样区分一次操作演示与真实研究复现。时间边界和预处理原理见[第 3 章](03_features_labels_splits.md)，产物与复现约定见[第 6 章](06_reproducibility.md)。
 
-**默认 notebook 执行“开发数据 → 面板 → 四折分区 → 预处理保存加载”，并展示固定192次验证搜索计划。**默认不训练预测模型。模型封装和开发验证代码已实现，可以显式开启仅针对合成输入的验证检查；最终拟合与持久化另有阶段 4 专项本，已用合成数据验证。真实行情上的开发验证与最终拟合尚未进行，回测和 Powell 股票后训练仍待实现。
+**默认 notebook 执行“开发数据 → 面板 → 四折分区 → 预处理保存加载”，并展示固定192次验证搜索计划。**默认不训练预测模型。模型封装和开发验证代码已实现，可以显式开启仅针对合成输入的验证检查；最终拟合与持久化另有阶段 4 专项本，已用合成数据验证。真实行情上的开发验证与最终拟合尚未进行，回测仍待实现。必做的 Powell 阶段 E 已有独立[08 专项 Notebook](../../notebooks/08_powell_extension.ipynb)、[深入讲义](14_powell_posttraining.md)和[技术指南](../posttraining_guide.md)；本轮补强的复验证据单列，不由总工作台提前启动真实训练。
 
 本章是项目运行说明，沿用已登记的协议和[教材来源索引](reference_index.md)；新增 notebook 不代表已经复现 MLFT 官方原工程，也没有在本轮重新核对原书。
 
@@ -25,13 +25,13 @@ Notebook 通过子进程调用项目虚拟环境中的 Python，避免依赖 Col
 
 ## 9.2 第一次建议怎样运行
 
-1. 从 `main` 打开或下载 [notebook](../../notebooks/colab_workflow.ipynb)，在 Colab 或已有的本地 Jupyter 中打开。
+1. 从 `feat/powell-extension` 打开或下载 [notebook](../../notebooks/colab_workflow.ipynb)，在 Colab 或已有的本地 Jupyter 中打开。
 2. 先读参数单元格，保留 `MODE = "synthetic"`、`ALLOW_DOWNLOAD = False`、`MOUNT_DRIVE = False`。
 3. 执行仓库与 Python 环境准备。核对实际 checkout、Git commit、Python 版本及依赖检查输出。
 4. 按顺序执行数据、审计、面板、四折预处理和加载展示单元格。遇到异常先停在失败步骤，不跳过后继续生成成功摘要。
 5. 第8节同时观察训练前6行和验证 ret_5 两端极值，核对它们使用相同训练阈值；第9节默认只查看搜索计划。保存 `run_summary.json` 和本次输出 ZIP。通过后，再考虑已有真实快照或显式下载模式。
 
-当前默认 `REPO_REF = "main"`。主干内容也会随开发变化，复核时应记录运行打印的实际 commit；不能仅凭分支名声称两次使用了完全相同代码。用户已明确授权本轮交付合并；后续修改仍先留在开发分支复核，默认不创建 PR，只有用户明确通知后才合并。
+当前总工作台默认 `REPO_REF = "feat/powell-extension"`，与[Colab 直达入口](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/feat/powell-extension/notebooks/colab_workflow.ipynb)一致。本轮来源守卫依赖新增 `snapshot_provenance`，main 尚无这一接口；因此新版 Notebook 不能克隆或复用旧 main 后直接运行。已有 checkout 不自动切换，需先由使用者选定含本轮接口的版本；复核时记录实际 commit，必要时用 `EXPECTED_COMMIT` 锁定。E 尚未获准合并，仍在开发分支供用户与 Neon 复核，默认不创建 PR；只有用户明确通知合并后再同步入口。
 
 本地已有 checkout 时可以复用，不需要先上传整个仓库。私有仓库在 Colab 中需要自己的 GitHub 读取授权；Codex 中已有的认证不会自动传到另一台机器。按 notebook 提示使用 Colab 授权或隐藏输入的只读 GitHub token，不把 token 写入代码单元格、仓库 URL 或文件。能够打开 notebook 页面，也不必然表示远端运行时已经获得克隆源码的权限。
 
@@ -65,6 +65,10 @@ Notebook 通过子进程调用项目虚拟环境中的 Python，避免依赖 Col
 例如训练特征 `[0, 10, 20, 30, 40]` 的 1%/99% 线性插值阈值为 `0.4` 和 `39.6`。验证值 `100` 应被截为 `39.6`，而不是重新抬高阈值。完整手算见[第 3 章](03_features_labels_splits.md)。第8节的标准化展示只进行输入变换；只有明确开启第9节的合成验证才会拟合合成数据上的模型系数或树。
 
 真实行情和合成行情即使都形成 50 股面板，也不能互换结论。应以本轮实际输出为准，不把旧审计中的 20,850 行或其他历史统计复制过来，冒充这一次运行的测量。
+
+总工作台沿快照清单判断 synthetic/market 来源，未知或未确认自定义来源会停止，不默认显示为市场数据。新面板嵌入原快照清单与哈希并传播合成标记；完整合成快照复用仍为合成，部分合成失败不得借网络重试混入行情。恢复旧输出须保留其原快照证据，不能手工改一个布尔标签绕过教学/研究边界。
+
+本轮最终分支参数版已实际顺序运行 16 个代码格，得到明确合成的 50 股、20,850 行、417 周，并完成工程/EDA 两份 ZIP 的哈希和 CRC 核验。首次克隆使用实际参数格与 clone 函数的模拟 token/git 契约检查，确认选择开发分支且凭据不进命令；已有 checkout 的整本成功不能替代真实 Colab 登录、Drive 或浏览器下载实测。六本教学的分项证据见[审核清单](../stage_e_review_checklist.md)。
 
 ## 9.5 数据为什么不会因为“保存 notebook”而自动保存
 
@@ -126,7 +130,7 @@ UNIVERSE_METADATA_PATH = "/path/to/unpacked/inputs/metadata/universe_metadata.js
 
 某个候选训练完成不一定有效：任一共同评价周全常数预测，或某一fold失败，会使该候选不可选。如果某规格没有有效候选，状态为failed；不能只看跑到了192/192就声称研究成功。时间、缺失、等周平均和平局规则见[第4章](04_models.md)与[第5章](05_evaluation_backtest.md)。合成指标仅验证执行与计算，不用于判断哪个模型在市场上更好。
 
-此前阶段 1—3 与总工作台共四个 Notebook 已随授权合并使用 `main`。本轮阶段 4 也已取得用户明确合并授权，合并准备同步其参数和链接后，四个专项本加总工作台共五个入口均默认 `main`；阶段 4 的主干入口在本次合并落地后使用。已有 checkout 不会自动 pull 或切换；使用新版本时先更新代码，必要时重启内核，并核对打印的 commit。
+阶段 1—4 专项本已合入 main，当前均默认 `main`。本轮总工作台与 08 本的默认分支及 Colab 链接为 `feat/powell-extension`，因为它们依赖尚未合并的 E 工程/来源接口；两本入口随本阶段明确合并授权再迁移，不能因阶段 4 已合并而提前切换。已有 checkout 不会自动 pull 或切换；使用新版本时先更新代码，必要时重启内核，并核对打印的 commit。
 
 ## 9.9 用四组 EDA 图检查数据与预处理
 

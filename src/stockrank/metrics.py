@@ -123,15 +123,7 @@ def build_evaluation_mask(validation_rows: pd.DataFrame) -> pd.DataFrame:
     return mask
 
 
-def evaluate_predictions(validation_rows: pd.DataFrame, predictions: np.ndarray) -> pd.DataFrame:
-    """Evaluate each original week on fixed samples; predictions align by position.
-
-    NaN predictions are allowed only on signal-ineligible rows. An eligible row
-    must have a finite prediction even when its label is missing. A candidate
-    with ``constant_prediction`` on any common-evaluable week must be rejected
-    globally by the selection runner, never scored after dropping that week.
-    """
-    rows = _validated_rows(validation_rows)
+def _scores(rows, predictions):
     scores = np.asarray(predictions)
     if scores.ndim != 1 or len(scores) != len(rows):
         raise ValueError("predictions must be one-dimensional with one value per input row")
@@ -141,6 +133,23 @@ def evaluate_predictions(validation_rows: pd.DataFrame, predictions: np.ndarray)
     scores = scores.astype(float, copy=False)
     if np.isinf(scores).any() or not np.isfinite(scores[rows["eligible"].to_numpy()]).all():
         raise ValueError("Nonfinite predictions on eligible rows, or infinite predictions")
+    return scores
+
+
+def evaluate_predictions(validation_rows: pd.DataFrame, predictions: np.ndarray, *,
+                         return_predictions: np.ndarray | None = None) -> pd.DataFrame:
+    """Evaluate each original week on fixed samples; predictions align by position.
+
+    NaN predictions are allowed only on signal-ineligible rows. An eligible row
+    must have a finite prediction even when its label is missing. A candidate
+    with ``constant_prediction`` on any common-evaluable week must be rejected
+    globally by the selection runner, never scored after dropping that week.
+    A separate return-unit vector supplies MSE and MAE for normalized ranking
+    models. Existing single-vector callers retain their original output schema.
+    """
+    rows = _validated_rows(validation_rows)
+    scores = _scores(rows, predictions)
+    returns = scores if return_predictions is None else _scores(rows, return_predictions)
     mask = _common_mask(rows)
     results = []
     for signal_session, positions in rows.groupby("signal_session", sort=True).indices.items():
@@ -165,10 +174,13 @@ def evaluate_predictions(validation_rows: pd.DataFrame, predictions: np.ndarray)
                     np.dot(label_ranks, prediction_ranks)
                     / (np.linalg.norm(label_ranks) * np.linalg.norm(prediction_ranks)), -1, 1,
                 ))
-        mse = np.nan
+        mse = mae = np.nan
         if len(labels):
             with np.errstate(over="ignore", invalid="ignore"):
-                mse = float(np.mean(np.square(predicted - labels)))
+                errors = returns[labeled_positions] - labels
+                mse = float(np.mean(np.square(errors)))
+                if return_predictions is not None:
+                    mae = float(np.mean(np.abs(errors)))
             if not np.isfinite(mse):
                 raise ValueError("MSE overflow from finite predictions or labels")
         missing = positions[eligible & ~np.isfinite(rows.loc[positions, "label"].to_numpy())]
@@ -181,7 +193,7 @@ def evaluate_predictions(validation_rows: pd.DataFrame, predictions: np.ndarray)
             "missing_label_reasons": json.dumps(reasons, sort_keys=True),
             "common_rank_eligible": common_rank_eligible,
             "prediction_constant": constant_prediction,
-            "rank_ic": rank_ic, "mse": mse, "rank_status": rank_status,
+            "rank_ic": rank_ic, "mse": mse, "mae": mae, "rank_status": rank_status,
             "mse_status": "ok" if len(labels) else "no_available_labels",
         })
-    return pd.DataFrame(results, columns=_WEEK_COLUMNS)
+    return pd.DataFrame(results, columns=_WEEK_COLUMNS + (("mae",) if return_predictions is not None else ()))

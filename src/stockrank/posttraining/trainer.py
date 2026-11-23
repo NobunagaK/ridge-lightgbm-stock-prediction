@@ -20,7 +20,7 @@ from stockrank.posttraining.controls import pairwise_loss_gradient
 from stockrank.posttraining.optimizers import Adam, clip_gradient
 from stockrank.posttraining.policy import LinearPolicy, kl_value_gradient
 from stockrank.posttraining.policy_gradient import pg_gradient
-from stockrank.posttraining.rewards import Week
+from stockrank.posttraining.rewards import Week, rank_ic
 from stockrank.posttraining.spsa import spsa_gradient
 
 
@@ -175,7 +175,8 @@ def _runtime_provenance():
     }
 
 
-def _fingerprint(policy, weeks, config):
+def curve_input_fingerprint(policy, weeks, config):
+    """Bind the complete reference, configuration and ordered B-week arrays."""
     digest = sha256(_json({"initial_policy": policy.to_dict(), "config": config.to_dict()}).encode())
     for week in weeks:
         digest.update(_json({"key": week.key, "x_shape": list(week.x.shape), "y_shape": list(week.y.shape)}).encode())
@@ -184,12 +185,15 @@ def _fingerprint(policy, weeks, config):
     return digest.hexdigest()
 
 
-def _budget():
-    return {"training_steps": 0, "training_reward_calls": 0, "training_pair_evals": 0,
+def _budget(*, legacy=False):
+    result = {"training_steps": 0, "training_reward_calls": 0, "training_pair_evals": 0,
             "validation_rank_ic_calls": 0, "diagnostic_calls": 0,
             "retry_overhead": {"attempts": 0, "reward_calls": 0, "pair_evals": 0,
                                "unknown_events": 0, "unknown_updates": 0},
             "actual_reward_calls": 0, "actual_pair_evals": 0, "actual_costs_complete": True}
+    if not legacy:
+        result["retry_overhead"]["diagnostic_calls"] = 0
+    return result
 
 
 def _calls_per_step(config):
@@ -230,17 +234,28 @@ def _publish(path, state):
     _atomic_json(path, state)
 
 
-def load_checkpoint(path) -> dict:
-    """Validate a mutable training snapshot; this is not a deployable model package."""
+def load_checkpoint(path, *, replay_only=False) -> dict:
+    """Validate state. Replay permits historical sources, never continued training.
+
+    Callers replaying an old run must additionally bind its source hashes to that
+    run's retained provenance. Version 1 retains its original probe semantics.
+    """
+    if type(replay_only) is not bool:
+        raise ValueError("replay_only must be boolean")
     state = _read(path)
     required = {"schema", "schema_version", "status", "seed", "step", "policy", "initial_policy",
                 "config", "adam", "rng_states", "input_fingerprint", "week_keys", "versions", "runtime_provenance",
                 "source_hashes", "budget", "trajectory", "checkpoints", "recovery_snapshots",
                 "error", "elapsed_seconds", "resume_count", "updated_utc", "payload_sha256"}
+    legacy = isinstance(state, dict) and state.get("schema_version") == 1
+    if not legacy:
+        required |= {"generation", "publication", "diagnostic_spec", "diagnostics", "timing"}
     if (not isinstance(state, dict) or set(state) != required or state["schema"] != _SCHEMA
-            or type(state["schema_version"]) is not int or state["schema_version"] != 1
+            or type(state["schema_version"]) is not int or state["schema_version"] not in (1, 2)
             or state["status"] not in _STATUSES or state["payload_sha256"] != _checksum(state)):
         raise ValueError("Invalid or modified post-training checkpoint")
+    if legacy and not replay_only:
+        raise ValueError("Legacy checkpoint v1 is replay-only; resume with its original code")
     config = CurveConfig.from_dict(state["config"])
     current, initial = LinearPolicy.from_dict(state["policy"]), LinearPolicy.from_dict(state["initial_policy"])
     if (not np.array_equal(current.theta0, initial.theta0)
@@ -252,9 +267,9 @@ def load_checkpoint(path) -> dict:
     _number(state["elapsed_seconds"], "elapsed_seconds")
     if step > config.max_steps or (state["status"] == "completed" and step != config.max_steps):
         raise ValueError("Checkpoint step disagrees with configured budget")
-    if state["versions"] != _versions() or state["source_hashes"] != _source_hashes():
+    if not replay_only and (state["versions"] != _versions() or state["source_hashes"] != _source_hashes()):
         raise ValueError("Checkpoint source/runtime version mismatch; restore its original environment")
-    if state["runtime_provenance"] != _runtime_provenance():
+    if not replay_only and state["runtime_provenance"] != _runtime_provenance():
         raise ValueError("Checkpoint execution environment mismatch; restore dtype, platform and BLAS/thread settings")
     keys = state["week_keys"]
     if (not isinstance(keys, list) or len(keys) < config.batch_size or len(set(keys)) != len(keys)
@@ -271,14 +286,13 @@ def load_checkpoint(path) -> dict:
             raise ValueError("Adam state disagrees with the curve")
     _restore_rngs(state["rng_states"])
     counts = state["budget"]
-    if not isinstance(counts, dict) or set(counts) != set(_budget()):
+    if not isinstance(counts, dict) or set(counts) != set(_budget(legacy=legacy)):
         raise ValueError("Incomplete budget ledger")
     for key, value in counts.items():
         if key not in {"retry_overhead", "actual_costs_complete"}:
             _integer(value, key)
     retry = counts["retry_overhead"]
-    if not isinstance(retry, dict) or set(retry) != {
-            "attempts", "reward_calls", "pair_evals", "unknown_events", "unknown_updates"}:
+    if not isinstance(retry, dict) or set(retry) != set(_budget(legacy=legacy)["retry_overhead"]):
         raise ValueError("Incomplete retry ledger")
     for key, value in retry.items():
         if key != "unknown_updates":
@@ -289,7 +303,7 @@ def load_checkpoint(path) -> dict:
             or counts["actual_costs_complete"] != (retry["unknown_events"] == 0)):
         raise ValueError("Unrecorded hard-interruption work must remain explicitly unknown")
     if (counts["training_steps"] != step or counts["training_reward_calls"] != step * _calls_per_step(config)
-            or counts["validation_rank_ic_calls"] != 0 or counts["diagnostic_calls"] != 0
+            or counts["validation_rank_ic_calls"] != 0 or (legacy and counts["diagnostic_calls"] != 0)
             or counts["actual_reward_calls"] != counts["training_reward_calls"] + retry["reward_calls"]
             or counts["actual_pair_evals"] != counts["training_pair_evals"] + retry["pair_evals"]):
         raise ValueError("Inconsistent training/retry cost ledger")
@@ -314,22 +328,155 @@ def load_checkpoint(path) -> dict:
                 raise ValueError("Invalid checkpoint relative path or future node")
             if name == "checkpoints" and number not in config.checkpoints:
                 raise ValueError("Unregistered candidate checkpoint")
+    if not legacy:
+        _integer(state["generation"], "generation")
+        if set(state["timing"]) != {"training_seconds", "diagnostic_seconds"}:
+            raise ValueError("Incomplete training/diagnostic timing")
+        for value in state["timing"].values():
+            _number(value, "timing")
+        publication = state["publication"]
+        if (not isinstance(publication, dict) or set(publication) != {"pending_paths", "error"}
+                or not isinstance(publication["pending_paths"], list)
+                or len(set(publication["pending_paths"])) != len(publication["pending_paths"])):
+            raise ValueError("Invalid publication state")
+        allowed = {node["path"] for name in ("checkpoints", "recovery_snapshots") for node in state[name]}
+        if not set(publication["pending_paths"]).issubset(allowed):
+            raise ValueError("Publication paths must name registered archives")
+        expected_spec = _diagnostic_spec(keys)
+        if state["diagnostic_spec"] != expected_spec:
+            raise ValueError("Changed fixed training-B diagnostic probe")
+        diagnostics = state["diagnostics"]
+        if (not isinstance(diagnostics, list) or len({r.get("step") for r in diagnostics}) != len(diagnostics)
+                or any(r.get("step") not in config.checkpoints or r["step"] > step for r in diagnostics)):
+            raise ValueError("Invalid diagnostic checkpoint identities")
+        for record in diagnostics:
+            _integer(record["diagnostic_calls"], "diagnostic_calls")
+            if record.get("week_keys") != expected_spec["week_keys"]:
+                raise ValueError("Diagnostic week identities differ from the fixed probe")
+            if record["diagnostic_calls"] != record["deterministic_calls"] + record["noisy_reward_calls"]:
+                raise ValueError("Inconsistent diagnostic count")
+        if counts["diagnostic_calls"] != sum(r["diagnostic_calls"] for r in diagnostics) + retry["diagnostic_calls"]:
+            raise ValueError("Diagnostic ledger disagrees with completed probes and discarded attempts")
+        if state["status"] == "completed" and {r["step"] for r in diagnostics} != set(config.checkpoints):
+            raise ValueError("Completed curve is missing candidate-node diagnostics")
+        for record in trajectory:
+            if config.method == "E-SPSA":
+                if (record.get("reward_mean") is not None or record.get("objective_before_update") is not None
+                        or record.get("reward_semantics") != "plus_minus_parameter_probes"
+                        or "probe_reward_mean" not in record):
+                    raise ValueError("SPSA perturbation probes must not be labeled current-policy reward")
     return state
 
 
+def _diagnostic_spec(keys):
+    ordered = sorted(keys)
+    indices = np.rint(np.linspace(0, len(ordered) - 1, min(8, len(ordered)))).astype(int)
+    return {"schema_version": 1, "scope": "training_B_after_update_not_validation",
+            "selection": "chronological_equally_spaced_up_to_8",
+            "week_keys": [ordered[int(index)] for index in indices],
+            "noise_seed": 548709, "samples": 8}
+
+
+def _diagnose(policy, data, specification, step):
+    """Use common fixed noise, never any of the three training RNG streams."""
+    by_key = {week.key: week for week in data}
+    rng = np.random.default_rng(specification["noise_seed"])
+    rows, deterministic_calls, noisy_calls = [], 0, 0
+    try:
+        for key in specification["week_keys"]:
+            week = by_key[key]
+            row = {"week_key": key, "deterministic_rank_ic": None, "score_std": None,
+                   "kl": None, "noisy_reward_mean": None, "errors": []}
+            # Generate the complete fixed noise block even if another statistic
+            # is unavailable. This preserves common noise in following weeks.
+            noise = rng.normal(size=(specification["samples"], len(week.y)))
+            try:
+                scores = policy.scores(week.x)
+                std = float(np.std(scores, ddof=0))
+                if not np.isfinite(std):
+                    raise ValueError("Nonfinite score standard deviation")
+                row["score_std"] = std
+                deterministic_calls += 1
+                row["deterministic_rank_ic"] = float(rank_ic(scores, week.y, rank_cache=week))
+            except Exception as exc:
+                row["errors"].append("deterministic: " + type(exc).__name__ + ": " + str(exc))
+            try:
+                value = float(kl_value_gradient(policy, week.x)[0])
+                if not np.isfinite(value):
+                    raise ValueError("Nonfinite KL")
+                row["kl"] = value
+            except Exception as exc:
+                row["errors"].append("kl: " + type(exc).__name__ + ": " + str(exc))
+            try:
+                actions = policy.scores(week.x) + policy.sigma * noise
+                noisy_calls += specification["samples"]
+                row["noisy_reward_mean"] = float(np.mean(rank_ic(actions, week.y, rank_cache=week)))
+            except Exception as exc:
+                row["errors"].append("noisy: " + type(exc).__name__ + ": " + str(exc))
+            rows.append(row)
+    except BaseException as exc:
+        exc.diagnostic_calls = deterministic_calls + noisy_calls
+        raise
+
+    def whole_probe_mean(name):
+        values = [row[name] for row in rows]
+        # Never average only the favorable/available subset of a fixed probe.
+        return None if any(value is None for value in values) else float(np.mean(values))
+
+    drift = float(np.linalg.norm(policy.theta - policy.theta0))
+    return {"step": step, "week_keys": list(specification["week_keys"]),
+            "status": "partial" if any(row["errors"] for row in rows) else "available",
+            "deterministic_rank_ic": whole_probe_mean("deterministic_rank_ic"),
+            "score_std": whole_probe_mean("score_std"),
+            "theta_drift_l2": drift if np.isfinite(drift) else None,
+            "kl": whole_probe_mean("kl"), "noisy_reward_mean": whole_probe_mean("noisy_reward_mean"),
+            "deterministic_calls": deterministic_calls, "noisy_reward_calls": noisy_calls,
+            "diagnostic_calls": deterministic_calls + noisy_calls, "weeks": rows}
+
+
+def diagnose_policy(policy, weeks, *, step=0):
+    """Independent teaching probe; its caller must separately account its costs."""
+    _integer(step, "step")
+    data = tuple(weeks)
+    if (not data or any(not isinstance(week, Week) for week in data)
+            or len({week.key for week in data}) != len(data)):
+        raise ValueError("Diagnostics require unique valid weeks")
+    specification = _diagnostic_spec([week.key for week in data])
+    return {"specification": specification,
+            "diagnostic": _diagnose(policy, data, specification, step)}
+
+
+def read_curve_state(curve_dir, *, replay_only=False):
+    """Read the newest durable generation, including a publication-failure sidecar.
+
+    Unlike latest.json alone, this retains known work when an archive write fails.
+    A sidecar is part of the run and must be retained for auditing and recovery.
+    """
+    root = Path(curve_dir)
+    states = [load_checkpoint(root / name, replay_only=replay_only)
+              for name in ("latest.json", "interruption.json") if (root / name).exists()]
+    if not states:
+        raise FileNotFoundError("No durable curve state")
+    identity = lambda state: (state["input_fingerprint"], state["seed"], _json(state["config"]))
+    if any(identity(state) != identity(states[0]) for state in states):
+        raise ValueError("Curve snapshots belong to different runs")
+    return max(states, key=lambda state: state.get("generation", 0))
+
+
 def _result(state):
-    return deepcopy({key: state[key] for key in (
-        "status", "step", "checkpoints", "recovery_snapshots", "trajectory", "budget", "error",
-        "elapsed_seconds", "input_fingerprint", "resume_count",
-    )}) | {"latest_checkpoint": "latest.json"}
+    keys = ["status", "step", "checkpoints", "recovery_snapshots", "trajectory", "budget", "error",
+            "elapsed_seconds", "input_fingerprint", "resume_count"]
+    keys += [key for key in ("generation", "publication", "diagnostic_spec", "diagnostics", "timing") if key in state]
+    return deepcopy({key: state[key] for key in keys}) | {"latest_checkpoint": "latest.json"}
 
 
 def run_curve(policy, weeks, config, seed, output_dir, *, resume=False, stop_after=None) -> dict:
-    """Run or resume one curve, preserving earlier candidate nodes after failure.
+    """Run or resume a curve; diagnostic costs never consume its training budget.
 
-    stop_after is an absolute completed-update count and creates a resumable pause.
-    latest.json is replaced atomically after each update; archival recovery nodes
-    additionally follow the five-minute/ten-percent rule. No validation is run.
+    A publication exception carries curve_state/curve_result with known costs.
+    interruption.json retains these costs if the failed storage operation permits
+    a sidecar write. A runner must keep the exception's newer generation if all
+    writes fail. A hard kill between durable snapshots leaves unknown extra work.
     """
     if not isinstance(policy, LinearPolicy) or not isinstance(config, CurveConfig):
         raise ValueError("Expected LinearPolicy and CurveConfig")
@@ -348,22 +495,25 @@ def run_curve(policy, weeks, config, seed, output_dir, *, resume=False, stop_aft
     root = Path(output_dir)
     if root.is_symlink():
         raise ValueError("Curve directory cannot be a symbolic link")
-    fingerprint = _fingerprint(policy, data, config)
+    fingerprint = curve_input_fingerprint(policy, data, config)
     if resume:
-        state = load_checkpoint(root / "latest.json")
+        state = read_curve_state(root)
         if (state["input_fingerprint"] != fingerprint or state["config"] != config.to_dict()
                 or state["initial_policy"] != policy.to_dict() or state["seed"] != seed
                 or state["week_keys"] != [w.key for w in data]):
             raise ValueError("Resume input/configuration/reference/seed fingerprint mismatch")
+        pending = set(state["publication"]["pending_paths"])
         for node in state["checkpoints"] + state["recovery_snapshots"]:
+            if node["path"] in pending:
+                if node["step"] != state["step"]:
+                    raise ValueError("Only the current generation's archives may await publication")
+                continue
             saved = load_checkpoint(root / node["path"])
             if saved["step"] != node["step"] or saved["input_fingerprint"] != fingerprint:
                 raise ValueError("Retained checkpoint differs from this curve")
-        if state["status"] in {"completed", "failed"}:
+        if state["status"] in {"completed", "failed"} and not pending:
             return _result(state)
         if state["status"] == "running":
-            # A process died without a final state. Recorded totals are lower
-            # bounds: never invent a precise cost for its in-flight update.
             state["budget"]["retry_overhead"]["unknown_events"] += 1
             state["budget"]["retry_overhead"]["unknown_updates"] = None
             state["budget"]["actual_costs_complete"] = False
@@ -374,7 +524,7 @@ def run_curve(policy, weeks, config, seed, output_dir, *, resume=False, stop_aft
             raise FileExistsError("A curve directory may only contain one run; use resume=True")
         generators = _rngs(seed)
         state = {
-            "schema": _SCHEMA, "schema_version": 1, "status": "running", "seed": seed, "step": 0,
+            "schema": _SCHEMA, "schema_version": 2, "status": "running", "seed": seed, "step": 0,
             "policy": policy.to_dict(), "initial_policy": policy.to_dict(), "config": config.to_dict(),
             "adam": None if config.method == "E-SPSA" else Adam(len(policy.theta), config.learning_rate).to_dict(),
             "rng_states": {name: deepcopy(rng.bit_generator.state) for name, rng in generators.items()},
@@ -383,120 +533,241 @@ def run_curve(policy, weeks, config, seed, output_dir, *, resume=False, stop_aft
             "runtime_provenance": _runtime_provenance(), "budget": _budget(),
             "trajectory": [], "checkpoints": [], "recovery_snapshots": [], "error": None,
             "elapsed_seconds": 0., "resume_count": 0, "updated_utc": datetime.now(timezone.utc).isoformat(),
+            "generation": 0, "publication": {"pending_paths": [], "error": None},
+            "diagnostic_spec": _diagnostic_spec([w.key for w in data]), "diagnostics": [],
+            "timing": {"training_seconds": 0., "diagnostic_seconds": 0.},
         }
     current = LinearPolicy.from_dict(state["policy"])
     optimizer = None if state["adam"] is None else Adam.from_dict(state["adam"])
     generators = _restore_rngs(state["rng_states"])
+    original_status = state["status"]
     state["status"], state["error"] = "running", None
     start, previous_elapsed = time.monotonic(), state["elapsed_seconds"]
     last_archive = start
     interval = max(1, int(np.ceil(config.max_steps / 10)))
 
-    def persist():
+    def stamp():
         state["elapsed_seconds"] = previous_elapsed + time.monotonic() - start
         state["updated_utc"] = datetime.now(timezone.utc).isoformat()
-        _publish(root / "latest.json", state)
+        state["generation"] += 1
 
-    persist()
-    while state["step"] < config.max_steps:
-        if stop_after is not None and state["step"] >= stop_after:
-            state["status"] = "interrupted"
-            persist()
-            return _result(state)
-        before_rng = deepcopy(state["rng_states"])
-        before_adam = deepcopy(state["adam"])
-        calls, pair_count, stats = 0, 0, {}
-        iteration = state["step"]
+    def publish():
+        pending = list(state["publication"]["pending_paths"])
         try:
-            positions = generators["weeks"].choice(len(data), size=config.batch_size, replace=False)
-            batch = [data[int(i)] for i in positions]
-            kl_parts = [kl_value_gradient(current, week.x) for week in batch]
-            kl = float(np.mean([part[0] for part in kl_parts]))
-            kl_gradient = np.mean([part[1] for part in kl_parts], axis=0)
-            if config.method == "C-RANK":
-                pair_loss, gradient, pair_count = pairwise_loss_gradient(current, batch)
-                loss_gradient = gradient + config.beta_kl * kl_gradient
-                objective, reward_mean = pair_loss + config.beta_kl * kl, None
-            else:
-                if config.method == "E-PG":
-                    ascent, stats = pg_gradient(current, batch, generators["noise"],
-                                                samples=config.samples, baseline=config.baseline)
-                else:
-                    ascent, stats = spsa_gradient(current, batch, generators["noise"], generators["directions"],
-                                                  iteration=iteration, directions=config.directions, samples=config.samples)
-                calls = _integer(stats["reward_calls"], "reward_calls")
-                if calls != _calls_per_step(config):
-                    raise ValueError("Numerical reward count differs from the declared update budget")
-                reward_mean = float(stats["reward_mean"])
-                loss_gradient = -ascent + config.beta_kl * kl_gradient
-                objective, pair_loss = -reward_mean + config.beta_kl * kl, None
-            if not np.isfinite([kl, objective]).all():
-                raise ValueError("Nonfinite training objective")
-            clipped = clip_gradient(loss_gradient)
-            effective_rate = config.learning_rate
-            if config.method == "E-SPSA":
-                effective_rate /= (iteration + 10) ** .602
-                theta = current.theta - effective_rate * clipped
-            else:
-                theta = optimizer.step(current.theta, loss_gradient)
-            updated = current.with_theta(theta)
-            # This check adds no reward evaluation and is part of update validation.
-            for week in batch:
-                updated.scores(week.x)
-            record = {"step": iteration + 1, "week_keys": [w.key for w in batch],
-                      "reward_calls": calls, "pair_evals": int(pair_count), "reward_mean": reward_mean,
-                      "pair_loss": pair_loss, "kl_before_update": kl, "objective_before_update": float(objective),
-                      "clipped_gradient_norm": float(np.linalg.norm(clipped)),
-                      "effective_learning_rate": float(effective_rate), "estimator": stats}
-            _json(record)
+            stamp()
+            state["publication"] = {"pending_paths": [], "error": None}
+            for relative in pending:
+                _publish(root / relative, state)
+            _publish(root / "latest.json", state)
         except BaseException as exc:
-            # Failed attempts consume work but not a successful update's logical budget.
-            failed_calls = max(calls, int(getattr(exc, "reward_calls", 0)))
-            failed_pairs = max(pair_count, int(getattr(exc, "pair_evaluations", 0)))
+            # Every archive at this step has the same immutable mathematical
+            # state. Republishing it after recovery adds no estimator calls.
+            state["publication"] = {"pending_paths": pending,
+                                    "error": f"{type(exc).__name__}: {exc}"}
+            if state["status"] != "failed":
+                state["status"] = "interrupted"
+            state["error"] = state["publication"]["error"]
+            stamp()
+            durable = False
+            try:
+                _publish(root / "interruption.json", state)
+                durable = True
+            except BaseException as storage_exc:
+                exc.sidecar_error = f"{type(storage_exc).__name__}: {storage_exc}"
+            exc.curve_state = deepcopy(state)
+            exc.curve_result = _result(state)
+            exc.curve_state_durable = durable
+            raise
+
+    def diagnose_current():
+        nonlocal state
+        if state["step"] not in config.checkpoints or any(r["step"] == state["step"] for r in state["diagnostics"]):
+            return
+        started = time.monotonic()
+        diagnostic = None
+        try:
+            diagnostic = _diagnose(current, data, state["diagnostic_spec"], state["step"])
+            committed = deepcopy(state)
+            committed["timing"]["diagnostic_seconds"] += time.monotonic() - started
+            committed["diagnostics"].append(diagnostic)
+            committed["budget"]["diagnostic_calls"] += diagnostic["diagnostic_calls"]
+            state = committed
+        except BaseException as exc:
+            if not any(r["step"] == state["step"] for r in state["diagnostics"]):
+                calls = max(int(getattr(exc, "diagnostic_calls", 0)),
+                            0 if diagnostic is None else diagnostic["diagnostic_calls"])
+                state["budget"]["diagnostic_calls"] += calls
+                state["budget"]["retry_overhead"]["diagnostic_calls"] += calls
+                if diagnostic is None and not hasattr(exc, "diagnostic_calls"):
+                    state["budget"]["retry_overhead"]["unknown_events"] += 1
+                    state["budget"]["retry_overhead"]["unknown_updates"] = None
+                    state["budget"]["actual_costs_complete"] = False
+                state["timing"]["diagnostic_seconds"] += time.monotonic() - started
+            state["status"] = "interrupted" if isinstance(exc, (KeyboardInterrupt, SystemExit)) else "failed"
+            state["error"] = f"{type(exc).__name__}: {exc}"
+            publish()
+            exc.curve_state, exc.curve_result, exc.curve_state_durable = deepcopy(state), _result(state), True
+            raise
+
+    def finish_step():
+        nonlocal last_archive, state
+        diagnose_current()
+        candidate = state["step"] in config.checkpoints
+        periodic = state["step"] > 0 and (state["step"] % interval == 0 or time.monotonic() - last_archive >= 300)
+        committed = deepcopy(state)
+        for wanted, name, directory in ((candidate, "checkpoints", "checkpoints"),
+                                        (periodic, "recovery_snapshots", "recovery")):
+            if wanted and not any(node["step"] == state["step"] for node in state[name]):
+                relative = f"{directory}/step_{state['step']:06d}.json"
+                committed[name].append({"step": state["step"], "budget": deepcopy(state["budget"]), "path": relative})
+                committed["publication"]["pending_paths"].append(relative)
+        if state["step"] == config.max_steps:
+            committed["status"] = "completed"
+        state = committed
+        publish()
+        if periodic:
+            last_archive = time.monotonic()
+
+    attempt_active = False
+    try:
+        # Finish a previously committed update before drawing another training batch.
+        if resume and state["step"] > 0:
+            if original_status == "failed":
+                state["status"] = "failed"
+                publish()
+                return _result(state)
+            finish_step()
+        else:
+            publish()
+        while state["step"] < config.max_steps:
+            if stop_after is not None and state["step"] >= stop_after:
+                state["status"] = "interrupted"
+                publish()
+                return _result(state)
+            before_rng, before_adam = deepcopy(state["rng_states"]), deepcopy(state["adam"])
+            calls, pair_count, stats, estimator_started = 0, 0, {}, False
+            iteration = state["step"]
+            attempt_active = True
+            started = time.monotonic()
+            try:
+                positions = generators["weeks"].choice(len(data), size=config.batch_size, replace=False)
+                batch = [data[int(i)] for i in positions]
+                kl_parts = [kl_value_gradient(current, week.x) for week in batch]
+                kl = float(np.mean([part[0] for part in kl_parts]))
+                kl_gradient = np.mean([part[1] for part in kl_parts], axis=0)
+                estimator_started = True
+                probe_reward_mean = None
+                if config.method == "C-RANK":
+                    pair_loss, gradient, pair_count = pairwise_loss_gradient(current, batch)
+                    loss_gradient = gradient + config.beta_kl * kl_gradient
+                    objective, reward_mean, semantics = pair_loss + config.beta_kl * kl, None, "pairwise_surrogate"
+                else:
+                    if config.method == "E-PG":
+                        ascent, stats = pg_gradient(current, batch, generators["noise"],
+                                                    samples=config.samples, baseline=config.baseline)
+                    else:
+                        ascent, stats = spsa_gradient(current, batch, generators["noise"], generators["directions"],
+                                                      iteration=iteration, directions=config.directions, samples=config.samples)
+                    calls = _integer(stats["reward_calls"], "reward_calls")
+                    if calls != _calls_per_step(config):
+                        raise ValueError("Numerical reward count differs from the declared update budget")
+                    loss_gradient = -ascent + config.beta_kl * kl_gradient
+                    pair_loss = None
+                    if config.method == "E-SPSA":
+                        probe_reward_mean = float(stats["probe_reward_mean"])
+                        reward_mean, objective, semantics = None, None, "plus_minus_parameter_probes"
+                    else:
+                        reward_mean = float(stats["reward_mean"])
+                        objective, semantics = -reward_mean + config.beta_kl * kl, "current_policy_sampled_reward"
+                if not np.isfinite([v for v in (kl, objective, reward_mean, probe_reward_mean) if v is not None]).all():
+                    raise ValueError("Nonfinite training objective")
+                clipped = clip_gradient(loss_gradient)
+                effective_rate = config.learning_rate
+                if config.method == "E-SPSA":
+                    effective_rate /= (iteration + 10) ** .602
+                    theta = current.theta - effective_rate * clipped
+                else:
+                    theta = optimizer.step(current.theta, loss_gradient)
+                updated = current.with_theta(theta)
+                for week in batch:
+                    updated.scores(week.x)
+                record = {"step": iteration + 1, "week_keys": [w.key for w in batch],
+                          "reward_calls": calls, "pair_evals": int(pair_count), "reward_mean": reward_mean,
+                          "probe_reward_mean": probe_reward_mean, "reward_semantics": semantics,
+                          "pair_loss": pair_loss, "kl_before_update": kl, "objective_before_update": objective,
+                          "clipped_gradient_norm": float(np.linalg.norm(clipped)),
+                          "effective_learning_rate": float(effective_rate), "estimator": stats}
+                _json(record)
+            except BaseException as exc:
+                # A signal can arrive after an estimator returned but before its
+                # count was assigned. Its completed stats remain authoritative.
+                completed_calls = stats.get("reward_calls", 0) if isinstance(stats, dict) else 0
+                failed_calls = max(calls, int(completed_calls), int(getattr(exc, "reward_calls", 0)))
+                failed_pairs = max(pair_count, int(getattr(exc, "pair_evaluations", 0)))
+                retry = state["budget"]["retry_overhead"]
+                retry["attempts"] += 1
+                retry["reward_calls"] += failed_calls
+                retry["pair_evals"] += failed_pairs
+                if (estimator_started and not stats and pair_count == 0
+                        and not hasattr(exc, "reward_calls") and not hasattr(exc, "pair_evaluations")):
+                    retry["unknown_events"] += 1
+                    retry["unknown_updates"] = None
+                    state["budget"]["actual_costs_complete"] = False
+                state["budget"]["actual_reward_calls"] += failed_calls
+                state["budget"]["actual_pair_evals"] += failed_pairs
+                state["rng_states"], state["adam"] = before_rng, before_adam
+                state["timing"]["training_seconds"] += time.monotonic() - started
+                state["status"] = "interrupted" if isinstance(exc, (KeyboardInterrupt, SystemExit)) else "failed"
+                state["error"] = f"{type(exc).__name__}: {exc}"
+                publish()
+                exc.curve_state, exc.curve_result = deepcopy(state), _result(state)
+                if isinstance(exc, (KeyboardInterrupt, SystemExit)):
+                    raise
+                return _result(state)
+            # Build the whole successful update before swapping its durable-state
+            # candidate, so publication errors cannot leave half a logical ledger.
+            committed = deepcopy(state)
+            committed["step"], committed["policy"] = iteration + 1, updated.to_dict()
+            committed["adam"] = None if optimizer is None else optimizer.to_dict()
+            committed["rng_states"] = {name: deepcopy(rng.bit_generator.state) for name, rng in generators.items()}
+            counts = committed["budget"]
+            counts["training_steps"] += 1
+            counts["training_reward_calls"] += calls
+            counts["training_pair_evals"] += int(pair_count)
+            counts["actual_reward_calls"] += calls
+            counts["actual_pair_evals"] += int(pair_count)
+            committed["trajectory"].append(record)
+            committed["timing"]["training_seconds"] += time.monotonic() - started
+            state, current = committed, updated
+            attempt_active = False
+            finish_step()
+        state["status"] = "completed"
+        publish()
+        return _result(state)
+    except BaseException as exc:
+        if hasattr(exc, "curve_result"):
+            raise
+        # Cover signals between estimator completion, atomic in-memory commit,
+        # diagnostics and publication, not only exceptions inside the estimator.
+        if attempt_active and state["step"] == iteration:
+            observed = stats.get("reward_calls", 0) if isinstance(stats, dict) else 0
+            reward_calls = max(calls, int(observed), int(getattr(exc, "reward_calls", 0)))
+            pairs = max(pair_count, int(getattr(exc, "pair_evaluations", 0)))
             retry = state["budget"]["retry_overhead"]
             retry["attempts"] += 1
-            retry["reward_calls"] += failed_calls
-            retry["pair_evals"] += failed_pairs
-            state["budget"]["actual_reward_calls"] += failed_calls
-            state["budget"]["actual_pair_evals"] += failed_pairs
+            retry["reward_calls"] += reward_calls
+            retry["pair_evals"] += pairs
+            state["budget"]["actual_reward_calls"] += reward_calls
+            state["budget"]["actual_pair_evals"] += pairs
             state["rng_states"], state["adam"] = before_rng, before_adam
-            state["status"] = "interrupted" if isinstance(exc, KeyboardInterrupt) else "failed"
-            state["error"] = f"{type(exc).__name__}: {exc}"
-            persist()
-            if isinstance(exc, (KeyboardInterrupt, SystemExit)):
-                raise
-            return _result(state)
-        current = updated
-        state["step"] = iteration + 1
-        state["policy"] = current.to_dict()
-        state["adam"] = None if optimizer is None else optimizer.to_dict()
-        state["rng_states"] = {name: deepcopy(rng.bit_generator.state) for name, rng in generators.items()}
-        counts = state["budget"]
-        counts["training_steps"] += 1
-        counts["training_reward_calls"] += calls
-        counts["training_pair_evals"] += int(pair_count)
-        counts["actual_reward_calls"] += calls
-        counts["actual_pair_evals"] += int(pair_count)
-        state["trajectory"].append(record)
-        if state["step"] == config.max_steps:
-            state["status"] = "completed"
-        candidate = state["step"] in config.checkpoints
-        periodic = state["step"] % interval == 0 or time.monotonic() - last_archive >= 300
-        node = {"step": state["step"], "budget": deepcopy(counts)}
-        if candidate:
-            state["checkpoints"].append(node | {"path": f"checkpoints/step_{state['step']:06d}.json"})
-        if periodic:
-            state["recovery_snapshots"].append(node | {"path": f"recovery/step_{state['step']:06d}.json"})
-        # Publish referenced archives before latest; interruption leaves the old
-        # latest snapshot self-contained, never pointing at an unfinished file.
-        state["elapsed_seconds"] = previous_elapsed + time.monotonic() - start
-        state["updated_utc"] = datetime.now(timezone.utc).isoformat()
-        if candidate:
-            _publish(root / state["checkpoints"][-1]["path"], state)
-        if periodic:
-            _publish(root / state["recovery_snapshots"][-1]["path"], state)
-            last_archive = time.monotonic()
-        _publish(root / "latest.json", state)
-    state["status"] = "completed"
-    persist()
-    return _result(state)
+            state["timing"]["training_seconds"] += time.monotonic() - started
+            if (estimator_started and not stats and not pairs and not hasattr(exc, "reward_calls")
+                    and not hasattr(exc, "pair_evaluations")):
+                retry["unknown_events"] += 1
+                retry["unknown_updates"] = None
+                state["budget"]["actual_costs_complete"] = False
+        state["status"] = "interrupted" if isinstance(exc, (KeyboardInterrupt, SystemExit)) else "failed"
+        state["error"] = f"{type(exc).__name__}: {exc}"
+        publish()
+        exc.curve_state, exc.curve_result, exc.curve_state_durable = deepcopy(state), _result(state), True
+        raise
