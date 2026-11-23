@@ -21,6 +21,7 @@ LESSONS = {
     "stage2": "02_splits_preprocessing.ipynb",
     "stage3": "03_models_validation.ipynb",
     "stage4": "04_final_fit_persistence.ipynb",
+    "stage_e": "08_powell_extension.ipynb",
 }
 UV_VERSION = "0.13.6"
 
@@ -93,7 +94,8 @@ class TeachingSession:
                         self.repo / "notebooks/teaching.py", self.repo / "notebooks/lesson_runner.py",
                         self.repo / "notebooks/_teaching_bootstrap.py",
                         self.repo / "notebooks/lessons" / (self.lesson + ".py")]
-        source_paths.extend(sorted((self.repo / "src/stockrank").glob("*.py")))
+        # Extension modules are nested; recording only top-level files misses their edits.
+        source_paths.extend(sorted((self.repo / "src/stockrank").rglob("*.py")))
         self.metadata = {
             "purpose": "independent_synthetic_teaching", "lesson": self.lesson,
             "synthetic": True, "holdout_accessed": False,

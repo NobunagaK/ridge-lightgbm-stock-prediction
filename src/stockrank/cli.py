@@ -11,6 +11,7 @@ from stockrank.folds import prepare_folds, verify_folds
 from stockrank.validation import validation_plan, run_validation, verify_validation
 from stockrank.final_fit import fit_final_models, verify_final_models
 from stockrank.prediction import PREDICTION_SPECIFICATIONS, predict_panel, verify_predictions
+from stockrank.posttraining.cli import COMMANDS as POSTTRAINING_COMMANDS, register, dispatch
 
 
 def main(argv=None) -> int:
@@ -54,8 +55,11 @@ def main(argv=None) -> int:
     predict.add_argument("--panel", required=True)
     predict.add_argument("--specifications", nargs="+", choices=PREDICTION_SPECIFICATIONS)
     predict.add_argument("--output-dir", default="artifacts/predictions")
+    register(commands)
     args = parser.parse_args(argv)
     try:
+        if args.command in POSTTRAINING_COMMANDS:
+            return dispatch(args)
         if args.command in {"fit-final", "verify-final-models"}:
             path = (fit_final_models(args.validation, args.output_dir,
                                      progress=lambda r: print(f"{r['specification']}: {r['status']}", file=sys.stderr))

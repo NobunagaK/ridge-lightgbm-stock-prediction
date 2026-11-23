@@ -5,9 +5,9 @@
 **版本与日期：** v1.2，2026-11-12（明确先代码、再云端训练、本地复现；实验参数不变）
 
 **建议 GitHub 路径：** `docs/powell_prediction_posttraining_research_plan.md`  
-**文档性质：** Ridge / LightGBM 项目的探索性扩展实施计划；[新版一页 proposal](proposal_bilingual.md)将其列为有条件的尝试。本文不替代提交版。
+**文档性质：** Ridge / LightGBM 项目的探索性研究扩展协议。用户已把 E 确定为本轮必做并授权代码实现；探索性表示效果未知，不表示可免除工作包。[提交版一页 proposal](proposal_bilingual.md)保留当时有条件尝试的表述，本文不追改历史提交版。
 
-**实施状态：** 尚未实现本扩展的训练代码、运行真实股票实验或获得性能结果。本文的超参数和预算是预先提出的设计，不是已验证的最优设置。
+**实施状态：** 阶段 4 已以 `2991bf1` 合入 main，E 在 `feat/powell-extension` 实现，工程离线验收及整本 18 步教学执行通过，等待用户与 Neon 复核。尚未运行真实股票实验或获得性能结果；本文的超参数和完整预算是预先登记的设计，不是已验证的最优设置。阶段 7 联合冻结与测试解封门控尚未实现，E 的开发选择/最终 A/B 接口不能替代它。
 
 > 研究目标：以监督学习模型为初始化，将预测值或股票评分视为决策输出，按照 Powell 的框架定义状态、反馈与目标，再通过随机优化或策略梯度，直接更新预测模型的内部参数，并检验样本外预测与排序表现是否改善。
 
@@ -15,9 +15,9 @@
 
 本计划建立在已核对的 `research_development_plan.md` v1.1 上。原项目比较相同价格、成交量特征下 Ridge 与 LightGBM 的预测与排序表现；本扩展研究增加奖励驱动的后训练阶段是否有用。两项研究分别保存协议、实验编号和结论。
 
-课程交付以完成主线比较为先。本文中的“核心”“必做”和“必须交付”是决定完整实施本扩展后的内部要求，不是主线完成的前提。先验证主线、机制正确性和一个开发期 pilot，再按训练稳定性与时间预算决定是否纳入扩展；该决定不以必须胜过基线为条件。若延期，报告实际尝试、失败原因和未完成部分；若训练完成但效果为负，保留负结果。继续条件与测试边界见新版 proposal。
+本轮交付包括完整主线与必做 E，开发顺序为 **4 → E → 5 → 6 → 7**。保留五组核心对照、完整网格/种子/预算及必做消融；无提升是可以报告的负结果，不等于工程失败。pilot 用于计时、稳定性和恢复检查，不再决定是否纳入 E，也不能自动削减预算。失败或延期如实记为未完成及原因。详尽 Notebook、深入知识讲义、工程技术指南与[详细展开计划](stage_e_development_plan.md)是四项独立核心交付，不能因探索性目标而降级。
 
-代码阶段先补齐拟运行范围内的完整模块及离线检查，再启动任何真实行情训练或 pilot；先云端执行，再由用户在本机重训复现。A/B/V 分段、对照和预算保持不变；同一训练段复用或从头 PFA 目前仅作备选讨论，详见[实施路线](implementation_roadmap.md)。
+代码阶段先补齐本轮主线与 E 的完整模块、教学交付及离线检查，再启动任何真实行情训练或 pilot；先云端执行，再由用户在本机重训复现。A/B/V 分段、对照和预算保持不变；同一训练段复用或从头 PFA 目前仅作备选讨论，详见[实施路线](implementation_roadmap.md)。
 
 | 内容 | 本扩展的处理方式 |
 | --- | --- |
@@ -29,9 +29,9 @@
 | 非线性扩展 | 小型 MLP，列为第二阶段；不作为核心实验完成的前提 |
 | LightGBM 的位置 | 保留为原项目的非线性基线，不假装对其分裂结构执行普通反向传播 |
 | 交易模拟 | 只复用原项目的辅助评估；核心奖励不含持仓、交易收益或 Sharpe |
-| 课程 proposal 和一页 PDF | 已纳入有条件的探索性扩展；本 Markdown 保存完整实现细节，无一页限制 |
+| 课程 proposal 和一页 PDF | 保留历史有条件扩展表述，不追改提交版；本 Markdown 记录当前必做 E 的完整协议 |
 
-先完成原项目的数据、标签、验证和基线实现，再启动本扩展。**若希望共用 2024–2025 年作为最终测试，必须在查看原项目测试表现之前同时冻结扩展协议。**可以先跑完原项目的开发期实验，不能先看最终测试结果再据此设计扩展。
+原项目数据、标签、验证和阶段 4 已完成代码交付，当前实施 E，再开发阶段 5—7。**主线与 E 共用 2024–2025 年作为最终测试，必须在查看任何测试表现之前联合冻结完整协议。**可以先跑完原项目的开发期实验，不能先看最终测试结果再据此设计扩展。
 
 课程说明强调约 3–4 周内的可行性，以及技术正确性、实验和分析质量。本扩展按个人执行安排；课程原文的组队要求与个人安排是否获得教师认可，应沿用实际课程沟通记录，不由本文代替确认。[R1]
 
@@ -61,7 +61,7 @@
 
 ### 3.1 已核对的理论来源
 
-以下 Powell 页码均为上传版本的书内印刷页码；该文件相应正文的 PDF 页序为书页加 35。例如书页 686 对应 PDF 第 721 页。2026-11-12 已重新核对相关原文，并补读 §2.2.1（65–68）和 §3.1.1–3.1.2（102–103）；文件哈希与精确读取范围见[参考索引](learning/reference_index.md)，独立机制验证见[教学实验](learning/08_book_labs.md)。正式后训练仍未实现，教学验证不等于股票实验。
+以下 Powell 页码均为上传版本的书内印刷页码；该文件相应正文的 PDF 页序为书页加 35。例如书页 686 对应 PDF 第 721 页。2026-11-12 已重新核对相关原文，并补读 §2.2.1（65–68）和 §3.1.1–3.1.2（102–103）；文件哈希与精确读取范围见[参考索引](learning/reference_index.md)，独立机制验证见[教学实验](learning/08_book_labs.md)。本轮正在实现正式后训练；既有教学验证与本轮工程验收、真实股票实验分别登记。本轮没有重新读取原书，不将历史核对日期改成新的核对记录。
 
 | 来源 | 已核对内容 | 在本计划中的作用 |
 | --- | --- | --- |
@@ -175,7 +175,7 @@ d_0=\sqrt{\frac{1}{|A_w|}\sum_{k\in A_w}
 \frac{1}{N_k}\sum_i(f_0(x_{i,k})-\bar f_{0,k})^2}.
 $$
 
-`A_w` 是 A 中有效周的集合，`f_0(x)=b_0+x^T beta_0`。该尺度只由 A 决定，之后冻结。若 `d_0 <= 1e-8`，将初始化标记为退化并停止该规格，不能用测试数据补救。
+`A_w` 是 A 中信号合格至少 40 股、成熟有限标签至少 2 股且目标截面非常数的有效周集合；`N_k` 为其中共同 active 股票数，尺度在这些股票上按周等权计算。`f_0(x)=b_0+x^T beta_0`。该尺度只由 A 决定，之后冻结。若 `d_0 <= 1e-8`，将初始化标记为退化并停止该规格，不能用测试数据补救。
 
 定义归一化内部系数 `theta_0 = beta_0 / d_0`：
 
@@ -324,30 +324,30 @@ L_{\mathrm{PG}}=
 +\beta_{\mathrm{KL}}\frac1{B_{size}}\sum_k K_k(\theta).
 $$
 
-- 更新学习率候选 `{0.001, 0.003}`，梯度范数上限 5。
-- 当前动作必须当作已采样常量；使用 `.sample()` 或对 `.rsample()` 的结果 `detach()`。
+- 正式后端为 NumPy CPU float64，不新增依赖。更新学习率候选 `{0.001, 0.003}`；对奖励与 KL 合成后的完整损失梯度先作范数 5 裁剪，再更新 Adam。Adam 固定 `betas=(0.9,0.999)`、`eps=1e-8`、无 weight decay，epsilon 在校正二阶矩开根号之外。
+- 当前动作必须当作已采样常量；NumPy 解析 score 梯度固定已经生成的动作，这对应自动微分中的 `detach` 语义，不需要安装自动微分框架。
 - 不能让动作中的均值路径与 `log_prob` 中的均值路径互相抵消梯度。
-- 优势值必须 `detach`；KL 保留梯度。
+- 优势值在 score 梯度计算中固定；KL 使用独立解析梯度。
 - 不增加 value network、PPO clipping 或 entropy bonus，避免第一版同时改变多个因素。
 - 每次参数更新重新采样动作。固定历史状态可以复用，但不能把旧策略动作直接当作当前策略的 on-policy 样本。
 - 每个周是完整横截面；若使用 padding，padding 股票不得进入奖励、KL 或联合 log probability。
 
 ### 7.3 最小实现示意
 
-以下伪代码说明计算图要求，不表示接口已经实现。实际代码还需批处理和公共 mask。
+以下 NumPy 示意只解释一个完整合法周的解析梯度；正式批次、统计与恢复由项目模块负责。固定的是已经采样的动作与优势，不是随 theta 改变的动作生成表达式。
 
 ```python
-# One complete training week; X and y come only from post-training set B.
-mu = model(X)                      # normalized scores; original weights trainable
-ref_mu = reference_model(X).detach()
-dist = Normal(mu, sigma_action)
-actions = dist.sample((K,))        # sampled actions carry no gradient
-rewards = rank_ic_each_action(actions, y).detach()
+mu = policy.scores(X)
+actions = mu[None, :] + policy.sigma * noise_rng.standard_normal((K, len(X)))
+rewards = rank_ic(actions, y)
 baseline = (rewards.sum() - rewards) / (K - 1)
-advantages = (rewards - baseline).detach()
-log_prob = dist.log_prob(actions).sum(dim=-1)
-mean_kl = ((mu - ref_mu) ** 2).mean() / (2 * sigma_action ** 2)
-loss = -(advantages * log_prob).mean() + beta_kl * mean_kl
+advantages = rewards - baseline
+score_gradient = ((actions - mu[None, :]) @ X) / policy.sigma**2
+reward_gradient = (advantages[:, None] * score_gradient).mean(axis=0)
+kl_value, kl_gradient = kl_value_gradient(policy, X)
+loss_gradient = -reward_gradient + beta_kl * kl_gradient
+# Adam clips this complete loss gradient before updating its moments.
+next_theta = adam.step(policy.theta, loss_gradient)
 ```
 
 只有 baseline 网络或新建校正层发生变化、而原评分模型保持冻结的实现，不能通过本研究的验收。
@@ -366,7 +366,7 @@ loss = -(advantages * log_prob).mean() + beta_kl * mean_kl
 | `E-SPSA` | 第 6 节随机参数搜索 | 从 A 初始化，在 B 优化统一 J | 数值梯度搜索是否有效？ |
 | `E-PG` | 第 7 节 Gaussian 策略梯度 | 从 A 初始化，在 B 优化统一 J | 奖励加权策略梯度是否有效？ |
 
-`C-SUP` 的 lambda 也从原 8 候选中选择：用 A+B 最后一个完整年度作内部验证，之前数据作内部训练，最后在 A+B 重拟合；预处理器保持为 A 上的固定版本。其允许重新估计截距，使它成为充分训练的监督对照。核心后训练组固定截距的限制需在解释 MSE 时披露。
+`C-SUP` 的 lambda 也从原 8 候选中选择：用 A+B 最后一个完整年度作内部验证，之前数据作内部训练，最后在 A+B 重拟合；预处理器保持为 A 上的固定版本。其允许重新估计截距，使它成为充分训练的监督对照。C-SUP 从源面板重新取完整成熟 A+B 历史，保留跨内部 A/B 边界但在当前截止前已成熟的标签，不简单拼接分别清理过的 A 和 B；membership 记录这类额外合法行。核心后训练组固定截距的限制需在解释 MSE 时披露。
 
 另外展示原项目的 `R3`、`L3`、20 日动量、零收益预测。原 `R3/L3` 的预处理可能在整个训练段重新拟合，故与本扩展之间属于系统层面的比较；同一输入数值、同一初始化的纯训练机制比较由核心组承担。
 
@@ -379,7 +379,7 @@ L_{pair,k}=\frac{1}{|P_k|}\sum_{(i,j)\in P_k}
 \log\left(1+\exp[-s_{ij}(\mu_i-\mu_j)]\right).
 $$
 
-对周取平均，再加与第 5 节相同的 KL 惩罚。所有有效股票对均参与；真实收益相等的对不参与。使用 `softplus` 保持数值稳定。这个对照采用 RankNet 风格的成对损失，但不声称它与 Spearman 目标完全相同。[R6]
+对周取平均，再加与第 5 节相同的 KL 惩罚。使用 active 集合中全部唯一无序股票对 `i<j`；真实收益相等的对不参与，每个 pair 只记一次。使用 `softplus` 保持数值稳定。这个对照采用 RankNet 风格的成对损失，但不声称它与 Spearman 目标完全相同。[R6]
 
 学习率 `{0.001, 0.003}`、KL 系数 `{0.01, 0.10}`，Adam、梯度裁剪和批次周数与 `E-PG` 一致。
 
@@ -427,10 +427,12 @@ A 是监督初始化；B 是允许使用奖励更新模型的后训练段；V �
 
 1. 特征截尾阈值和 StandardScaler 只在 A 拟合，A/B/V 使用同一版本；核心组共享同一组变换后数值。
 2. 信号和标签沿用原交易日历、价格调整、资格与缺失处理。不得因某个模型表现差而改变股票 mask。
-3. 后训练 batch 按完整周抽样，不把股票行打散后计算“截面”奖励。
+3. 后训练每步从合法 B 周均匀无放回抽取 8 个不同完整周；不同更新可再次抽到同一周。有效周不足 8 时明确失败，不自动改为有放回或更小批次，不把股票行打散后计算“截面”奖励。
 4. 核心模型无递归隐藏状态，目标按周可分，因此允许在 B 内随机抽周进行离线优化；这不代表各周统计独立。
 5. 市场特征由完整过去窗口生成；不需要为了 A/B 切分删除已知历史，但必须清理跨边界目标。
 6. 原数据的生存者偏差、当前名单选择、非 point-in-time 调整数据和缺失退市信息仍然存在；更复杂的训练不会消除这些限制。
+
+共同集合规则：先保留每个完整信号周的原始行，按信号时点 `eligible_count >= 40` 判断排序资格；再取合格、标签有限且在当前截止前严格成熟的 active 股票，至少 2 股且目标非常数。reward、Gaussian 联合 score、KL、C-RANK 及 A 上的 d0 使用这套共同集合；不能先删缺标签再按 40 股筛选。A/C-SUP 监督拟合使用全部合法监督行，不套用排序周门槛。预测覆盖所有信号合格行，包括后来缺标签者；MSE 使用独立合法集合。
 
 ### 9.3 已接触测试集时的处理
 
@@ -482,9 +484,11 @@ $$
 
 每种方法只选择一个全局“超参数组合 + checkpoint 预算”，用于所有最终种子。评价时先在每个周对开发种子 IC 取平均，再合并四个 fold 按周等权。不能每个 fold、每个种子挑不同最优 checkpoint 后再平均作为选定模型成绩。
 
-选择指标是**无噪声均值评分的验证 Rank IC**。差异不超过 `1e-6` 时依次选较小预算、较大 KL 系数、较小学习率或步长。候选若出现非有限预测或无定义常数评分，不通过少算这些周获得更高分；按原计划的候选失效规则记录。
+选择指标是**无噪声均值评分的验证 Rank IC**。与该方法组最高值的差不超过 `1e-6` 时依次选较小预算、较大 KL 系数、较小学习率或步长。候选若出现非有限预测或无定义常数评分，不通过少算这些周获得更高分；按原计划的候选失效规则记录。
 
-配置选择完成后保存一个冻结清单，包括数据及股票池哈希、分区、特征、候选总数、最终参数、checkpoint、种子、代码 commit、依赖和评估规则。最终测试没有 early stopping、无再校准、无测试期参数更新。
+候选须覆盖全部四折及三个开发种子，每折至少一个共同可评价周；不能省略失败 fold/seed。较晚 checkpoint 失败不抹去此前已经完整保存、且全部必要 fold/seed 都有效的预定节点；失败后不得新造提前停止候选。最终种子失败保留失败，不补抽 seed 或把四个成功结果冒充五个。
+
+配置选择完成后保存开发选择清单，包括数据及股票池哈希、分区、特征、候选总数、最终参数、checkpoint、种子、代码 commit、依赖和评估规则。阶段 7 仍需将主线与 E 联合冻结、核验测试接触记录并实现解封门控；当前保存选择清单不代表完成这一步。最终测试没有 early stopping、无再校准、无测试期参数更新。
 
 ## 11. 实现正确性与理论机制验证
 
@@ -496,14 +500,14 @@ $$
 | 同目标最优性 | 对已收敛 Ridge，在相同 A 数据和惩罚口径上计算完整目标梯度 | 梯度接近数值零；不能报告“同目标明显超越精确最优解” |
 | 负 MSE 解析梯度 | 用低维固定 X、y，比较 PG Monte Carlo 平均与解析梯度 | 多批估计误差与 Monte Carlo 标准误相容；不凭单次方向判断 |
 | SPSA 方向 | 在已知凸二次函数上检查差分、上升/下降符号及步长 | 预算增加时能接近已知解；保留收敛曲线 |
-| KL 正确性 | 比较显式 Gaussian KL、公式和自动微分 | 初始化 KL 为 0，梯度与有限差分一致 |
+| KL 正确性 | 比较显式 Gaussian KL、解析公式和独立中心有限差分 | 初始化 KL 为 0，梯度与有限差分一致 |
 | 排名奖励 | 人工构造正确、反向、重复值和常数截面 | 正确秩为 +1、完全反向为 -1；ties 用平均秩；常数标记无定义 |
-| 计算图 | 检查动作、优势、参考模型的 detach 状态 | 只有目标预测器参数更新；其梯度非误设为 0 |
+| 固定动作语义 | 固定已采样动作/优势作代理损失有限差分，独立核对解析 score；参考参数不可变 | 只有目标预测器参数更新；其梯度非误设为 0 |
 | 参数变化证据 | 比较训练前后参数哈希及固定训练探针预测 | 系数与预测发生合理变化；预处理器及参考参数完全冻结 |
 | 零更新控制 | 学习率为 0 或预算为 0 | 预测与初始化一致 |
 | 标签时点 | 为待揭晓标签构造跨周和节假日样例 | 在退出开盘之前不能被训练接口使用 |
 | 测试隔离 | 开发任务不得加载测试标签或调用测试评分器 | 权限/路径与程序断言阻断，而非仅依靠约定 |
-| 恢复训练 | 比较同平台连续训练与中断后恢复 | 参数、预算和 RNG 状态在规定容差内一致 |
+| 恢复训练 | 比较同平台连续训练与中断后恢复 | RNG 与整数计数精确一致；浮点状态/预测 `atol=rtol=1e-12` |
 
 额外运行两类开发诊断：
 
@@ -584,10 +588,10 @@ $$
 | 正确性开发 | Codex 云端或本地 CPU、float64 | 先完成代码，使用合成输入核对完整流程、保存和恢复 |
 | 核心线性实验 | Codex 云端 CPU 先运行 | 代码就绪后进行开发 pilot，再完成固定网格、种子和消融 |
 | 用户本地复现 | 本机 CPU，复用固定版本与输入 | 独立重训并比较云端结果，不根据测试成绩重新选择方案 |
-| MLP 试验 | 本地 CPU / MPS 对比，再考虑 Colab CUDA | 同一配置测吞吐、内存和数值一致性 |
-| 长时间或大量独立实验 | 可持续运行的云 CPU/GPU 实例 | 按 fold/seed 分配独立任务，集中保存结果 |
+| 未来备选 MLP（非本轮） | 本地 CPU / MPS 对比，再考虑 Colab CUDA | 同一配置测吞吐、内存和数值一致性 |
+| 长时间或大量独立实验 | 核心用可持续云 CPU；GPU 仅用于未来备选研究 | 按 fold/seed 分配独立任务，集中保存结果 |
 
-PyTorch 可通过 MPS 使用 Apple GPU，但需检查 `torch.backends.mps.is_available()` 及所需算子支持；本计划不假设所有 CPU float64 检查都能原样搬到 MPS。[R8]
+本轮核心正式后端固定为 NumPy CPU float64，复用已有 SciPy 等依赖，不引入 PyTorch。MPS/CUDA 仅是未来 MLP 等备选研究的背景信息；[R8] 保留为历史参考，不表示本轮使用或验证了该后端。
 
 ### 13.2 迁移触发条件与选择顺序
 
@@ -615,10 +619,10 @@ Colab 官方说明资源和使用上限会波动，具体 GPU 与会话时长不
 1. 本地和云端使用同一 Git commit、数据快照哈希、配置及依赖锁定；不要重新下载出另一版行情后直接混合比较。
 2. Notebook 只负责环境、挂载数据和调用统一 CLI，核心算法放在 `src/`。
 3. 小文件或表格先复制到实例本地磁盘计算，checkpoint 周期性同步到持久位置。
-4. 每个 checkpoint 保存模型、参考模型标识、预处理器标识、优化器、训练步数、已消耗预算及 Python/NumPy/PyTorch RNG 状态。
+4. 每个 checkpoint 保存模型、参考及预处理标识、Adam 矩/step（适用时）、训练步数、预算、配置/输入指纹，以及独立命名的 NumPy PCG64 周/噪声/方向 RNG 完整状态。诊断使用独立 RNG，不改变训练流；不使用不稳定的 Python `hash()` 派生种子。
 5. 保存频率取每 5 分钟或每 10% 预算，以较早到达者为准；任务可中断恢复，不用“保持网页活跃”代替持久化。
 6. 先比较同一个 checkpoint 在两平台上的前向预测，再比较独立训练结果。跨硬件不承诺逐位一致；初步前向容差为收益单位 `atol=1e-6, rtol=1e-4`，还要检查近似并列评分的排名变化。
-7. MPS/CUDA 若需 float32，记录 dtype 变化，并通过梯度与数值检查；不能无记录地用混合精度替换核心协议。
+7. 本轮不把 NumPy CPU float64 改为 MPS/CUDA 或 float32；未来若正式修改后端，须另行更新协议与一致性证据，不沿用本轮结论。
 8. 最终测试选择一个固定环境统一运行所有预定规格，避免设备差异被误认为算法差异。
 9. 云费用按实际实例报价和预计运行时长预算，设置账单提醒和任务结束自动停机；本文不虚构价格，也不表示已经开通或租用了实例。
 
@@ -632,23 +636,32 @@ Colab 官方说明资源和使用上限会波动，具体 GPU 与会话时长不
 | --- | --- |
 | `docs/powell_prediction_posttraining_research_plan.md` | 本扩展计划 |
 | `docs/holdout_access_log.md` | 测试集接触和解封记录 |
-| `docs/posttraining_theory.md` | 公式推导、符号及实现对应 |
-| `configs/posttraining/base.yaml` | 核心参数、预算、mask、dtype |
-| `configs/posttraining/frozen_protocol.yaml` | 最终冻结配置与全部哈希 |
+| `docs/learning/14_powell_posttraining.md` | 深入理论、推导、手算、反例、练习与实现对应 |
+| `docs/posttraining_guide.md` | 实际 API/CLI、产物/恢复、版本与故障处理 |
+| `docs/stage_e_development_plan.md` | 全阶段详细任务、18 步 Notebook 与独立验收 |
+| `src/stockrank/posttraining/protocol.py` | 当前权威注册来源：完整网格、种子、预算和教学模式；CLI 不读取额外 YAML 模板 |
+| 阶段 7 联合冻结配置（待实现） | 主线与 E 的最终配置和全部哈希；当前不生成 `configs/posttraining/frozen_protocol.yaml` |
 | `src/stockrank/posttraining/initialization.py` | Ridge 拟合、系数移植、尺度归一化 |
 | `src/stockrank/posttraining/policy.py` | 原评分函数、Gaussian 动作密度、参考 KL |
 | `src/stockrank/posttraining/rewards.py` | 按周 Rank IC、常数和 ties 处理 |
 | `src/stockrank/posttraining/spsa.py` | 同时扰动、共享随机数、预算计数 |
-| `src/stockrank/posttraining/policy_gradient.py` | 独立动作采样、LOO baseline、参数更新 |
-| `src/stockrank/posttraining/controls.py` | 监督重拟合和 pairwise 排序对照 |
-| `src/stockrank/posttraining/runner.py` | A/B/V 切分、种子、断点和恢复 |
-| `src/stockrank/posttraining/evaluation.py` | 固定测试输出、配对比较、区块分析 |
+| `src/stockrank/posttraining/policy_gradient.py` | 独立动作采样、LOO baseline、奖励上升梯度；不自行执行 Adam |
+| `src/stockrank/posttraining/controls.py` | C-RANK 的 pairwise 损失与梯度；C-SUP 在 initialization.py，C-FROZEN 复用 A 参考 |
+| `src/stockrank/posttraining/splits.py` | A/B/V、C-SUP 与完整 membership |
+| `src/stockrank/posttraining/optimizers.py` | 总梯度裁剪及 Adam 状态 |
+| `src/stockrank/posttraining/trainer.py` | 单曲线、预算、RNG、原子 checkpoint 与恢复；已包含状态职责，无独立 state.py |
+| `src/stockrank/posttraining/ledger.py` | 验证、诊断和尝试的先登记事件；已知成本与未知成本分开 |
+| `src/stockrank/posttraining/artifacts.py` | 输入副本、稳定运行头、原子 JSON、来源与清单核验 |
+| `src/stockrank/posttraining/cli.py` | 七个实际终端命令；恢复使用 validate-posttraining --resume |
+| `src/stockrank/posttraining/persistence.py` | 独立 E 预测包与严格无拟合加载 |
+| `src/stockrank/posttraining/runner.py` | 全网格/消融/选择、最终 A/B 与开发预测编排 |
+| 阶段 5—7 后续评价模块 | 联合冻结后的固定测试、配对区间及回测；本轮不提前解封 |
 | `tests/posttraining/` | 第 11 节的关键正确性检查 |
-| `notebooks/colab_posttraining.ipynb` | 薄入口，调用同一套源码 |
+| `notebooks/08_powell_extension.ipynb` | 18 步完整教学、图表、练习及五组合成训练；紧接 04 学习 |
 | `reports/posttraining/` | 最终精简表图、计算成本和结论 |
 | `artifacts/posttraining/` | 模型与中间件，沿用 `.gitignore` |
 
-训练接口至少明确：`fit_supervised(A)`、`posttrain(model, reference, B, config)`、`predict_scores(X)`、`evaluate(predictions, labels)`。评价函数不得持有优化器；测试数据加载和训练数据加载使用不同入口。
+实际接口为 `split_posttraining(panel, validation_year)`、`fit_reference(split)`、`fit_supervised_control(split, reference)`、`run_curve(policy, weeks, config, seed, output_dir, *, resume=False, stop_after=None)`，以及 `load_policy(path).predict_scores(raw_feature_df)` / `predict_returns(raw_feature_df)`。编排层 `run_posttraining`、`verify_posttraining`、`fit_final_posttraining`、`verify_final_posttraining`、`predict_posttraining` 和 `verify_posttraining_predictions` 串联开发选择、最终 A/B 与冻结开发预测。评价函数不持有优化器；阶段 7 受控测试入口仍待实现。准确 CLI 和实际目录结构见[工程指南](posttraining_guide.md)及[展开计划 §10](stage_e_development_plan.md#10-配置产物与-cli-边界)。
 
 每条 run 记录：实验 ID、数据/特征/分区哈希、初始化哈希、方法、超参数、预算、种子、设备、dtype、线程数、代码版本、开始结束时间、失败原因、checkpoint 路径、确定性/随机奖励及完整验证指标。保留失败试验，不能只保留胜者。
 
@@ -656,24 +669,24 @@ GitHub 只提交源码、配置、文档、依赖和精简结果。原始行情�
 
 ## 15. 单人实施阶段与里程碑
 
-以下是扩展自身的相对工作安排，不替换课程 Canvas 截止。若课程时间不足，先保证原项目交付；本扩展可以作为后续独立研究继续。
+以下是扩展自身的相对工作安排，不替换课程 Canvas 截止。E 已列为本轮必做；工期不足须记录实际缺口并讨论排期，不能自动省略实验、降低预算或将 E 改回可选。
 
 | 阶段 | 预计个人投入 | 工作与验收门槛 |
 | --- | --- | --- |
 | M0：接口与理论 | 4–6 小时 | 对齐原数据接口；完成五部分模型、反馈延迟和状态/优化迭代区分 |
 | M1：代码与离线验收 | 8–12 小时 | 参数移植、奖励、PG、SPSA、监督与排序对照、评价、保存与恢复；完整代码及合成检查就绪 |
-| M2：云端 pilot | 4–6 小时 | M1 完成后运行一个真实开发 fold，检查训练轨迹和恢复，测算预算 |
+| M2：云端 pilot | 4–6 小时 | 全部约定阶段代码和离线检查就绪后运行一个已登记的真实开发运行，检查训练轨迹和恢复，测算预算 |
 | M3：云端开发实验 | 8–12 小时，另计机器运行 | 固定网格、三个种子、四 folds、18 条消融；选定配置并解释失败 |
 | M4：冻结与测试 | 4–6 小时，另计机器运行 | 测试接触审计；冻结协议；一次运行全部核心测试 |
 | M5：分析与本地复现 | 8–12 小时 | 配对区间、年度和种子稳定性、成本曲线、结论；用户在本机独立重训复核 |
 
 计划个人投入约 36–54 小时，不含原项目基础工程和机器等待时间。估计需用 pilot 修正。所有工作由 Zefeng Chen 独立执行，自查不描述为独立第三方审查。
 
-停止或降级规则：
+停止与故障处理规则：
 
 - 时点、梯度或参数移植检查失败：停止真实结果解释，修复后从受影响阶段重跑。
 - 训练轨迹无信息或不稳定：在开发数据诊断并登记改动，不把 GPU 扩容作为默认修复。
-- 核心排期不足：在解封前将预算降级并统一应用于全部方法，更新协议；不只削减表现差的方法。
+- 核心排期不足：保留完整预算与未完成状态，讨论排期和计算资源；不得自行缩减五组、144 条核心曲线、18 条消融、最终五种子或教学交付。教学小预算必须独立标记，不能替代正式研究。
 - 线性核心未完成：不启动 MLP、PPO 或更大模型。
 - 测试不支持改善：结束本轮确认性分析，保留负结果，不追加试验直到“赢”。
 

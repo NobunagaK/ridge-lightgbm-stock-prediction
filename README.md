@@ -1,11 +1,11 @@
 # ridge-lightgbm-stock-prediction
 Stock return prediction and ranking with Ridge regression and LightGBM, using price-volume features, time-based validation, and transaction-cost-aware backtesting.
 
-当前阶段：**最终拟合、模型保存加载与基准预测**。股票池、开发面板、四轮开发验证已经实现；阶段 4 新增验证胜者核验、三组最终预处理、六个最终模型、B0/B1 和开发面板冻结预测。Neon 已复核 `e7a1d72`，用户于 2026-11-23 明确授权本轮合并，五本现有 Notebook 的入口同步为 `main`。封存测试入口、配对不确定性、成本回测与完整研究复现仍待开发。目前只有合成正确性检查，没有真实行情模型研究结果。
+当前阶段：**E：Powell 启发的线性预测器后训练**，在 `feat/powell-extension` 开发。股票池、开发面板、四轮开发验证已经实现；阶段 4 新增验证胜者核验、三组最终预处理、六个最终模型、B0/B1 和开发面板冻结预测。阶段 4 经 Neon 复核及用户授权，已以 `2991bf1` 合入 main，五本既有 Notebook 入口使用 `main`。E 已获实现授权，包含 NumPy CPU float64 数值核心、完整实验编排与四项教学交付；工程离线验收与整本教学 Notebook 已通过，等待用户和 Neon 复核。封存测试入口、配对不确定性、成本回测与完整研究复现仍待开发。目前只有合成正确性检查，没有真实行情模型研究结果。
 
 这是学习项目，**详尽 Notebook、深入知识讲义、工程技术文档和详细项目计划均为核心交付**，与工程实现同步建设。不得因赶工或“文档精简”而降低覆盖和深度；具体要求见[教学标准](docs/learning/teaching_standard.md)与[阶段交付计划](docs/stage_delivery_plan.md)。
 
-工程基础、学习 PDF、股票池与面板、时间分区与训练段预处理均已实现。开发流程为：在用途明确的分支完成修改、提交、推送和必要检查，保留分支供用户与 Neon 运行和审查；等待用户明确通知后才合并到 `main`。测试与 CI 通过不会自动触发合并，默认不创建 PR。后续先完成本轮范围内全部代码和离线正确性测试，再在 Codex 云端运行完整训练流程，最后在本机使用同一代码、数据与配置重训复现。具体范围、训练顺序和待办见[实施路线](docs/implementation_roadmap.md)。
+工程基础、学习 PDF、股票池与面板、时间分区与训练段预处理均已实现。开发流程为：在用途明确的分支完成修改、提交、推送和必要检查，保留分支供用户与 Neon 运行和审查；等待用户明确通知后才合并到 `main`。测试与 CI 通过不会自动触发合并，默认不创建 PR。后续开发按 **4 → E → 5 → 6 → 7**，E 为必做但不预设性能提升。先完成本轮范围内全部代码和离线正确性测试，再在 Codex 云端运行完整训练流程，最后在本机使用同一代码、数据与配置重训复现。具体范围、训练顺序和待办见[实施路线](docs/implementation_roadmap.md)。
 
 ## 开发环境
 
@@ -25,9 +25,11 @@ python -m pytest -q
 
 新增[阶段 4：最终拟合与持久化](notebooks/04_final_fit_persistence.ipynb)，共 13 步，连接[深入知识讲义](docs/learning/13_final_fit_persistence.md)与[工程操作/排错文档](docs/final_fit_guide.md)。**该本默认在合成数据上实际执行一次完整 192 次开发拟合，再进行 6 次最终拟合**；之后核对边界、预处理、B0/B1、新进程加载、篡改、版本不匹配和八规格冻结预测归档。相应单元重复运行会核验并复用本会话产物，重启建立新会话则重新运行。它不读取真实行情或封存测试，不改变正式研究预算。
 
+E 的[08 专项 Notebook](notebooks/08_powell_extension.ipynb)紧接阶段 4 学习，文件名 08 不表示要等阶段 7。它配套[深入讲义](docs/learning/14_powell_posttraining.md)、[工程技术指南](docs/posttraining_guide.md)和[详细展开计划](docs/stage_e_development_plan.md)，完整覆盖 18 步机制与合成流程；默认只运行明确标注的合成教学，不执行正式全预算或真实行情训练。E 入口暂使用开发分支，验收与人工复核状态单列。
+
 专项本末格默认只保存教学 ZIP；在 Colab 设置 `DOWNLOAD_ZIP = True` 可请求浏览器下载。下载失败时归档仍保留，可按输出路径从文件列表保存；请核对浏览器实际下载结果。
 
-打开 [notebooks/colab_workflow.ipynb](notebooks/colab_workflow.ipynb)，按顺序运行；原理和操作说明见[学习第 9 章](docs/learning/09_colab_workflow.md)。本轮按合并授权将阶段 4 的 `REPO_REF` 和 [Colab 链接](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/04_final_fit_persistence.ipynb)同步为 `main`，与阶段 1—3 及总工作台一致。运行时记录实际 Git commit，已有 checkout 不自动切分支。私有仓库需要在 Colab 授权或通过 notebook 的隐藏输入提供只读凭据；也可复用已有本地 checkout。
+打开 [notebooks/colab_workflow.ipynb](notebooks/colab_workflow.ipynb)，按顺序运行；原理和操作说明见[学习第 9 章](docs/learning/09_colab_workflow.md)。阶段 4 合并后，其 `REPO_REF` 和 [Colab 链接](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/04_final_fit_persistence.ipynb)已为 `main`，与阶段 1—3 及总工作台一致。运行时记录实际 Git commit，已有 checkout 不自动切分支。私有仓库需要在 Colab 授权或通过 notebook 的隐藏输入提供只读凭据；也可复用已有本地 checkout。
 
 [在 Google Colab 打开](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb)。如私有仓库授权尚未连通，也可从 GitHub 下载 `.ipynb`，再到 Colab 上传打开。
 
@@ -41,7 +43,7 @@ python -m pytest -q
 
 Notebook 使用 uv 准备 Python 3.12 项目虚拟环境，通过子进程执行核心代码；无需把工程依赖装进 notebook 内核，也不需要 GPU。默认合成数据路径不访问 Yahoo，首次安装依赖和克隆仓库仍可能联网。真实模式使用冻结的 `configs/universe.csv`，不自动重选正式股票池；重新下载不等于复现已有快照。
 
-总工作台显示数据审计、面板样例、四折统计及训练/验证极值的预处理前后数值，保存 `run_summary.json` 和本次输出 ZIP，可选 Drive 备份。**总工作台默认不拟合预测模型；可选的合成验证调用同一套完整192次搜索代码并归档全部候选。**真实行情的开发实验、最终拟合及回测尚未进行；阶段 4 合成拟合见上述独立入口。云端合成执行与实际 Colab 登录、Drive 挂载是不同的验证；后者仍需用户与 Neon 实机审查。本轮阶段 4 合并已有用户明确授权；后续工作仍逐分支复核，由用户明确通知后才合并。
+总工作台显示数据审计、面板样例、四折统计及训练/验证极值的预处理前后数值，保存 `run_summary.json` 和本次输出 ZIP，可选 Drive 备份。**总工作台默认不拟合预测模型；可选的合成验证调用同一套完整192次搜索代码并归档全部候选。**真实行情的开发实验、最终拟合及回测尚未进行；阶段 4 合成拟合见上述独立入口。云端合成执行与实际 Colab 登录、Drive 挂载是不同的验证；后者仍需用户与 Neon 实机审查。阶段 4 已按用户明确授权合并；后续工作仍逐分支复核，由用户明确通知后才合并。
 
 第 11 节还提供四折时间轴、V1 训练特征相关矩阵、截尾/标准化对照和开发期年度标签分布，保留缺失标签统计。图表分别保存为 PNG/PDF，并生成独立 EDA ZIP；第 10 节的工程 ZIP 不包含这些后续文件。绘图使用独立 notebook 内核的 Matplotlib，Colab 通常已提供，本地缺少时按[第 9 章 §9.9](docs/learning/09_colab_workflow.md#99-用四组-eda-图检查数据与预处理)安装；不改变项目锁定依赖。合成图明确标注来源，不能作为真实市场研究结果。
 
@@ -104,19 +106,21 @@ finance.yahoo.com
 - [各阶段展开计划与学习交付](docs/stage_delivery_plan.md)：每阶段的输入输出、步骤、专属 Notebook 实验/图表、深入知识主题和验收要求，单独标记工程与教学完成度。
 - [深入知识文档与 Notebook 教学标准](docs/learning/teaching_standard.md)：先修知识、直觉、推导、手算、反例、迁移练习与验证，包含标准化影响 Ridge 正则化的教学示例。
 - [实施路线与云端／本地训练顺序](docs/implementation_roadmap.md)：区分已交付内容、后续开发、已确定方案和备选研究思路。
-- [从工程基础到完整复现：学习路线](docs/learning/README.md)：十三篇讲解原理、手算例子、代码入口、验证方法与 Colab/Jupyter 操作，包含阶段 1—4 的深入实验讲义，明确已实现和待实现内容。
+- [从工程基础到完整复现：学习路线](docs/learning/README.md)：十四篇讲解原理、手算例子、代码入口、验证方法与 Colab/Jupyter 操作，包含阶段 1—4 与 E 的深入实验讲义，明确已实现和待实现内容。
 - [最终拟合深入讲义](docs/learning/13_final_fit_persistence.md) / [专项 Notebook](notebooks/04_final_fit_persistence.ipynb) / [工程技术指南](docs/final_fit_guide.md)：分别解释目标与恢复原理、逐步观察合成证据、查阅命令和故障处理。
 - [Colab / Jupyter notebook](notebooks/colab_workflow.ipynb) / [操作讲解](docs/learning/09_colab_workflow.md)：默认合成数据与预处理流程，可选合成验证；真实快照与新下载显式选择。
 - [两本书与项目的对应关系](docs/learning/book_alignment.md) / [原书与源码索引](docs/learning/reference_index.md)：已核对 MLFT 第三版和 Powell 2022 的关键页，记录官方代码版本及迁移差异。
 - [Powell 教材机制实验](docs/learning/08_book_labs.md)：可离线运行 SPSA、Gaussian 策略梯度与 KL 的独立 NumPy 核对。
 - [模型实现方式与 Ridge 教学例子](docs/learning/04_models.md)：正式基线使用本地模型库，项目负责数据和实验流程。
 - [项目开发约定](AGENTS.md)：每个阶段同步维护学习文档，关键逻辑注释保持简洁。
-- [新版 proposal 源稿与中文说明](docs/proposal_bilingual.md) / [英文一页 PDF](docs/CS5487_Proposal.pdf)：Ridge/LightGBM 为主线，Powell 后训练为有条件的探索性扩展。
+- [新版 proposal 源稿与中文说明](docs/proposal_bilingual.md) / [英文一页 PDF](docs/CS5487_Proposal.pdf)：保留提交时的主线与有条件扩展表述；当前开发已按用户新决定将 E 列为必做，不追改历史提交版。
 - [主研究开发计划](docs/research_development_plan.md)
-- [Powell 后训练扩展计划](docs/powell_prediction_posttraining_research_plan.md)
+- [Powell 后训练研究协议](docs/powell_prediction_posttraining_research_plan.md) / [阶段 E 详细展开计划](docs/stage_e_development_plan.md) / [工程技术指南](docs/posttraining_guide.md) / [深入讲义](docs/learning/14_powell_posttraining.md)
 - [测试集接触记录](docs/holdout_access_log.md)
 
-下一阶段补齐配对统计评价、成本回测、封存测试及完整复现入口。`plan-validation`、`validate`、`verify-validation`、`fit-final`、`verify-final-models` 和开发期 `predict` 已实现；`freeze`、`evaluate-test`、`build-report-assets` 尚未实现。真实行情192次搜索仍等全部研究代码与离线检查完成后执行。
+本阶段实施 E，之后依次开发配对统计评价、成本回测、联合冻结与封存测试、完整复现入口。E 沿用五组对照、144 条核心开发曲线、576 个登记节点、18 条消融和五个最终种子，NumPy CPU float64 不增加依赖或削减预算。`plan-validation`、`validate`、`verify-validation`、`fit-final`、`verify-final-models` 和开发期 `predict` 已实现；`freeze`、`evaluate-test`、`build-report-assets` 尚未实现。真实行情192次搜索仍等全部研究代码与离线检查完成后执行。
+
+阶段 E 的七个入口为 `plan-posttraining`、`validate-posttraining`、`verify-posttraining`、`fit-final-posttraining`、`verify-final-posttraining`、`predict-posttraining` 与 `verify-predictions-posttraining`；恢复使用 `validate-posttraining --resume`。计划命令不拟合；完整合成编排使用 `validate-posttraining --panel <合成面板包> --teaching`，保留全网格身份但预算为正式值的 1/8，不能冒充正式选择。Notebook 的机制训练采用更小的明确教学预算。完整命令、产物和恢复方式见[后训练技术指南](docs/posttraining_guide.md)；当前权威注册来源是 [protocol.py](src/stockrank/posttraining/protocol.py)，并无额外 YAML 配置入口。最终 E 模型包仍记录 `joint_protocol_frozen=false`，不授权访问测试期。
 
 ## 正式股票池与开发面板
 
