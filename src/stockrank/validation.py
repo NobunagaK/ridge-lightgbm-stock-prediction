@@ -19,7 +19,7 @@ from stockrank.data import _error, _json, sha256_file, verify_snapshot
 from stockrank.features import FEATURE_GROUPS
 from stockrank.folds import VALIDATION_YEARS, load_fold, verify_folds
 from stockrank.metrics import build_evaluation_mask, evaluate_predictions
-from stockrank.models import candidate_grid, fit_model
+from stockrank.models import _parameters, candidate_grid, fit_model
 from stockrank.splits import load_panel
 
 MODELS = ("ridge", "lightgbm")
@@ -279,3 +279,89 @@ def verify_validation(path) -> dict:
             or counts["pending"] or counts["running"] or counts["not_run"] or counts["cancelled"]):
         raise ValueError("Completed validation must select all six specifications")
     return manifest
+
+
+def _same_summary(actual, expected) -> bool:
+    """Allow only serialization-scale float differences, not changed decisions."""
+    if isinstance(expected, dict):
+        return (isinstance(actual, dict) and actual.keys() == expected.keys()
+                and all(_same_summary(actual[k], v) for k, v in expected.items()))
+    if isinstance(expected, list):
+        return (isinstance(actual, list) and len(actual) == len(expected)
+                and all(_same_summary(a, b) for a, b in zip(actual, expected)))
+    if isinstance(expected, float):
+        return (type(actual) in {int, float} and np.isfinite(actual)
+                and bool(np.isclose(actual, expected, rtol=1e-12, atol=1e-12)))
+    return type(actual) is type(expected) and actual == expected
+
+
+def verify_selection(path) -> dict:
+    """Rebuild a completed selection from retained predictions, without fitting.
+
+    Hash checks establish consistency with the supplied manifest. This additional
+    check establishes the link between original development rows, weekly scores,
+    candidate summaries and all six winners under the registered decision rule.
+    """
+    root = Path(path)
+    manifest = verify_validation(root)
+    if manifest["status"] != "completed":
+        raise ValueError("Final fitting requires a completed development validation")
+    if manifest.get("holdout_accessed") is not False or manifest.get("final_models_fitted") is not False:
+        raise ValueError("Expected development-only validation provenance")
+    records = json.loads((root / "trials.json").read_text())
+    panel = load_panel(root / "inputs/folds/panel.csv")
+    evaluation = {}
+    for year in VALIDATION_YEARS:
+        start = pd.Timestamp(f"{year}-01-01", tz="America/New_York").tz_convert("UTC")
+        end = pd.Timestamp(f"{year + 1}-01-01", tz="America/New_York").tz_convert("UTC")
+        evaluation[year] = panel.loc[panel.entry_time.ge(start) & panel.entry_time.lt(end)
+                                     & panel.exit_time.lt(end)].copy().reset_index(drop=True)
+    weekly = {}
+    metadata_columns = ["row_id", "ticker", "signal_session", "entry_time", "exit_time",
+                        "eligible", "label_available", "label"]
+    try:
+        for record in records:
+            if record["status"] not in {"completed", "failed"}:
+                raise ValueError("Completed selection has unfinished validation trials")
+            if record["status"] == "failed":
+                continue
+            prediction_name = f"fits/{record['trial_id']}/predictions.csv"
+            weekly_name = f"fits/{record['trial_id']}/weekly_metrics.csv"
+            if (record.get("predictions_path") != prediction_name
+                    or record.get("weekly_metrics_path") != weekly_name
+                    or prediction_name not in manifest["files"] or weekly_name not in manifest["files"]):
+                raise ValueError("Selected trial artifacts are missing or not manifest-bound")
+            rows = evaluation[record["validation_year"]]
+            # Python float preserves the retained 17-digit prediction values exactly.
+            saved = pd.read_csv(root / prediction_name,
+                                converters={"prediction": lambda value: float(value or "nan")})
+            if (list(saved.columns) != [*metadata_columns, "prediction"]
+                    or saved.row_id.tolist() != rows.row_id.tolist()):
+                raise ValueError("Retained predictions differ from the original development row keys")
+            predictions = saved.prediction.to_numpy(dtype=float)
+            expected_predictions = rows[metadata_columns].copy()
+            expected_predictions["prediction"] = predictions
+            if expected_predictions.to_csv(index=False, float_format="%.17g", lineterminator="\n") != (
+                    root / prediction_name).read_text():
+                raise ValueError("Retained prediction metadata differs from the original panel")
+            table = evaluate_predictions(rows, predictions)
+            table.insert(0, "validation_year", record["validation_year"])
+            if table.to_csv(index=False, float_format="%.17g", lineterminator="\n") != (
+                    root / weekly_name).read_text():
+                raise ValueError("Weekly metrics disagree with retained predictions and original labels")
+            weekly[record["trial_id"]] = table
+        expected_candidates, expected_selection = _summary(records, weekly)
+        candidates = json.loads((root / "candidate_summary.json").read_text())
+        selection = json.loads((root / "selection.json").read_text())
+        if not _same_summary(candidates, expected_candidates):
+            raise ValueError("Candidate summaries disagree with retained weekly metrics")
+        # Candidate IDs, failure states and the winning set must match exactly.
+        if expected_selection["status"] != "completed" or not _same_summary(selection, expected_selection):
+            raise ValueError("Selection winners disagree with the registered selection rule")
+        for candidate in candidates:
+            _parameters(candidate["model"], candidate["parameters"])
+        for candidate in selection["selected"].values():
+            _parameters(candidate["model"], candidate["parameters"])
+        return selection
+    except (KeyError, TypeError, AttributeError) as exc:
+        raise ValueError("Malformed retained validation selection") from exc

@@ -5,7 +5,7 @@
 **独立完成人：** Zefeng Chen（72610952）  
 **仓库位置：** `docs/research_development_plan.md`
 
-**状态（2026-11-22）：** 已实现 50 股固定股票池、15 个特征、开发期周度面板、四轮时间分区及训练段预处理。阶段 3 新增官方 Ridge/LightGBM 适配、固定网格、周度 Rank IC/MSE 和四折验证记录与选择代码；当前只做合成数据检查，没有运行真实股票的 192 次开发拟合。真实面板快照当前未恢复；最终重训、封存测试、配对区间、回测和模型本体持久化仍待实现，没有模型研究结果。课程范围与有条件的 Powell 扩展见[新版 proposal](proposal_bilingual.md)。
+**状态（2026-11-23）：** 已实现 50 股固定股票池、15 个特征、开发期面板、四折预处理、官方 Ridge/LightGBM 固定网格和开发验证选择。阶段 4 新增验证胜者核验、三组最终预处理、六规格最终拟合、模型本体保存加载、B0/B1 与开发面板冻结预测，当前在 `feat/final-fit-persistence` 等待人工审查和合并通知。证据仅来自合成数据检查，没有运行真实股票的 192 次开发拟合或最终重训；真实面板快照当前未恢复。封存测试入口、配对区间、成本回测和完整研究复现仍待完成，没有真实模型研究结果。课程范围与有条件的 Powell 扩展见[新版 proposal](proposal_bilingual.md)，本轮不改变研究预算或扩展纳入条件。
 
 本项目以课程内的 Ridge 回归为理论基础，以 LightGBM 为非线性比较模型，采用 Stefan Jansen 的 *Machine Learning for Trading* 第三版研究流程。核心成果是可信、可复现的模型比较。交易回测是预测信号的辅助检验，不能代替机器学习实验，也不预设能够盈利。
 
@@ -228,9 +228,9 @@ $$
 4. 标签不截尾、不标准化，统一用小数收益单位，例如 0.01 表示 1%。
 5. 对近似常数特征使用训练期规则；若零方差则标准化后设为 0，并记录，不从验证或测试数据估计均值、方差或阈值。
 
-最终拟合时只在符合截止条件的 2016–2023 年训练行上重新拟合这些预处理器。测试期可以逐日更新历史滚动特征，但模型系数、树和预处理参数保持冻结。
+最终拟合时只在符合截止条件的 2016–2023 年训练行上重新拟合 F1/F2/F3 三组预处理，每组供 Ridge 和 LightGBM 共用。完整开发面板只选择一次，不拼接重复的 fold 训练表；开发期内部跨年持有期只要在最终截止前完成即可保留。测试期可以逐日更新历史滚动特征，但模型系数、树和预处理参数保持冻结。
 
-开发分区实现见 [`splits.py`](../src/stockrank/splits.py)、[`preprocessing.py`](../src/stockrank/preprocessing.py) 和 [`folds.py`](../src/stockrank/folds.py)。分位数采用线性插值，标准化采用 `StandardScaler` 的总体方差（`ddof=0`）；它与特征中波动率的样本标准差（`ddof=1`）用途不同。近常数判断沿用 sklearn 的 float64 方差误差界限并记录；精确零方差列标准化输出为 0。`prepare-folds` 仅实现四轮开发期分区，最终重训、协议冻结和测试入口仍待后续开发。
+开发分区实现见 [`splits.py`](../src/stockrank/splits.py)、[`preprocessing.py`](../src/stockrank/preprocessing.py) 和 [`folds.py`](../src/stockrank/folds.py)。分位数采用线性插值，标准化采用 `StandardScaler` 的总体方差（`ddof=0`）；它与特征中波动率的样本标准差（`ddof=1`）用途不同。近常数判断沿用 sklearn 的 float64 方差误差界限并记录；精确零方差列标准化输出为 0。`prepare-folds` 负责四轮开发分区；阶段 4 的 `split_final_fit` 与 `fit-final` 已实现完整开发期最终拟合，协议冻结和受控测试入口仍待后续开发。
 
 ### 7.3 封存测试的具体含义
 
@@ -308,6 +308,24 @@ model = Ridge(alpha=alpha_sklearn, fit_intercept=True, solver="svd")
 
 当前阶段先完成代码与合成数据检查，不执行真实股票上的 192 次拟合；真实计时与运行要等全部约定研究模块就绪后再开始，不承诺未经测量的运行分钟数。
 
+### 8.4 最终拟合与模型持久化
+
+阶段 4 的 [`fit_final_models`](../src/stockrank/final_fit.py) 只接收完成的六规格开发选择。开始拟合前，`verify_selection` 对照保留的原始开发行与逐行预测重算每周指标、48 个候选汇总及六个胜者，检查完整折数、候选有效性和既定平局规则。它不重新拟合开发模型，也不只信任 `selection.json` 中写出的胜者；文件哈希一致不能替代选择逻辑核验。失败或不完整选择不能直接进入最终拟合。
+
+最终训练入场时点为纽约时间 `[2016-01-01, 2024-01-01)`，信号须合格、标签有限且可用，退出、成熟与可用时刻均严格早于最终截止。2015 年末信号若在 2016 年入场可以进入；2019/2020 等内部跨年持有期可以保留；跨入 2024 的空标签样本留在 membership 排除记录中，已有测试期退出标签的输入直接拒绝。监督训练不按 40 股周排名门槛筛样本。
+
+在同一批最终训练行上新拟合三组预处理，再分别拟合 R1/R2/R3/L1/L2/L3，共六次，不追加参数搜索。Ridge 仍使用归一化损失口径，所以 `alpha=n_final*lambda` 随实际最终样本数计算；LightGBM 保持选定候选与固定 CPU 参数，不加 early stopping。全部规格和运行状态预先登记，失败、中断及未运行记录保留，只有六规格完成才能作为完整模型包用于预测。
+
+持久化实现见 [`persistence.py`](../src/stockrank/persistence.py)：Ridge 保存截距和系数 JSON，LightGBM 保存原生文本树模型，另存冻结预处理、特征顺序、候选与实际生效参数、版本和哈希。加载接口接收严格有序的**原始特征列**，内部应用冻结变换后预测，不再次拟合；不能把已标准化的矩阵再次传入。纯数值接口本身没有时间字段，开发期限制由上层面板入口执行。
+
+当前恢复要求保存的 NumPy、pandas、scikit-learn、LightGBM 版本与运行时一致；版本不符时，应依据留存的 `uv.lock` 恢复环境或按明确迁移流程另行验证，不能改元数据绕过检查。保存前后在固定输入上的逐行容差预定为 Ridge `atol=rtol=1e-12`、LightGBM `atol=rtol=1e-10`。新进程恢复相同函数与在另一机器从头重训是不同证据，不承诺跨软件或任意硬件逐位相同。
+
+产物是带校验清单、设置只读权限的普通文件，不是不可变存储或可信签名。模型包拒绝符号链接，并核对格式、列名、参数与版本；哈希仍不能防止数据及清单同时被改写。完整性、选择逻辑、参数一致、恢复数值和来源可信性需要分别说明。
+
+已实现的 `predict` 仅接收经核验的 development 面板，输出六模型与 B0/B1 的共同逐行预测，不拟合、不评分、不解封测试。保留信号合格但缺未来标签的预测；不合格行保留 `NaN` 和状态。`verify_predictions` 核对来源、样本/资格与政策，重算 B0/B1 固定公式；六个学习模型若要重新推理核对，仍需要原模型包，不能由预测文件的哈希推断数值一定来自该模型。
+
+工程命令与异常处理见[最终拟合指南](final_fit_guide.md)，原理、手算、反例与练习见[第 13 章](learning/13_final_fit_persistence.md)，[阶段 4 Notebook](../notebooks/04_final_fit_persistence.ipynb)提供十三步合成教学。该本默认实际运行完整合成 192 次开发拟合加六次最终拟合，重复相应步骤核验后复用本会话产物。当前合成证据不授权提前执行真实行情训练；真实实验仍等全部约定代码和离线检查就绪。
+
 ## 9. 基准与实验矩阵
 
 | ID | 方法 | 输入/规则 | 用途 |
@@ -319,6 +337,8 @@ model = Ridge(alpha=alpha_sklearn, fit_intercept=True, solver="svd")
 | L1/L2/L3 | LightGBM | F1/F2/F3 | 非线性模型及特征消融 |
 
 主要比较为 L3 与 R3；主要组合图展示 R3、L3、B1、B2。六个学习规格都报告预测指标，但不在测试期挑出最佳消融组替换主要模型。
+
+阶段 4 已实现 B0/B1 的信号时点预测与用途元数据：二者核对共同的 61 会话与全部 15 特征资格，不读取未来标签来决定预测资格，也不先按 40 股排名门槛删除行。B0 对合格行返回 0，只允许 MSE；它的常数 Rank IC 无定义是预定基准行为，不套用学习候选的失败判据。B1 直接返回原始 `ret_20`，不裁剪或标准化；它不是经过校准的下一周收益预测，默认只允许排序指标，不报告 MSE。B1 的 top 20% 组合和 B2 等权组合仍留到回测实现，不由阶段 4 预测入口提前执行。
 
 ## 10. 评价指标与不确定性
 
@@ -408,12 +428,17 @@ $$
 | `src/stockrank/preprocessing.py`、`folds.py` | 训练段截尾与标准化、固定输入保存加载 |
 | `src/stockrank/models.py` | 已实现固定候选网格及官方 Ridge/LightGBM 适配 |
 | `src/stockrank/validation.py` | 已实现 192 项开发任务清单、四折运行、失败记录与设置选择 |
+| `src/stockrank/final_fit.py` | 已实现开发胜者核验衔接、共同最终样本、三组预处理及六模型拟合 |
+| `src/stockrank/persistence.py` | 已实现 Ridge JSON、LightGBM 原生文本、冻结预处理与严格版本恢复 |
+| `src/stockrank/baselines.py`、`prediction.py` | 已实现 B0/B1、六模型共同开发预测包与用途政策；不评分 |
 | `src/stockrank/metrics.py` | 已实现共同评价掩码与周度 Rank IC/MSE；最终配对区间仍待实现 |
-| `src/stockrank/experiments.py` | 后续最终拟合、封存测试及完整实验编排目标 |
+| `src/stockrank/experiments.py` | 后续封存测试及完整实验编排目标；最终拟合已独立实现 |
 | `src/stockrank/backtest.py` | 权重漂移、下一开盘执行、成本与日频净值 |
 | `src/stockrank/cli.py` | 统一命令入口 |
 | `tests/` | 时间对齐、泄漏和组合账务测试 |
 | `notebooks/` | 展示和探索；核心计算调用 `src`，不依赖隐藏单元状态 |
+| `notebooks/04_final_fit_persistence.ipynb` | 已实现十三步合成教学，实际运行验证、最终拟合、恢复与统一预测 |
+| `docs/learning/13_final_fit_persistence.md`、`docs/final_fit_guide.md` | 分别交付深入知识讲义与工程操作/排错说明 |
 | `reports/tables/`, `reports/figures/` | 精简的最终结果表与图片 |
 | `reports/final_report.pdf`, `reports/poster.pdf` | 课程最终交付物 |
 | `pyproject.toml` 与依赖锁文件 | 可安装项目、明确 Python 和依赖版本 |
@@ -467,7 +492,7 @@ Thumbs.db
 
 ### 12.2 已实现入口与剩余复现目标
 
-数据与预处理入口包括 `prepare-data`、`verify-data`、`select-universe`、`build-panel`、`verify-panel`、`prepare-folds`、`verify-folds`，具体参数见 README。本阶段新增：
+数据与预处理入口包括 `prepare-data`、`verify-data`、`select-universe`、`build-panel`、`verify-panel`、`prepare-folds`、`verify-folds`，具体参数见 README。开发验证与阶段 4 入口如下，当前拟合命令仅用于合成正确性检查：
 
 ```bash
 # 只列 192 项固定计划，不拟合
@@ -475,11 +500,16 @@ python -m stockrank.cli plan-validation
 # 当前阶段只在合成分区包上检查；此命令会执行模型拟合
 python -m stockrank.cli validate --folds data/folds/<合成分区目录>
 python -m stockrank.cli verify-validation --validation artifacts/validation/<运行目录>
+# 由核验后的六个选择重新拟合，保存模型本体；不增加搜索
+python -m stockrank.cli fit-final --validation artifacts/validation/<合成运行目录>
+python -m stockrank.cli verify-final-models --models artifacts/final_models/<运行目录>
+# 只做 development 冻结预测，不评分、不接收封存测试面板
+python -m stockrank.cli predict --models artifacts/final_models/<运行目录> --panel data/panels/<合成面板目录>
 ```
 
-`validation_plan()`、`run_validation()` 和 `verify_validation()` 对应计划、执行和产物检查。执行包保留完整 fold 输入副本、192 项任务状态、每年共同评价掩码、逐行预测、周指标、候选汇总和六个规格的选择或失败。文件哈希验证不等于实验成功；中断或失败包也应能保留并检查。模型权重持久化尚未包含在此包内。
+`validation_plan()`、`run_validation()` 和 `verify_validation()` 对应计划、执行和产物检查。执行包保留完整 fold 输入副本、192 项任务状态、每年共同评价掩码、逐行预测、周指标、候选汇总和六个规格的选择或失败。文件哈希验证不等于实验成功；中断或失败包也应能保留并检查。阶段 3 验证包本身不保存最终模型权重，阶段 4 从它核验选择后另建最终模型包，具体契约见 §8.4。
 
-`freeze`、`evaluate-test`、`build-report-assets`、最终模型拟合与模型保存加载仍是后续目标，不能当作当前可执行入口。真实数据上的 192 次拟合也须等完整研究代码与必要离线检查就绪后进行。
+`freeze`、`evaluate-test`、`build-report-assets`、配对统计区间与成本回测仍是后续目标，不能当作当前可执行入口。真实数据上的 192 次拟合与最终重训也须等完整研究代码与必要离线检查就绪后进行。新阶段 4 Notebook 使用 `feat/final-fit-persistence`，已合并的阶段 1—3 与总工作台保留 `main`；运行证据、人工审查和合并状态分别登记。
 
 最终 README 必须给出从干净环境安装依赖的真实步骤、实际命令和数据访问条件。CI 只跑小型合成数据上的正确性测试，不在每次提交时下载完整股票数据或重复解封测试集。
 
@@ -499,6 +529,10 @@ python -m stockrank.cli verify-validation --validation artifacts/validation/<运
 | 公司行动 | 拆股样例中调整价格不产生虚假大幅收益；检查成交量单位及重复调整 |
 | Ridge 实现 | 小型数据上与中心化矩阵解核对，并验证 `alpha=n*lambda` 的损失口径 |
 | 排名指标 | 对完全同序、反序、并列及常数截面验证 IC 与无定义处理 |
+| 最终拟合边界 | 内部跨年保留，最终截止严格排除，不拼接 fold；三组预处理与六模型共用行身份 |
+| 开发选择核验 | 对照原面板和保留预测重算周指标、48 个候选及六个胜者，拒绝篡改或不完整选择 |
+| 模型保存恢复 | 新进程按固定容差重放，拒绝参数/列顺序/版本/文件异常；加载期间不再次拟合 |
+| 基准与开发预测 | B0 仅 MSE、B1 原始动量仅排序，缺标签不改信号资格；预测入口拒绝测试期且不评分 |
 | 成本与漂移 | 两只股票手算价格变化、调仓前权重、买卖金额、现金和成本；核对初始及末次交易 |
 | 无成本对照 | 固定相同交易决策时，加入正成本不会高于相应无成本净值；另核对净值恒等式 |
 | 缺失执行 | 新仓无法买入时留现金，不事后补选；未解决的持仓退出问题触发数据问题标记 |

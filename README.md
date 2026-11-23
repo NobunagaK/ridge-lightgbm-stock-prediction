@@ -1,7 +1,7 @@
 # ridge-lightgbm-stock-prediction
 Stock return prediction and ranking with Ridge regression and LightGBM, using price-volume features, time-based validation, and transaction-cost-aware backtesting.
 
-当前阶段：**Ridge/LightGBM 模型封装与固定开发验证**。股票池、开发面板、四轮时间分区、训练段预处理、固定模型网格及逐周验证选择代码已实现；最终拟合、模型导出、回测及统计不确定性仍待开发。目前只有合成正确性检查，没有真实行情模型研究结果。
+当前阶段：**最终拟合、模型保存加载与基准预测**。股票池、开发面板、四轮开发验证已经实现；阶段 4 新增验证胜者核验、三组最终预处理、六个最终模型、B0/B1 和开发面板冻结预测。封存测试入口、配对不确定性、成本回测与完整研究复现仍待开发。目前只有合成正确性检查，没有真实行情模型研究结果；本轮位于 `feat/final-fit-persistence`，尚未获合并授权。
 
 这是学习项目，**详尽 Notebook、深入知识讲义、工程技术文档和详细项目计划均为核心交付**，与工程实现同步建设。不得因赶工或“文档精简”而降低覆盖和深度；具体要求见[教学标准](docs/learning/teaching_standard.md)与[阶段交付计划](docs/stage_delivery_plan.md)。
 
@@ -23,9 +23,11 @@ python -m pytest -q
 
 先学机制时，从[阶段 1：数据与特征](notebooks/01_data_and_features.ipynb)、[阶段 2：时间分区与预处理](notebooks/02_splits_preprocessing.ipynb)、[阶段 3：模型与验证](notebooks/03_models_validation.ipynb)开始。三本可独立启动，共 29 个固定合成教学步骤，包含手算、项目函数核对、图表、反例及练习；运行和下载方式见[Notebook 导航](notebooks/README.md)。阶段 3 会拟合小型合成模型，正式股票训练和完整 192 次网格不会由这些教学本自动启动。
 
+新增[阶段 4：最终拟合与持久化](notebooks/04_final_fit_persistence.ipynb)，共 13 步，连接[深入知识讲义](docs/learning/13_final_fit_persistence.md)与[工程操作/排错文档](docs/final_fit_guide.md)。**该本默认在合成数据上实际执行一次完整 192 次开发拟合，再进行 6 次最终拟合**；之后核对边界、预处理、B0/B1、新进程加载、篡改、版本不匹配和八规格冻结预测归档。相应单元重复运行会核验并复用本会话产物，重启建立新会话则重新运行。它不读取真实行情或封存测试，不改变正式研究预算。
+
 专项本末格默认只保存教学 ZIP；在 Colab 设置 `DOWNLOAD_ZIP = True` 可请求浏览器下载。下载失败时归档仍保留，可按输出路径从文件列表保存；请核对浏览器实际下载结果。
 
-打开 [notebooks/colab_workflow.ipynb](notebooks/colab_workflow.ipynb)，按顺序运行；原理和操作说明见[学习第 9 章](docs/learning/09_colab_workflow.md)。当前四本 Notebook 默认使用 `main`，运行时应记录实际 Git commit。私有仓库需要在 Colab 授权或通过 notebook 的隐藏输入提供只读凭据；也可复用已有本地 checkout。
+打开 [notebooks/colab_workflow.ipynb](notebooks/colab_workflow.ipynb)，按顺序运行；原理和操作说明见[学习第 9 章](docs/learning/09_colab_workflow.md)。已合并的阶段 1—3 与总工作台默认使用 `main`；新增阶段 4 的 `REPO_REF` 和 [Colab 链接](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/feat/final-fit-persistence/notebooks/04_final_fit_persistence.ipynb)使用 `feat/final-fit-persistence`。运行时记录实际 Git commit，已有 checkout 不自动切分支。私有仓库需要在 Colab 授权或通过 notebook 的隐藏输入提供只读凭据；也可复用已有本地 checkout。
 
 [在 Google Colab 打开](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb)。如私有仓库授权尚未连通，也可从 GitHub 下载 `.ipynb`，再到 Colab 上传打开。
 
@@ -39,7 +41,7 @@ python -m pytest -q
 
 Notebook 使用 uv 准备 Python 3.12 项目虚拟环境，通过子进程执行核心代码；无需把工程依赖装进 notebook 内核，也不需要 GPU。默认合成数据路径不访问 Yahoo，首次安装依赖和克隆仓库仍可能联网。真实模式使用冻结的 `configs/universe.csv`，不自动重选正式股票池；重新下载不等于复现已有快照。
 
-当前显示数据审计、面板样例、四折统计及训练/验证极值的预处理前后数值，保存 `run_summary.json` 和本次输出 ZIP，可选 Drive 备份。**默认不拟合预测模型；可选的合成验证调用同一套完整192次搜索代码并归档全部候选。**真实行情实验、最终拟合及回测尚未进行。云端合成执行与实际 Colab 登录、Drive 挂载是不同的验证；后者仍需用户与 Neon 实机审查。用户已于 2026-11-23 明确授权本轮交付合并，后续新增工作仍按开发分支、复核、明确通知合并的流程执行。
+总工作台显示数据审计、面板样例、四折统计及训练/验证极值的预处理前后数值，保存 `run_summary.json` 和本次输出 ZIP，可选 Drive 备份。**总工作台默认不拟合预测模型；可选的合成验证调用同一套完整192次搜索代码并归档全部候选。**真实行情的开发实验、最终拟合及回测尚未进行；阶段 4 合成拟合见上述独立入口。云端合成执行与实际 Colab 登录、Drive 挂载是不同的验证；后者仍需用户与 Neon 实机审查。此前阶段 3 及其教学补充已于 2026-11-23 获用户明确合并授权，本轮阶段 4 仍等待人工审查与新的合并通知。
 
 第 11 节还提供四折时间轴、V1 训练特征相关矩阵、截尾/标准化对照和开发期年度标签分布，保留缺失标签统计。图表分别保存为 PNG/PDF，并生成独立 EDA ZIP；第 10 节的工程 ZIP 不包含这些后续文件。绘图使用独立 notebook 内核的 Matplotlib，Colab 通常已提供，本地缺少时按[第 9 章 §9.9](docs/learning/09_colab_workflow.md#99-用四组-eda-图检查数据与预处理)安装；不改变项目锁定依赖。合成图明确标注来源，不能作为真实市场研究结果。
 
@@ -102,7 +104,8 @@ finance.yahoo.com
 - [各阶段展开计划与学习交付](docs/stage_delivery_plan.md)：每阶段的输入输出、步骤、专属 Notebook 实验/图表、深入知识主题和验收要求，单独标记工程与教学完成度。
 - [深入知识文档与 Notebook 教学标准](docs/learning/teaching_standard.md)：先修知识、直觉、推导、手算、反例、迁移练习与验证，包含标准化影响 Ridge 正则化的教学示例。
 - [实施路线与云端／本地训练顺序](docs/implementation_roadmap.md)：区分已交付内容、后续开发、已确定方案和备选研究思路。
-- [从工程基础到完整复现：学习路线](docs/learning/README.md)：十二篇讲解原理、手算例子、代码入口、验证方法与 Colab/Jupyter 操作，新增阶段 1—3 的深入实验讲义，明确已实现和待实现内容。
+- [从工程基础到完整复现：学习路线](docs/learning/README.md)：十三篇讲解原理、手算例子、代码入口、验证方法与 Colab/Jupyter 操作，包含阶段 1—4 的深入实验讲义，明确已实现和待实现内容。
+- [最终拟合深入讲义](docs/learning/13_final_fit_persistence.md) / [专项 Notebook](notebooks/04_final_fit_persistence.ipynb) / [工程技术指南](docs/final_fit_guide.md)：分别解释目标与恢复原理、逐步观察合成证据、查阅命令和故障处理。
 - [Colab / Jupyter notebook](notebooks/colab_workflow.ipynb) / [操作讲解](docs/learning/09_colab_workflow.md)：默认合成数据与预处理流程，可选合成验证；真实快照与新下载显式选择。
 - [两本书与项目的对应关系](docs/learning/book_alignment.md) / [原书与源码索引](docs/learning/reference_index.md)：已核对 MLFT 第三版和 Powell 2022 的关键页，记录官方代码版本及迁移差异。
 - [Powell 教材机制实验](docs/learning/08_book_labs.md)：可离线运行 SPSA、Gaussian 策略梯度与 KL 的独立 NumPy 核对。
@@ -113,7 +116,7 @@ finance.yahoo.com
 - [Powell 后训练扩展计划](docs/powell_prediction_posttraining_research_plan.md)
 - [测试集接触记录](docs/holdout_access_log.md)
 
-下一阶段补齐最终拟合、模型保存加载、统计评价、回测及完整复现入口。`plan-validation`、`validate`、`verify-validation` 已实现；`freeze`、`evaluate-test`、`build-report-assets` 尚未实现。真实行情192次搜索仍等全部研究代码与离线检查完成后执行。
+下一阶段补齐配对统计评价、成本回测、封存测试及完整复现入口。`plan-validation`、`validate`、`verify-validation`、`fit-final`、`verify-final-models` 和开发期 `predict` 已实现；`freeze`、`evaluate-test`、`build-report-assets` 尚未实现。真实行情192次搜索仍等全部研究代码与离线检查完成后执行。
 
 ## 正式股票池与开发面板
 
@@ -165,3 +168,21 @@ python -m stockrank.cli verify-validation --validation artifacts/validation/<run
 每个模型 × 特征组各8个固定候选，4轮共192次拟合。Ridge使用 `alpha=n_train*lambda`；LightGBM使用固定CPU参数，无early stopping。候选用共同股票与周次评价，按四折合并后的周等权Rank IC选择；近似平局按协议优先较简单配置。任何一折失败或任一共同周预测常数会使候选不可选，每个年度都须至少有一个共同可评价周。
 
 输出包含192条任务记录、48个候选汇总、六个规格的选择或失败原因、每年共同评价掩码、各次预测与周指标、固定输入副本及哈希。中断保留已完成、已取消与未运行状态；没有导出最终模型权重。`validate`/`verify-validation` 的退出码为0（六规格选择完成）、2（研究运行/选择未完成），错误为1，中断为130。详见[模型学习说明](docs/learning/04_models.md)和[评价说明](docs/learning/05_evaluation_backtest.md)。
+
+## 最终拟合、恢复与基准预测
+
+以下入口当前用于合成工程检查；真实行情训练继续遵守“全部约定代码与离线检查就绪后执行”的顺序。
+
+```bash
+python -m stockrank.cli fit-final --validation artifacts/validation/<synthetic-run-id>
+python -m stockrank.cli verify-final-models --models artifacts/final_models/<run-id>
+python -m stockrank.cli predict --models artifacts/final_models/<run-id> --panel data/panels/<synthetic-panel-id>
+```
+
+`fit-final` 先由 `verify_selection` 对照原始开发面板与保留预测重算周指标、48 个候选汇总和六个胜者，检查有效性及平局规则，不只信任 `selection.json` 或文件哈希。它不重新搜索参数：从同一完整面板选入场为纽约时间 2016—2023 年、退出/成熟/可用时刻均严格早于 2024-01-01 的合格监督行；内部跨年持有期可以保留，不能拼接四折训练表。跨入 2024 的空标签行留在排除记录中，40 股排名门槛不删减监督训练行。
+
+在这批行上重新拟合 **F1/F2/F3 三组预处理**，每组由 Ridge 和 LightGBM 共用；随后只拟合 R1/R2/R3/L1/L2/L3 六个已选规格。Ridge 更新 `alpha=n_final*lambda`；LightGBM 不增加 early stopping。Ridge 保存系数/截距 JSON，LightGBM 保存原生模型文本，同时留存预处理状态、特征顺序、生效参数、依赖版本、来源与失败记录。完成包和失败包有不同状态，不把部分成功宣称为六模型完成。
+
+恢复输入是严格按已保存名称与顺序排列的**原始特征列**，内部执行冻结裁剪及必要标准化，不再拟合。当前拒绝记录的 NumPy、pandas、scikit-learn、LightGBM 版本不一致；应使用保存的锁定环境复核，而不是修改版本字段绕过检查。保存前后逐行容差固定为 Ridge `atol=rtol=1e-12`、LightGBM `atol=rtol=1e-10`；这不保证任意环境逐位相同，也不等于独立重训复现。产物只读指普通文件权限，不是不可变存储或身份认证；哈希也不能防止文件与清单同时被改写。模型包拒绝符号链接，核验仍需可信来源。
+
+`predict` **只接受通过核验的 development 面板、不拟合、不评分**，默认输出六模型及 B0/B1，保留统一行键、信号资格和预测状态。合格但缺未来标签的行仍有预测，标签缺失仍在留存输入中；不合格行保留 `NaN` 与 `signal_ineligible`。B0 为零收益，仅供 MSE 参考，其常数 Rank IC 无定义不算基准失败；B1 使用未经裁剪/标准化的原始 `ret_20`，仅作排序分数，默认不报 MSE。B2 等权组合留在回测阶段。本入口拒绝测试期入场及测试期退出价格，不能替代未来受控的 `evaluate-test`；底层仅接数值特征的加载对象本身无法辨认日期。

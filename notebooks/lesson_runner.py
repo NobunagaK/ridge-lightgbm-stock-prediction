@@ -9,7 +9,7 @@ import sys
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--lesson", choices=("stage1", "stage2", "stage3"), required=True)
+    parser.add_argument("--lesson", choices=("stage1", "stage2", "stage3", "stage4"), required=True)
     parser.add_argument("--step", required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
@@ -21,7 +21,8 @@ def main(argv=None):
     # Reject Python socket requests during calculations; setup downloads happen separately.
     sys.addaudithook(no_network)
     module = importlib.import_module("lessons." + args.lesson)
-    data = module.run_step(args.step)
+    data = (module.run_step(args.step, work_dir=args.output.parent / "stage4_work")
+            if args.lesson == "stage4" else module.run_step(args.step))
     if not isinstance(data, dict):
         raise TypeError("A lesson step must return a JSON record")
     record = {"schema_version": 1, "lesson": args.lesson, "step": args.step,

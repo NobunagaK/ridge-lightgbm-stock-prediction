@@ -97,6 +97,46 @@ def test_archive_contains_only_registered_artifacts_and_verified_hashes(tmp_path
         assert manifest["files"] == {"records.json": hashlib.sha256(tracked.read_bytes()).hexdigest()}
 
 
+def test_nested_artifacts_keep_model_paths_and_skip_unlisted_files(tmp_path, monkeypatch):
+    lab = export_session(tmp_path, monkeypatch)
+    root = lab.run_dir / "stage4_work" / "models"
+    for spec in ("R1", "L1"):
+        child = root / spec
+        child.mkdir(parents=True)
+        (child / "preprocessor.json").write_text(spec)
+    tracked = {p.relative_to(root).as_posix(): teaching._sha256(p) for p in root.rglob("*.json")}
+    teaching._json(root / "manifest.json", {"files": tracked})
+    (root / "unlisted-secret.txt").write_text("not an artifact")
+    lab.include_artifact_tree(root)
+    mock_colab(monkeypatch, forbidden)
+    with zipfile.ZipFile(lab.export()) as archive:
+        assert archive.testzip() is None
+        assert archive.read("stage4_work/models/R1/preprocessor.json") == b"R1"
+        assert archive.read("stage4_work/models/L1/preprocessor.json") == b"L1"
+        assert not any("unlisted" in name for name in archive.namelist())
+        manifest = json.loads(archive.read("manifest.json"))
+        for relative, digest in manifest["files"].items():
+            assert hashlib.sha256(archive.read(relative)).hexdigest() == digest
+
+
+def test_artifact_registration_rejects_external_paths_escape_and_corruption(tmp_path, monkeypatch):
+    lab = export_session(tmp_path, monkeypatch)
+    with pytest.raises(ValueError, match="child directory"):
+        lab.include_artifact_tree(tmp_path)
+    root = lab.run_dir / "model"
+    root.mkdir()
+    file = root / "weights.json"
+    file.write_text("old")
+    teaching._json(root / "manifest.json", {"files": {"weights.json": teaching._sha256(file)}})
+    file.write_text("changed")
+    with pytest.raises(ValueError, match="SHA-256"):
+        lab.include_artifact_tree(root)
+    assert not lab.files
+    teaching._json(root / "manifest.json", {"files": {"../outside": "bad"}})
+    with pytest.raises(ValueError, match="escaped"):
+        lab.include_artifact_tree(root)
+
+
 def test_export_rejects_string_flag_before_writing(tmp_path, monkeypatch):
     lab = export_session(tmp_path, monkeypatch)
     mock_colab(monkeypatch, forbidden)

@@ -116,7 +116,7 @@ UNIVERSE_METADATA_PATH = "/path/to/unpacked/inputs/metadata/universe_metadata.js
 3. 为什么 notebook 内核与项目虚拟环境可以使用不同的 Python，而项目代码仍应固定在 3.12？
 4. 如果只保存 `.ipynb`，哪些文件可能在运行时结束后丢失？
 
-后续按[实施路线](../implementation_roadmap.md)补齐最终拟合与模型导出、统计评价、回测和完整复现入口。完整代码及离线检查就绪后，再运行 Codex 云端真实实验，最后本机独立重训；增加 Colab 操作入口不会提前解封测试期或改变这条顺序。
+最终拟合与模型导出已作为阶段 4 的独立代码和教学入口补充，见[第 13 章](13_final_fit_persistence.md)及[工程指南](../final_fit_guide.md)；本总工作台的默认终点仍保持分区与预处理。后续按[实施路线](../implementation_roadmap.md)补齐统计评价、回测和完整复现入口。完整代码及离线检查就绪后，再运行 Codex 云端真实实验，最后本机独立重训；增加 Colab 操作入口不会提前解封测试期或改变这条顺序。
 
 ## 9.8 可选的合成模型验证
 
@@ -170,11 +170,15 @@ $$
 
 合成模式的所有图标题始终标明 **SYNTHETIC**。合成年份只是模拟流程的日期范围，不能把某年曲线形状解释为疫情、政策或真实市场变化。课程报告中的市场数据分析必须使用真实快照，注明数据模式、来源、快照／面板标识和代码版本；合成图可以作为工程演示，但必须保留合成标注。无论哪种模式，这四组图都属于诊断与描述，不构成模型有效或策略盈利的证据。
 
-## 9.10 先学机制：三个可独立运行的专项 Notebook
+## 9.10 先学机制，再连接保存恢复：四个独立专项 Notebook
 
 总工作台侧重完整输入/产物流程。逐步学习时，可先运行[阶段 1 数据与特征](../../notebooks/01_data_and_features.ipynb)、[阶段 2 时间分区与预处理](../../notebooks/02_splits_preprocessing.ipynb)、[阶段 3 模型与验证](../../notebooks/03_models_validation.ipynb)。它们分别配套[第 10](10_data_features_lab.md)、[第 11](11_temporal_preprocessing_lab.md)、[第 12](12_models_validation_lab.md)章深入讲义；每个实验先提问，再运行、看图、解释和练习，不要求先准备完整面板。
 
 共享启动复用同一份环境与控制实现；`lab.run(阶段, 步骤)` 在项目 Python 中执行固定合成实验，内核读取 JSON、画图和导出。阶段 3 的小型 Ridge、树和 LightGBM 拟合是明确的机制/接口演示，不是提前进行真实行情训练；任务计划图只列出 192 项，没有偷偷跑完整网格。数据与市场结论的边界和总工作台保持一致。
+
+[阶段 4 最终拟合与持久化](../../notebooks/04_final_fit_persistence.ipynb)在独立合成会话中进一步贯通实际的 192 次开发验证与六模型最终拟合，展示三组预处理、B0/B1、同进程与新进程恢复、错列/损坏/版本反例，以及八规格统一预测包和导出。这一专项本为验证正式交接入口而执行完整的小型合成搜索，与阶段 3 只列预算的教学方式不同；它不要求运行前三本，也不读取真实股票或测试期行情。缓存只在同一会话内复用，重复运行拟合单元会先核验产物再读取，不悄悄再次搜索。深入学习见[第 13 章](13_final_fit_persistence.md)。
+
+本轮阶段 4 尚在 `feat/final-fit-persistence` 开发分支，新专项本的 clone 默认值与 [Notebook 导航](../../notebooks/README.md)中的 Colab 链接使用该分支；已有三个专项及总工作台保持 main。未来用户授权合并后，须确认主干含新文件，再同步新本的默认 ref 和链接。不能先把新入口改为尚无该文件的 main。
 
 每次会话在 `data/teaching_runs/` 建立新目录，每步保存独立结果，`lab.figure` 保存带合成标记的 PNG/PDF，`lab.export()` 打包当次 JSON、图表、来源及文件哈希。ZIP 和 notebook 文件需要分别保存。已有 checkout 不自动更新；更换代码目录或计算源码后重新启动内核，避免混合版本。具体操作、Colab 链接与依赖说明见[Notebook 导航](../../notebooks/README.md)。
 

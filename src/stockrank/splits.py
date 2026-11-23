@@ -29,6 +29,15 @@ class FoldSplit:
     metadata: dict
 
 
+@dataclass(frozen=True)
+class FinalFitSplit:
+    """All mature development rows and their auditable final-fit membership."""
+
+    train: pd.DataFrame
+    assignments: pd.DataFrame
+    metadata: dict
+
+
 def _timestamps(values: pd.Series, name: str, *, session: bool = False) -> pd.Series:
     """Do not silently interpret a timezone-free execution time as UTC."""
     allow_missing = name == "label_available_time"
@@ -206,3 +215,51 @@ def split_panel(panel: pd.DataFrame, validation_year: int) -> FoldSplit:
         "feature_groups": {name: list(features) for name, features in FEATURE_GROUPS.items()},
     }
     return FoldSplit(train, valid, assignments, metadata)
+
+
+def split_final_fit(panel: pd.DataFrame) -> FinalFitSplit:
+    """Select the complete development period once, including internal year crossings.
+
+    The existing panel validator still rejects labels using holdout exit prices.
+    Scheduled exits into 2024 are allowed only with unavailable labels, and their
+    rows remain in the membership record rather than silently disappearing.
+    """
+    frame = validate_panel(panel)
+    train_start = pd.Timestamp("2016-01-01", tz=TIMEZONE).tz_convert("UTC")
+    cutoff = pd.Timestamp("2024-01-01", tz=TIMEZONE).tz_convert("UTC")
+    entry = frame["entry_time"]
+    candidate = (entry >= train_start) & (entry < cutoff)
+    roles = pd.Series(np.where(candidate, "train", "outside_final_fit"), index=frame.index)
+    reasons = pd.Series("", index=frame.index, dtype="str")
+
+    def exclude(mask, reason):
+        previous = reasons.loc[mask]
+        reasons.loc[mask] = np.where(previous.eq(""), reason, previous + ";" + reason)
+
+    exclude(entry < train_start, "entry_before_training_start")
+    exclude(entry >= cutoff, "entry_after_final_fit_period")
+    exclude(candidate & ~frame["eligible"], "signal_ineligible")
+    exclude(candidate & ~frame["label_available"], "label_unavailable")
+    late_label = ((frame["exit_time"] >= cutoff)
+                  | (frame["label_maturity_time"] >= cutoff)
+                  | (frame["label_available_time"] >= cutoff))
+    exclude(candidate & late_label, "label_not_mature_before_final_fit")
+    selected = candidate & reasons.eq("")
+    assignments = frame[["row_id", "ticker", *SESSION_COLUMNS, *TIME_COLUMNS,
+                         "eligible", "label_available", "ranking_eligible"]].copy()
+    assignments["candidate_role"] = roles
+    assignments["split"] = np.where(selected, "train", "excluded")
+    assignments["exclusion_reason"] = reasons
+    train = frame.loc[selected].copy().reset_index(drop=True)
+    metadata = {
+        "purpose": "final_fit_split", "timezone": TIMEZONE,
+        "train_start": train_start.isoformat(), "train_end": cutoff.isoformat(),
+        "label_cutoff": cutoff.isoformat(),
+        "boundary_rule": "entry in [train_start, train_end); label times strictly before cutoff",
+        "source_rows": len(frame), "train_rows": len(train),
+        "excluded_rows": int((~selected).sum()),
+        "candidate_rows": {str(k): int(v) for k, v in roles.value_counts().items()},
+        "exclusion_counts": {str(k): int(v) for k, v in reasons.loc[~selected].value_counts().items()},
+        "feature_groups": {name: list(features) for name, features in FEATURE_GROUPS.items()},
+    }
+    return FinalFitSplit(train, assignments, metadata)

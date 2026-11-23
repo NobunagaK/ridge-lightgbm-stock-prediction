@@ -14,7 +14,7 @@ from stockrank.data import _json, sha256_file
 from stockrank.features import FEATURES, FEATURE_GROUPS
 from stockrank.folds import prepare_folds
 from stockrank import validation
-from stockrank.validation import run_validation, select_candidate, validation_plan, verify_validation
+from stockrank.validation import run_validation, select_candidate, validation_plan, verify_validation, verify_selection
 
 
 @pytest.fixture(scope="module")
@@ -132,6 +132,7 @@ def test_real_estimators_complete_the_fixed_search_on_synthetic_features(folded_
     assert len(json.loads((output / "candidate_summary.json").read_text())) == 48
     selected = json.loads((output / "selection.json").read_text())["selected"]
     assert set(selected) == {"R1", "R2", "R3", "L1", "L2", "L3"}
+    assert verify_selection(output)["selected"] == selected
     reference_keys = {}
     for record in records:
         year = record["validation_year"]
@@ -187,6 +188,7 @@ def test_failed_and_constant_candidates_cannot_win_or_drop_weeks(folded_inputs, 
                and c["mean_rank_ic"] is None for c in constant)
     selected = json.loads((output / "selection.json").read_text())["selected"]
     assert all(selected[key]["parameters"]["lambda_normalized"] == 10 for key in ("R1", "R2", "R3"))
+    assert verify_selection(output)["selected"] == selected
     # Hash integrity alone does not excuse a trial whose parameters violate its plan.
     records[0]["parameters"]["lambda_normalized"] = 999
     trial_path, manifest_path = output / "trials.json", output / "manifest.json"
@@ -210,6 +212,8 @@ def test_cancelled_search_retains_all_192_trial_statuses(folded_inputs, tmp_path
     output = next(destination.iterdir())
     manifest = verify_validation(output)
     assert manifest["status"] == "cancelled"
+    with pytest.raises(ValueError, match="completed"):
+        verify_selection(output)
     assert manifest["trial_status_counts"]["cancelled"] == 1
     assert manifest["trial_status_counts"]["not_run"] == 191
     assert json.loads((output / "selection.json").read_text())["selected"] == {}
@@ -235,3 +239,53 @@ def test_no_usable_year_is_a_recorded_selection_failure(folded_inputs, tmp_path,
 def test_output_cannot_be_nested_inside_frozen_inputs(folded_inputs):
     with pytest.raises(ValueError, match="outside"):
         run_validation(folded_inputs, folded_inputs / "outputs")
+
+
+def test_selection_rejects_rehashed_wrong_winners_scores_and_labels(folded_inputs, tmp_path, monkeypatch):
+    monkeypatch.setattr(validation, "fit_model", _fake_fit)
+    root = run_validation(folded_inputs, tmp_path / "semantic-checks")
+    manifest_path = root / "manifest.json"
+    manifest_bytes = manifest_path.read_bytes()
+    manifest_path.chmod(0o644)
+
+    def check(relative, alter, message):
+        path = root / relative
+        original = path.read_bytes()
+        path.chmod(0o644)
+        try:
+            alter(path)
+            manifest = json.loads(manifest_bytes)
+            manifest["files"][relative] = sha256_file(path)
+            _json(manifest_path, manifest)
+            # Relative hash integrity passes; semantic checks must still reject it.
+            verify_validation(root)
+            with pytest.raises(ValueError, match=message):
+                verify_selection(root)
+        finally:
+            path.write_bytes(original)
+            manifest_path.write_bytes(manifest_bytes)
+
+    def swap_winner(path):
+        selection = json.loads(path.read_text())
+        candidates = json.loads((root / "candidate_summary.json").read_text())
+        selection["selected"]["R1"] = next(c for c in candidates if c["model"] == "ridge"
+            and c["feature_group"] == "F1" and c["status"] == "valid" and c["candidate_id"] == "ridge_03")
+        _json(path, selection)
+
+    def change_score(path):
+        candidates = json.loads(path.read_text())
+        next(c for c in candidates if c["status"] == "valid")["mean_rank_ic"] += .01
+        _json(path, candidates)
+
+    records = json.loads((root / "trials.json").read_text())
+    record = next(r for r in records if r["status"] == "completed")
+
+    def change_csv(path, column):
+        frame = pd.read_csv(path)
+        frame.loc[frame[column].first_valid_index(), column] += .1
+        frame.to_csv(path, index=False, float_format="%.17g", lineterminator="\n")
+
+    check("selection.json", swap_winner, "Selection winners")
+    check("candidate_summary.json", change_score, "Candidate summaries")
+    check(record["weekly_metrics_path"], lambda p: change_csv(p, "mse"), "Weekly metrics")
+    check(record["predictions_path"], lambda p: change_csv(p, "label"), "metadata")

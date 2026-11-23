@@ -20,6 +20,7 @@ LESSONS = {
     "stage1": "01_data_and_features.ipynb",
     "stage2": "02_splits_preprocessing.ipynb",
     "stage3": "03_models_validation.ipynb",
+    "stage4": "04_final_fit_persistence.ipynb",
 }
 UV_VERSION = "0.13.6"
 
@@ -61,6 +62,7 @@ class TeachingSession:
         self.env["UV_CACHE_DIR"] = str(self.repo / ".cache/uv")
         self.ready = False
         self.files = set()
+        self.artifact_hashes = {}
 
     def prepare(self):
         """Provision only the project environment; do not install plotting/kernel packages."""
@@ -184,20 +186,52 @@ class TeachingSession:
         plt.show()
         plt.close(fig)
 
+    def include_artifact_tree(self, path):
+        """Register a verified artifact tree inside this session, preserving relative paths."""
+        self._require_ready()
+        root = Path(path).resolve()
+        if not root.is_relative_to(self.run_dir) or root == self.run_dir:
+            raise ValueError("Artifact tree must be a child directory of this teaching session")
+        manifest_path = root / "manifest.json"
+        if manifest_path.is_symlink() or not manifest_path.is_file():
+            raise ValueError("Artifact manifest must be a regular file")
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        hashes = manifest.get("files")
+        if not isinstance(hashes, dict) or not hashes:
+            raise ValueError("Artifact manifest must list file hashes")
+        registered = {manifest_path: _sha256(manifest_path)}
+        for relative, expected in hashes.items():
+            if (not isinstance(relative, str) or Path(relative).is_absolute()
+                    or ".." in Path(relative).parts or not isinstance(expected, str)
+                    or re.fullmatch(r"[0-9a-f]{64}", expected) is None):
+                raise ValueError("Artifact manifest contains an escaped path or invalid hash")
+            candidate = (root / relative).resolve()
+            if not candidate.is_relative_to(root) or not candidate.is_file():
+                raise ValueError("Artifact manifest contains a missing or escaped file")
+            if _sha256(candidate) != expected:
+                raise ValueError("Artifact SHA-256 mismatch: " + relative)
+            registered[candidate] = expected
+        self.files.update(registered)
+        self.artifact_hashes.update(registered)
+
     def export(self, *, download=False):
         """Save a teaching ZIP; optionally request its download in a Colab browser."""
         self._require_ready()
         if type(download) is not bool:
             raise TypeError("download 必须是 True 或 False，不能是字符串或数字。")
+        for path, expected in self.artifact_hashes.items():
+            if not path.resolve().is_relative_to(self.run_dir) or _sha256(path) != expected:
+                raise ValueError("Registered artifact changed before export: " + str(path))
         plotting = {name: importlib.metadata.version(name) for name in ("numpy", "matplotlib")}
         manifest = {**self.metadata, "plotting_environment": plotting,
-                    "files": {p.name: _sha256(p) for p in sorted(self.files)}}
+                    "files": {p.relative_to(self.run_dir).as_posix(): _sha256(p)
+                              for p in sorted(self.files)}}
         manifest_path = self.run_dir / "manifest.json"
         _json(manifest_path, manifest)
         archive = self.run_dir / f"{self.lesson}-teaching-{uuid4().hex[:8]}.zip"
         with zipfile.ZipFile(archive, "x", compression=zipfile.ZIP_DEFLATED) as package:
             for path in [*sorted(self.files), manifest_path]:
-                package.write(path, path.name)
+                package.write(path, path.relative_to(self.run_dir).as_posix())
         print("教学产物 ZIP：", archive)
         print("SHA-256：", _sha256(archive))
         try:

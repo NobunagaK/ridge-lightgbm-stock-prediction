@@ -9,6 +9,8 @@ from stockrank.universe import freeze_universe
 from stockrank.panel import build_panel, verify_panel
 from stockrank.folds import prepare_folds, verify_folds
 from stockrank.validation import validation_plan, run_validation, verify_validation
+from stockrank.final_fit import fit_final_models, verify_final_models
+from stockrank.prediction import PREDICTION_SPECIFICATIONS, predict_panel, verify_predictions
 
 
 def main(argv=None) -> int:
@@ -42,8 +44,30 @@ def main(argv=None) -> int:
     validation.add_argument("--output-dir", default="artifacts/validation")
     check_validation = commands.add_parser("verify-validation", help="Verify retained development search outputs")
     check_validation.add_argument("--validation", required=True)
+    final = commands.add_parser("fit-final", help="Fit the six verified development winners, without accessing holdout")
+    final.add_argument("--validation", required=True)
+    final.add_argument("--output-dir", default="artifacts/final_models")
+    check_final = commands.add_parser("verify-final-models", help="Verify saved models and their preprocessing offline")
+    check_final.add_argument("--models", required=True)
+    predict = commands.add_parser("predict", help="Frozen development-only inference; no fitting or scoring")
+    predict.add_argument("--models", required=True)
+    predict.add_argument("--panel", required=True)
+    predict.add_argument("--specifications", nargs="+", choices=PREDICTION_SPECIFICATIONS)
+    predict.add_argument("--output-dir", default="artifacts/predictions")
     args = parser.parse_args(argv)
     try:
+        if args.command in {"fit-final", "verify-final-models"}:
+            path = (fit_final_models(args.validation, args.output_dir,
+                                     progress=lambda r: print(f"{r['specification']}: {r['status']}", file=sys.stderr))
+                    if args.command == "fit-final" else args.models)
+            result = verify_final_models(path)
+            print(f"Final models: {path}; status: {result['status']}; planned fits: 6; holdout not accessed")
+            return 0 if result["status"] == "completed" else 2
+        if args.command == "predict":
+            path = predict_panel(args.models, args.panel, args.output_dir, specifications=args.specifications)
+            result = verify_predictions(path)
+            print(f"Predictions: {path}; rows: {result['prediction_rows']}; no fitting, scoring or holdout access")
+            return 0
         if args.command == "plan-validation":
             print(f"Planned fits: {len(validation_plan())}; 2 models x 3 feature groups x 8 configurations x 4 folds; no models trained")
             return 0
