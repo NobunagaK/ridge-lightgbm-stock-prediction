@@ -25,13 +25,13 @@ Notebook 通过子进程调用项目虚拟环境中的 Python，避免依赖 Col
 
 ## 9.2 第一次建议怎样运行
 
-1. 从 `feat/powell-extension` 打开或下载 [notebook](../../notebooks/colab_workflow.ipynb)，在 Colab 或已有的本地 Jupyter 中打开。
+1. 从 `main` 打开或下载 [notebook](../../notebooks/colab_workflow.ipynb)，在 Colab 或已有的本地 Jupyter 中打开。
 2. 先读参数单元格，保留 `MODE = "synthetic"`、`ALLOW_DOWNLOAD = False`、`MOUNT_DRIVE = False`。
 3. 执行仓库与 Python 环境准备。核对实际 checkout、Git commit、Python 版本及依赖检查输出。
 4. 按顺序执行数据、审计、面板、四折预处理和加载展示单元格。遇到异常先停在失败步骤，不跳过后继续生成成功摘要。
 5. 第8节同时观察训练前6行和验证 ret_5 两端极值，核对它们使用相同训练阈值；第9节默认只查看搜索计划。保存 `run_summary.json` 和本次输出 ZIP。通过后，再考虑已有真实快照或显式下载模式。
 
-当前总工作台默认 `REPO_REF = "feat/powell-extension"`，与[Colab 直达入口](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/feat/powell-extension/notebooks/colab_workflow.ipynb)一致。本轮来源守卫依赖新增 `snapshot_provenance`，main 尚无这一接口；因此新版 Notebook 不能克隆或复用旧 main 后直接运行。已有 checkout 不自动切换，需先由使用者选定含本轮接口的版本；复核时记录实际 commit，必要时用 `EXPECTED_COMMIT` 锁定。E 尚未获准合并，仍在开发分支供用户与 Neon 复核，默认不创建 PR；只有用户明确通知合并后再同步入口。
+当前总工作台默认 `REPO_REF = "main"`，与[Colab 直达入口](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb)一致。E 已完成 Neon 复核，用户已明确授权本轮合并；`snapshot_provenance` 来源守卫与 Notebook 一起同步至主干。已有 checkout 不自动更新，需先由使用者核对是否包含 E 合并和入口更新；运行时记录实际 commit，必要时用 `EXPECTED_COMMIT` 锁定。默认不创建 PR，后续修改仍须独立审查与明确合并授权。
 
 本地已有 checkout 时可以复用，不需要先上传整个仓库。私有仓库在 Colab 中需要自己的 GitHub 读取授权；Codex 中已有的认证不会自动传到另一台机器。按 notebook 提示使用 Colab 授权或隐藏输入的只读 GitHub token，不把 token 写入代码单元格、仓库 URL 或文件。能够打开 notebook 页面，也不必然表示远端运行时已经获得克隆源码的权限。
 
@@ -130,7 +130,7 @@ UNIVERSE_METADATA_PATH = "/path/to/unpacked/inputs/metadata/universe_metadata.js
 
 某个候选训练完成不一定有效：任一共同评价周全常数预测，或某一fold失败，会使该候选不可选。如果某规格没有有效候选，状态为failed；不能只看跑到了192/192就声称研究成功。时间、缺失、等周平均和平局规则见[第4章](04_models.md)与[第5章](05_evaluation_backtest.md)。合成指标仅验证执行与计算，不用于判断哪个模型在市场上更好。
 
-阶段 1—4 专项本已合入 main，当前均默认 `main`。本轮总工作台与 08 本的默认分支及 Colab 链接为 `feat/powell-extension`，因为它们依赖尚未合并的 E 工程/来源接口；两本入口随本阶段明确合并授权再迁移，不能因阶段 4 已合并而提前切换。已有 checkout 不会自动 pull 或切换；使用新版本时先更新代码，必要时重启内核，并核对打印的 commit。
+阶段 1—4 专项本已合入 main，当前均默认 `main`。E 已完成 Neon 复核并获用户明确合并授权，总工作台和 08 本随相应工程/来源接口同步回 main；当前六本的默认分支及 Colab 链接均为 `main`。已有 checkout 不会自动 pull 或切换；使用新版本时先更新代码，必要时重启内核，并核对打印的 commit。
 
 ## 9.9 用四组 EDA 图检查数据与预处理
 
@@ -182,7 +182,7 @@ $$
 
 [阶段 4 最终拟合与持久化](../../notebooks/04_final_fit_persistence.ipynb)在独立合成会话中进一步贯通实际的 192 次开发验证与六模型最终拟合，展示三组预处理、B0/B1、同进程与新进程恢复、错列/损坏/版本反例，以及八规格统一预测包和导出。这一专项本为验证正式交接入口而执行完整的小型合成搜索，与阶段 3 只列预算的教学方式不同；它不要求运行前三本，也不读取真实股票或测试期行情。缓存只在同一会话内复用，重复运行拟合单元会先核验产物再读取，不悄悄再次搜索。深入学习见[第 13 章](13_final_fit_persistence.md)。
 
-阶段 4 曾在 `feat/final-fit-persistence` 开发分支接受审查。Neon 对 `e7a1d72` 的复核后，用户已明确授权本轮合并；本次合并准备将其 clone 默认值和 [Notebook 导航](../../notebooks/README.md)中的 Colab 链接同步为 `main`，与其他四个 Notebook 一致。合并落地前可通过 `REPO_PATH` 和 `EXPECTED_COMMIT` 复核开发 checkout；使用主干入口前确认实际 commit 已包含阶段 4 文件。历史记录中的分支名称仍描述当时状态，不因本轮授权回写。
+阶段 4 曾在 `feat/final-fit-persistence` 开发，经 Neon 对 `e7a1d72` 的复核和用户授权，以 `2991bf1` 合入 main。阶段 E 随后在 `feat/powell-extension` 完成开发和复核，本轮也获用户明确合并授权；[Notebook 导航](../../notebooks/README.md)中的六本默认值和 Colab 链接现统一为 `main`。复用旧 checkout 仍需核对实际 commit；历史分支名称与当时运行证据保持原样，不回写为当时已经合并。
 
 每次会话在 `data/teaching_runs/` 建立新目录，每步保存独立结果，`lab.figure` 保存带合成标记的 PNG/PDF，`lab.export()` 打包当次 JSON、图表、来源及文件哈希。ZIP 和 notebook 文件需要分别保存。已有 checkout 不自动更新；更换代码目录或计算源码后重新启动内核，避免混合版本。具体操作、Colab 链接与依赖说明见[Notebook 导航](../../notebooks/README.md)。
 

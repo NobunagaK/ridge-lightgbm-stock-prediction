@@ -115,10 +115,10 @@ def test_eda_unknown_source_stops_before_loading_folds(tmp_path, monkeypatch):
     assert not (tmp_path / "plot_data.json").exists()
 
 
-def test_cold_clone_uses_the_branch_containing_the_new_snapshot_api(tmp_path):
+def test_workbench_cold_clone_uses_main(tmp_path):
     parameters = {}
     exec(compile(cell_source('MODE = "synthetic"'), str(NOTEBOOK) + ":parameters", "exec"), parameters)
-    assert parameters["REPO_REF"] == "feat/powell-extension"
+    assert parameters["REPO_REF"] == "main"
     checkout = ast.parse(cell_source("def clone_private_repository"))
     function = next(node for node in checkout.body if isinstance(node, ast.FunctionDef)
                     and node.name == "clone_private_repository")
@@ -138,7 +138,7 @@ def test_cold_clone_uses_the_branch_containing_the_new_snapshot_api(tmp_path):
     namespace["clone_private_repository"](tmp_path / "fresh-checkout")
     assert len(observed) == 1
     command = observed[0]
-    assert command[command.index("--branch") + 1] == "feat/powell-extension"
+    assert command[command.index("--branch") + 1] == parameters["REPO_REF"]
     assert all("synthetic-test-token" not in argument for argument in command)
 
 

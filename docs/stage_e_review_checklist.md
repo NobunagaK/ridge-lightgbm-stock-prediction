@@ -1,6 +1,6 @@
 # 阶段 E 复核清单：行为、证据与交付边界
 
-复核基线：`d84142b`。本页维护本轮复核发现与修订要求，不代替测试报告。代码修订、定向测试、完整离线检查、Notebook 顺序执行、Neon/用户复核和合并分别登记；实际执行证据及最终汇总见[开发记录](experiment_log.md)。本轮仍在 `feat/powell-extension`，不因修复或 CI 通过自动合并，不运行真实行情训练或解封测试。
+复核基线：`d84142b`。本页维护本轮复核发现与修订要求，不代替测试报告。代码修订、定向测试、完整离线检查、Notebook 顺序执行、Neon/用户复核和合并分别登记；实际执行证据及最终汇总见[开发记录](experiment_log.md)。阶段 E 已完成 Neon 复核，用户已明确授权本轮合并，六本 Notebook 入口同步为 main。合并依据本次明确授权，不因修复或 CI 通过自动触发；未运行真实行情训练或解封测试。
 
 详细设计见[阶段 E 展开计划](stage_e_development_plan.md)，研究约束见[扩展协议](powell_prediction_posttraining_research_plan.md)，操作契约见[工程指南](posttraining_guide.md)，原理、反例和练习见[第 14 章](learning/14_powell_posttraining.md)。四类交付均须覆盖受影响部分，不能以一张检查表替代讲义或教学实验。
 
@@ -24,7 +24,7 @@
 1. **C-SUP 跨界标签。** 某标签在 A 年末入场、B 年初退出，在 A/B 分界尚未成熟，不能进入 A 初始化；到 V 起点已经严格成熟，可以进入 C-SUP 的完整历史重拟合。最终 A/B 的截止则是预定测试起点。不能写成在 A/B 分界已经成熟。
 2. **Gaussian 动作的范围。** 三种优化方法都抽取 8 个完整 B 周，但只有 E-PG 与 E-SPSA 采样 Gaussian 动作。C-RANK 用确定性成对损失，C-FROZEN/C-SUP 不执行奖励后训练。KL 的分布解释不意味着每一组都要采样。
 3. **排序与误差单位。** Rank IC 取 `score_norm`；MSE/MAE 取 `y_pred_return`。排序路径不能先计算一个错误单位的 MSE 再覆盖，因为中间计算也可能溢出。有限精度下收益值可能因共同大截距发生并列，故不能未经检查就用其代替归一化排序分数。
-4. **Notebook 与运行源码版本一致。** 总工作台本轮新增 `snapshot_provenance` 来源守卫，这些改动尚未合入 main，主干没有该接口。只把新版 Notebook 下载到 Colab，却保留 `REPO_REF=main`，会让冷启动克隆错误版本。本轮总工作台与 08 本的默认分支和所有当前 Colab 直达链接共同指向 `feat/powell-extension`；阶段 1—4 保持 main。已有 checkout 不自动切分支，使用者须核对实际 commit/`EXPECTED_COMMIT`。只有本阶段获明确合并授权并落地后，再迁移受影响入口；历史日志保留原状态。
+4. **Notebook 与运行源码版本一致。** 开发期总工作台新增 `snapshot_provenance` 时，当时的 main 尚无该接口；新版 Notebook 若仍克隆旧 main，会在冷启动中失败。因此开发复核时总工作台和 08 本曾共同指向 `feat/powell-extension`。现已完成 Neon 复核并获用户明确合并授权，工程、来源接口和两本入口一起同步回 main，当前六本的默认 ref 与 Colab 链接统一为 main。已有 checkout 不自动更新，仍须核对实际 commit/`EXPECTED_COMMIT`；历史日志保留当时分支。
 
 ## 3. 静态与运行验收的次序
 
@@ -56,7 +56,7 @@
 - 本地/云端 Notebook 内核顺序执行不能替代 Colab 网页私库授权、Drive 挂载或浏览器下载实测。
 - E 的最终 A/B 包和开发选择不构成主线与 E 的联合协议冻结；阶段 7 的统一测试门控仍待实现。
 - 保存后恢复同一模型、恢复同一训练轨迹、在本机从头独立重训是不同证据，分别报告。
-- 用户授权实现不等于授权合并；保持开发分支供用户和 Neon 复核，默认不创建 PR。
+- 实现授权和合并授权分别记录；本轮已取得 Neon 复核和用户明确合并通知，后续新修改仍遵守独立审查及明确授权，默认不创建 PR。
 
 ## 5. 本轮已确证的专项证据
 
@@ -92,12 +92,12 @@
 | [02_splits_preprocessing.ipynb](../notebooks/02_splits_preprocessing.ipynb) | `main` | 阶段 2 已合并 |
 | [03_models_validation.ipynb](../notebooks/03_models_validation.ipynb) | `main` | 阶段 3 已合并 |
 | [04_final_fit_persistence.ipynb](../notebooks/04_final_fit_persistence.ipynb) | `main` | 阶段 4 已按明确授权合并 |
-| [08_powell_extension.ipynb](../notebooks/08_powell_extension.ipynb) | `feat/powell-extension` | E 工程与教学待本阶段独立审查/合并 |
-| [colab_workflow.ipynb](../notebooks/colab_workflow.ipynb) | `feat/powell-extension` | 本轮新增来源接口与工作台必须使用同一版本 |
+| [08_powell_extension.ipynb](../notebooks/08_powell_extension.ipynb) | `main` | Neon 已复核，用户已授权本轮合并并同步入口 |
+| [colab_workflow.ipynb](../notebooks/colab_workflow.ipynb) | `main` | 来源接口随 E 进入主干，入口同步同一版本 |
 
 当前直达链接统一见 [Notebook 导航](../notebooks/README.md)。本轮核对实际参数单元、根 README、Notebook 导航、学习入口、第 9 章、实施及研究/阶段计划；静态链接/默认值一致仅证明入口指向正确，不等同于 Colab 登录、Drive 或浏览器下载已实机验证。冷克隆契约测试与六本完整顺序执行证据见下节；真实 Colab 浏览器交互仍未以此替代。
 
-静态复核已实际读取六本参数单元，确认上表默认值；当前文档中的 9 个本仓库 Colab 直达链接全部匹配相应 Notebook 的分支。全仓 34 份 Markdown 与 6 本 Notebook 共 612 个本地文件链接及 14 个章节锚点没有缺失，`git diff --check` 通过；历史实验日志中的当时分支保留，不纳入当前入口替换。
+本轮合并入口静态复核已实际读取六本参数单元，确认默认值全部为 main；当前文档中的 9 个本仓库 Colab 直达链接全部匹配。全仓 34 份 Markdown 与 6 本 Notebook 共 614 个本地文件链接及 14 个章节锚点没有缺失，`git diff --check` 通过；历史实验日志中的当时分支保留，不纳入当前入口替换。
 
 ### 5.4 六本最终版全部顺序执行通过
 
@@ -119,7 +119,7 @@
 | --- | --- | --- |
 | 主线数值输入隐式转换可能丢掉复数虚部，或把布尔特征/标签当作数值 | 面板/数值入口拒绝复数和布尔输入，合法实数继续处理；不通过 `astype(float)` 静默修正 | 主线定向拒绝与正常路径检查通过 |
 | 自定义 fetcher、混合 backend 或来源缺失被误称市场数据 | 保存 acquisition backend；未确认 custom/mixed/unknown 不进入新研究/教学，来源清单沿输入链传递；完整合成复用保留类别，部分合成不借网络补齐 | 来源传播、旧快照证据、unknown 拒绝及标准工作台合成链检查通过 |
-| 已有 checkout 掩盖总工作台首次克隆 main 缺新接口 | 总台与 08 使用开发分支，01—04 保持 main；实际参数单元和 clone 函数使用相同 ref | 模拟 token/git 的冷克隆契约测试通过，确认 `clone --branch` 且凭据不进入命令；六本参数与九个当前 Colab 链接静态一致 |
+| 已有 checkout 掩盖开发期首次克隆旧 main 缺新接口 | 开发复核时总台与 08 使用开发分支；本轮获授权后与工程一起同步回 main，实际参数和 clone 函数始终须同版 | 开发期模拟 token/git 的冷克隆契约测试通过，确认 `clone --branch` 且凭据不进入命令；合并入口另核对六本默认 main 与当前 Colab 链接，不改写旧运行分支 |
 | 不同方法绘图给同一 seed 换颜色，难以逐 seed 对照 | 跨方法固定 seed—颜色映射，仍独立展示全部种子结果 | 最终版 08 顺跑及 19 对图表视觉检查通过 |
 | 教学后续单元中断可能重复执行已完成训练，诊断只缓存摘要不能继续审计 | 同会话保留并核验完整训练/诊断包，复用已完成项、中断接续缺失工作，失败 seed 留档；源码/输入不一致时拒绝误复用 | 教学缓存/中断、诊断完整包复用及 sidecar 恢复检查通过；完整顺跑与 ZIP 带出相应证据 |
 | 新版核验过严使实际旧包无法只读审计，或把只读兼容误当训练恢复 | 按保留来源与旧 schema 回放；当前 v2 才能按严格源码/环境约束继续，新旧语义分别解释 | d84142b 原代码生成的开发/最终/预测三类旧包全部通过禁 fit/禁网络的新进程只读核验；来源变化拒绝继续训练等定向检查通过 |

@@ -19,12 +19,12 @@
 - [Colab：阶段 2](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/02_splits_preprocessing.ipynb)
 - [Colab：阶段 3](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/03_models_validation.ipynb)
 - [Colab：阶段 4](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/04_final_fit_persistence.ipynb)
-- [Colab：阶段 E（开发分支）](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/feat/powell-extension/notebooks/08_powell_extension.ipynb)
-- [Colab：总工作台（开发分支）](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/feat/powell-extension/notebooks/colab_workflow.ipynb)
+- [Colab：阶段 E](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/08_powell_extension.ipynb)
+- [Colab：总工作台](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb)
 
 私有仓库的页面授权与运行时 clone 是两个环节。若 Colab 无法直接打开，可从 GitHub 下载 `.ipynb` 后上传 Colab；克隆时仍需要本仓库 `Contents: Read` 的只读 token。Notebook 隐藏输入 token，通过临时 `GIT_ASKPASS` 传递，不写入 URL、配置或输出。已有 checkout 可以通过 `REPO_PATH` 指定，也会自动从当前目录向上寻找；不会自动 pull、切换分支或覆盖本地修改。`EXPECTED_COMMIT` 可固定需要复核的完整 SHA。
 
-阶段 4 经 Neon 复核与用户授权，已以 `2991bf1` 合入 main。**阶段 1—4 专项本的默认 `REPO_REF` 和 Colab 链接使用 `main`；本轮更新的总工作台与 E 的 08 本均使用 `feat/powell-extension`，等待本阶段独立复核与明确合并通知。**总工作台现在依赖新增 `snapshot_provenance` 来源接口，Notebook 所在分支与运行时克隆分支必须一致；不能打开开发分支新版，却运行尚无该接口的 main。复核指定 checkout 时可用 `REPO_PATH`，并用 `EXPECTED_COMMIT` 核对版本。已有 checkout 不会自动更新或切分支，复现时仍需记录实际 commit。历史实验记录保留当时的分支和提交，不改写成当时已经合并。
+阶段 4 经 Neon 复核与用户授权，已以 `2991bf1` 合入 main。**阶段 E 已完成 Neon 复核，用户已明确授权合并；本轮总工作台和 08 本同步回 `main`，六本 Notebook 的默认 `REPO_REF` 与 Colab 链接统一为 `main`。**总工作台依赖的 `snapshot_provenance` 随 E 工程进入主干，Notebook 与运行源码版本仍须一致；旧 checkout 需核对是否包含 E 合并和入口更新。复核指定 checkout 时可用 `REPO_PATH`，并用 `EXPECTED_COMMIT` 核对版本。已有 checkout 不会自动更新或切分支，复现时仍需记录实际 commit。历史实验记录保留当时的分支和提交，不改写成当时已经合并。
 
 本地 Jupyter 使用项目 `.venv` **之外**的独立内核。共享启动代码检查解释器边界后，用 uv 0.13.6 和 `uv.lock` 建立项目 Python 3.12 环境；每个 `lab.run(...)` 在这个环境的独立子进程中计算。内核只负责控制、表格和 Matplotlib 绘图；首次克隆/安装可能联网，教学计算不请求行情。Colab 通常自带 Matplotlib，本地缺少时在独立内核运行 `%pip install matplotlib`，不加入工程依赖锁。
 
@@ -48,11 +48,11 @@
 
 ## 共享代码与检查边界
 
-- [_teaching_bootstrap.py](_teaching_bootstrap.py)：专项本共用的启动单元源文件，只包含仓库定位/安全克隆和共享环境调用；更改时同步所有引用它的 notebook，测试会核对一致性。阶段 1—4 默认 `REPO_REF` 为 `main`，E 默认使用其开发分支，复核特定版本时使用 `EXPECTED_COMMIT`。
+- [_teaching_bootstrap.py](_teaching_bootstrap.py)：专项本共用的启动单元源文件，只包含仓库定位/安全克隆和共享环境调用；更改时同步所有引用它的 notebook，测试会核对一致性。阶段 1—4 与 E 的默认 `REPO_REF` 均为 `main`，复核特定版本时使用 `EXPECTED_COMMIT`。
 - [teaching.py](teaching.py)：共享的环境、调用、展示、保存与归档，不实现模型或特征算法。
 - [lesson_runner.py](lesson_runner.py)：只接受已登记的阶段 1—4 与 E 教学模块，在项目环境执行、拒绝教学步骤中的 Python socket 请求，并写入严格 JSON。阶段 4 显式接收本会话工作目录，读回产物前再次检查。
 - [lessons/](lessons/)：各阶段独立合成实验。正式计算复用 `src/stockrank/`；手算参考明确注明适用条件，不冒充完整正式模型。
 
-运行步骤中的检查只支持其所验证的机制、边界或接口；不证明股票预测有效。Notebook 顺序执行、离线测试、Colab 私库认证和浏览器下载分别记录证据，不能用其中一项通过代替其他项。阶段 4 已按授权合并；阶段 E 独立开发与复核，Colab 网页交互仍待实机验证，真实行情训练与最终研究实验尚未运行；具体复核、运行和合并记录见[开发记录](../docs/experiment_log.md)。
+运行步骤中的检查只支持其所验证的机制、边界或接口；不证明股票预测有效。Notebook 顺序执行、离线测试、Colab 私库认证和浏览器下载分别记录证据，不能用其中一项通过代替其他项。阶段 4 已按授权合并；阶段 E 也已完成 Neon 复核并获用户明确合并授权，Colab 网页交互仍待实机验证，真实行情训练与最终研究实验尚未运行；具体复核、运行和合并记录见[开发记录](../docs/experiment_log.md)。
 
 这里的 audit hook 拦截指定的 Python `socket.connect` / `socket.getaddrinfo` 事件，不是能限制任意原生库或外部子进程的网络沙箱。独立手算、NumPy 矩阵/SVD 和树/提升参考例子与正式项目接口分别注明，不能把全部课程计算都说成直接调用 `src/`。

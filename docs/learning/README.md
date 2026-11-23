@@ -31,7 +31,7 @@ Notebook、知识讲义、工程技术文档和详细计划必须分别交付、
 | [11. 时间边界与预处理实验](11_temporal_preprocessing_lab.md) | 如何逐行证明可用信息、理解尺度和检测泄漏？ | 阶段 2 专属 Notebook 与十个合成机制步骤；分区包和冻结变换核对 |
 | [12. 模型与选择实验](12_models_validation_lab.md) | Ridge、树与提升怎样计算，怎样避免误读验证选优？ | 阶段 3 专属 Notebook 与九个合成机制步骤；不运行完整 192 搜索 |
 | [13. 最终拟合与持久化](13_final_fit_persistence.md) | 选好参数后为什么重新拟合？如何证明新进程恢复同一函数，哪些结论不能由哈希保证？ | 阶段 4 专属 Notebook 与十三步合成实验，实际 192 次开发拟合加 6 次最终拟合；人工审查单列 |
-| [14. Powell 后训练深入实验](14_powell_posttraining.md) | 五元素怎样落到状态、参数、梯度、预算和证据？奖励提高为何不等于泛化提高？ | E 定向检查与 18 步专项教学已通过；全量测试/对应提交 CI 单列，待人工复核，无真实训练或测试结论 |
+| [14. Powell 后训练深入实验](14_powell_posttraining.md) | 五元素怎样落到状态、参数、梯度、预算和证据？奖励提高为何不等于泛化提高？ | E 定向检查与 18 步专项教学已通过；全量测试/对应提交 CI 单列；Neon 已复核，用户已授权合并，无真实训练或测试结论 |
 
 阶段 E 的学习位置紧接阶段 4：先回顾第 7—8 章，再读[第 14 章深入讲义](14_powell_posttraining.md)并运行[08 专项 Notebook](../../notebooks/08_powell_extension.ipynb)。操作、API、恢复与排错另见[工程技术指南](../posttraining_guide.md)，范围、18 步教学清单和验收见[详细展开计划](../stage_e_development_plan.md)。四项材料分别验收，不能以机制脚本代替完整训练编排或深度讲解。
 
@@ -41,7 +41,7 @@ Notebook、知识讲义、工程技术文档和详细计划必须分别交付、
 
 阶段 4 新增 [final_fit.py](../../src/stockrank/final_fit.py)、[persistence.py](../../src/stockrank/persistence.py)、[baselines.py](../../src/stockrank/baselines.py) 和 [prediction.py](../../src/stockrank/prediction.py)。`fit-final` 在验证胜者核验后，对全部合格成熟开发行重新拟合三组预处理和六个模型；`verify-final-models` 核对保存包，`predict` 只做开发面板冻结预测、不评分。B0 为零收益 MSE 参考，B1 为未经预处理的 `ret_20` 排序参考，B2 仍归后续回测。深入原理见第 13 章，命令、字段、版本恢复与排错见[最终拟合技术指南](../final_fit_guide.md)，可运行教学见[阶段 4 Notebook](../../notebooks/04_final_fit_persistence.ipynb)；这三类交付不能互相替代。
 
-此前真实 50 股快照不在本轮工作区，不能把历史面板审计当成本轮真实 fold 或模型的运行结果。真实股票的 192 次开发拟合与最终重训尚未执行；封存测试入口、配对区间、回测、完整研究复现仍待完成；Powell 后训练本轮定向检查、完整模拟诊断和最终版整本教学已通过，证据按[审核清单](../stage_e_review_checklist.md)登记；最终全量 pytest 与对应提交远程 CI 以开发记录及 GitHub Actions 为准，尚无真实股票实验。最终拟合与模型导出代码已实现，当前证据仅来自合成检查。阶段 4 开发时使用 `feat/final-fit-persistence`，经 Neon 复核及用户授权已以 `2991bf1` 合入 main；阶段 1—4 专项本默认 ref 和入口为 `main`。本轮总工作台调用新增来源核验接口，与 E 的 08 本一起在 `feat/powell-extension` 交付与审查；两本的 Notebook 版本、克隆分支和 Colab 链接须一致，不因前一阶段已合并而提前切为 main。历史分支记录保留当时状态，实际合并提交见[开发记录](../experiment_log.md)。Colab 网页交互仍待实机验证，后续修改继续按开发分支复核与明确合并授权的约定处理，默认不创建 PR。
+此前真实 50 股快照不在本轮工作区，不能把历史面板审计当成本轮真实 fold 或模型的运行结果。真实股票的 192 次开发拟合与最终重训尚未执行；封存测试入口、配对区间、回测、完整研究复现仍待完成；Powell 后训练本轮定向检查、完整模拟诊断和最终版整本教学已通过，证据按[审核清单](../stage_e_review_checklist.md)登记；最终全量 pytest 与对应提交远程 CI 以开发记录及 GitHub Actions 为准，尚无真实股票实验。最终拟合与模型导出代码已实现，当前证据仅来自合成检查。阶段 4 开发时使用 `feat/final-fit-persistence`，经 Neon 复核及用户授权已以 `2991bf1` 合入 main；E 也已完成 Neon 复核并获用户明确合并授权，本轮将总工作台与 08 本随工程/来源接口同步至 main；六本 Notebook 的默认 ref 和 Colab 入口统一为 `main`。旧 checkout 仍需核对实际 commit，不能把仅有阶段 4 的旧版本当作当前 E 环境。历史分支记录保留当时状态，实际合并提交见[开发记录](../experiment_log.md)。Colab 网页交互仍待实机验证，后续修改继续按开发分支复核与明确合并授权的约定处理，默认不创建 PR。
 
 本轮补充的是代码与学习讲解，既有教材定位沿用原来的[来源索引](reference_index.md)，没有重新核对原书或运行官方案例。现有 [PDF 导出](../learning-pdfs/README.md) 是此前版本，本轮没有重新生成；更新后的章节和新增深入讲义以本目录 Markdown 为准。专项 Notebook 导出的图表 PDF 不等于整章讲义的 PDF 版本。
 

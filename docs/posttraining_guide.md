@@ -351,6 +351,8 @@ score_norm, y_pred_return, eligible, status
 
 学习入口是 18 步 Notebook。按参数单元选择当前可审查分支，使用 CPU 即可；项目计算环境与 Notebook 展示内核分开，避免在正在执行的项目内核里再次 `uv sync`。每个实验解释图、手算和中间表，导出明确标识为 synthetic，不从合成图推断市场收益。
 
+阶段 E 已完成 Neon 复核并获用户明确合并授权，本轮六本 Notebook 的默认 `REPO_REF` 和 Colab 链接统一回 main。开发期使用 `feat/powell-extension` 的执行证据仍按当时版本保留；已有 checkout 不自动更新，运行前应核对实际提交是否包含 E 工程及入口更新。此次入口切换不改变计算方法或正式训练预算。
+
 Notebook 依次覆盖问题、双时钟、分段、资格、初始化、归一化、Gaussian、KL、SPSA、PG/LOO、Adam/C-RANK、五组、尺度陷阱、完整注册搜索、消融、恢复、统计交接和资源。完整网格展示不能只画四组示意后省掉注册计划；统计步骤的合成配对差及缺周分块示意，也不冒充已经执行 5,000 次 bootstrap 的研究区间。
 
 在 Colab 临时本地盘计算和写原子 checkpoint，再将一致的输出副本/ZIP备份到 Drive。不要假设挂载云盘与本地文件系统具有相同的原子替换语义。断连后先恢复同一个包及锁定环境，核验，再决定继续；只保存几张图无法恢复训练。凭据不写入 Notebook 输出、模型包或 Git。

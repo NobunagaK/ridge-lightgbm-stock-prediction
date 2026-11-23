@@ -349,3 +349,9 @@ E 独立预测 schema 保留 row_id、signal_session、eligible，增加 seed、
 
 
 GitHub 在提交 `eb034c8` 上完成锁文件、全量测试、教学机制和发行构建检查，总耗时 18 分 47 秒。该次运行还标出了 GitHub Actions 的执行环境迁移提示。仓库随后将 checkout 和 setup-python 更新至官方声明使用 Node.js 24 的 v6；项目 Python 仍为 3.12，训练方法、依赖锁、数据及教学流程一致。本项已复查 README、计划、知识讲义和 Notebook 导航；变更影响仅限 CI 执行环境，记录在这里和[复核清单](stage_e_review_checklist.md)，对应提交的远端结果见 Actions。
+
+## 2026-11-24　阶段 E 合入主分支
+
+Neon 复核了从 `d84142b` 到 `bd9a628` 的八项修复、教学材料与附带修改，用户授权合并。合并前远端 `main` 位于 `2991bf1`，开发分支位于 `bd9a628`，该提交的全量 CI 已通过。采用快进合并保留开发历史，再以单独的入口提交将阶段 E 专项本和总工作台的首次克隆默认值、Colab 直达链接统一到 `main`。阶段 04 同步纠正了一句旧分支说明。
+
+对照审定提交逐格核验，六本 Notebook 的代码差异仅为两个首次克隆参数。六本都指向 `main`，代码格语法与空输出检查通过。工作台首次克隆和共享教学运行时相关的 22 项测试通过，依赖锁一致。文档复查覆盖根 README、Notebook 导航、实施和阶段计划、学习讲义、工程说明及复核清单。历史运行证据保留其提交和数据范围。主分支提交的离线回归、教学机制与发行构建结果见[主分支 Actions](https://github.com/NobunagaK/ridge-lightgbm-stock-prediction/actions/workflows/tests.yml?query=branch%3Amain)。
