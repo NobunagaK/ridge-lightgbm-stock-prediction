@@ -260,6 +260,6 @@ $$
 | 预算、失败、选择 | [validation.py](../../src/stockrank/validation.py) | 调用真实计划/选择函数；人工分数表不称为运行结果 |
 | 合成教学计算 | [stage3.py](../../notebooks/lessons/stage3.py) | 不读写行情或训练产物，严格输出 JSON，可逐步独立调用 |
 
-来源依据是仓库[参考索引](reference_index.md)已核验的 J11（Ridge）、J12（提升与 LightGBM）、M11（训练期预处理/正则化路径）、M12（不同提升方案的工程区别）和[模型讲解](04_models.md)。本次未重新读取原书，不新增页码或声称复现原书案例。两点、六点、共线矩阵及人工选择表为独立编写的教学例子，项目的股票池、周度标签、网格和预算来自[主协议](../research_development_plan.md)。
+来源依据是仓库[参考索引](reference_index.md)已核验的 J11（Ridge）、J12（提升与 LightGBM）、M11（训练期预处理/正则化路径）、M12（不同提升方案的工程区别）和[模型讲解](04_models.md)。教材引用限于上述核验范围，独立教学例子不等于原书案例复现。两点、六点、共线矩阵及人工选择表为独立编写的教学例子，项目的股票池、周度标签、网格和预算来自[主协议](../research_development_plan.md)。
 
-继续开发仍遵守先完成约定工程与离线检查，再运行真实开发验证、冻结规格、最终拟合和预定测试的顺序。Powell 阶段 E 已是本轮必做，按 4 → E → 5 → 6 → 7 推进；本笔记仍解释主线模型与验证，E 的原理和操作见[第 14 章](14_powell_posttraining.md)及[独立研究协议](../powell_prediction_posttraining_research_plan.md)。
+继续开发仍遵守先完成约定工程与离线检查，再运行真实开发验证、冻结规格、最终拟合和预定测试的顺序。Powell 阶段 E 作为研究扩展，按 4 → E → 5 → 6 → 7 推进；本笔记仍解释主线模型与验证，E 的原理和操作见[第 14 章](14_powell_posttraining.md)及[独立研究协议](../powell_prediction_posttraining_research_plan.md)。

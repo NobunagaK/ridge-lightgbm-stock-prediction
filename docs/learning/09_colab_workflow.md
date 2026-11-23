@@ -2,11 +2,11 @@
 
 入口是 [colab_workflow.ipynb](../../notebooks/colab_workflow.ipynb)。本章解释怎样运行、每一步在检查什么，以及怎样区分一次操作演示与真实研究复现。时间边界和预处理原理见[第 3 章](03_features_labels_splits.md)，产物与复现约定见[第 6 章](06_reproducibility.md)。
 
-**默认 notebook 执行“开发数据 → 面板 → 四折分区 → 预处理保存加载”，并展示固定192次验证搜索计划。**默认不训练预测模型。模型封装和开发验证代码已实现，可以显式开启仅针对合成输入的验证检查；最终拟合与持久化另有阶段 4 专项本，已用合成数据验证。真实行情上的开发验证与最终拟合尚未进行，回测仍待实现。必做的 Powell 阶段 E 已有独立[08 专项 Notebook](../../notebooks/08_powell_extension.ipynb)、[深入讲义](14_powell_posttraining.md)和[技术指南](../posttraining_guide.md)；本轮补强的复验证据单列，不由总工作台提前启动真实训练。
+**默认 notebook 执行“开发数据 → 面板 → 四折分区 → 预处理保存加载”，并展示固定192次验证搜索计划。**默认不训练预测模型。模型封装和开发验证代码已实现，可以显式开启仅针对合成输入的验证检查；最终拟合与持久化另有阶段 4 专项本，已用合成数据验证。真实行情上的开发验证与最终拟合尚未进行，回测仍待实现。必做的 Powell 阶段 E 已有独立[08 专项 Notebook](../../notebooks/08_powell_extension.ipynb)、[深入讲义](14_powell_posttraining.md)和[技术指南](../posttraining_guide.md)；各版本的复验证据分别记录，不由总工作台提前启动真实训练。
 
 阶段 5 另有[05 评价 Notebook](../../notebooks/05_evaluation_uncertainty.ipynb)、[第 15 章](15_evaluation_uncertainty.md)与[技术指南](../evaluation_guide.md)，默认人工固定合成预测、零模型拟合；总工作台不自动启动它或把开发报告当作最终测试。
 
-本章是项目运行说明，沿用已登记的协议和[教材来源索引](reference_index.md)；新增 notebook 不代表已经复现 MLFT 官方原工程，也没有在本轮重新核对原书。
+本章是项目运行说明，沿用已登记的协议和[教材来源索引](reference_index.md)；Notebook 的独立教学实验不等于 MLFT 官方原工程复现，教材引用范围以索引为准。
 
 ## 9.1 Notebook、项目环境与运行机器
 
@@ -33,9 +33,9 @@ Notebook 通过子进程调用项目虚拟环境中的 Python，避免依赖 Col
 4. 按顺序执行数据、审计、面板、四折预处理和加载展示单元格。遇到异常先停在失败步骤，不跳过后继续生成成功摘要。
 5. 第8节同时观察训练前6行和验证 ret_5 两端极值，核对它们使用相同训练阈值；第9节默认只查看搜索计划。保存 `run_summary.json` 和本次输出 ZIP。通过后，再考虑已有真实快照或显式下载模式。
 
-当前总工作台默认 `REPO_REF = "main"`，与[Colab 直达入口](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb)一致；E 来源守卫已随工程合入主干。当前 01—04 与总工作台使用 main，新增 05 和改接阶段 5 统计接口的 08 使用 `feat/evaluation-uncertainty`，入口见 [Notebook 导航](../../notebooks/README.md)。已有 checkout 不自动更新或切换，核对实际 commit，可用 `EXPECTED_COMMIT` 锁定；后续修改仍须独立审查和明确合并授权。
+当前总工作台默认 `REPO_REF = "main"`，与[Colab 直达入口](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb)一致；E 来源守卫已随工程合入主干。当前 01—04 与总工作台使用 main，新增 05 和改接阶段 5 统计接口的 08 使用 `feat/evaluation-uncertainty`，入口见 [Notebook 导航](../../notebooks/README.md)。已有 checkout 不自动更新或切换，核对实际 commit，可用 `EXPECTED_COMMIT` 锁定；运行前核对所用版本是否包含对应接口与教学单元。
 
-本地已有 checkout 时可以复用，不需要先上传整个仓库。私有仓库在 Colab 中需要自己的 GitHub 读取授权；Codex 中已有的认证不会自动传到另一台机器。按 notebook 提示使用 Colab 授权或隐藏输入的只读 GitHub token，不把 token 写入代码单元格、仓库 URL 或文件。能够打开 notebook 页面，也不必然表示远端运行时已经获得克隆源码的权限。
+本地已有 checkout 时可以复用，不需要先上传整个仓库。私有仓库在 Colab 中需要自己的 GitHub 读取授权；另一开发环境中已有的认证不会自动传到 Colab。按 notebook 提示使用 Colab 授权或隐藏输入的只读 GitHub token，不把 token 写入代码单元格、仓库 URL 或文件。能够打开 notebook 页面，也不必然表示远端运行时已经获得克隆源码的权限。
 
 ## 9.3 三种数据模式的区别
 
@@ -66,11 +66,11 @@ Notebook 通过子进程调用项目虚拟环境中的 Python，避免依赖 Col
 
 例如训练特征 `[0, 10, 20, 30, 40]` 的 1%/99% 线性插值阈值为 `0.4` 和 `39.6`。验证值 `100` 应被截为 `39.6`，而不是重新抬高阈值。完整手算见[第 3 章](03_features_labels_splits.md)。第8节的标准化展示只进行输入变换；只有明确开启第9节的合成验证才会拟合合成数据上的模型系数或树。
 
-真实行情和合成行情即使都形成 50 股面板，也不能互换结论。应以本轮实际输出为准，不把旧审计中的 20,850 行或其他历史统计复制过来，冒充这一次运行的测量。
+真实行情和合成行情即使都形成 50 股面板，也不能互换结论。应以当前运行的实际输出为准，不把旧审计中的 20,850 行或其他历史统计复制过来，冒充这一次运行的测量。
 
 总工作台沿快照清单判断 synthetic/market 来源，未知或未确认自定义来源会停止，不默认显示为市场数据。新面板嵌入原快照清单与哈希并传播合成标记；完整合成快照复用仍为合成，部分合成失败不得借网络重试混入行情。恢复旧输出须保留其原快照证据，不能手工改一个布尔标签绕过教学/研究边界。
 
-本轮最终分支参数版已实际顺序运行 16 个代码格，得到明确合成的 50 股、20,850 行、417 周，并完成工程/EDA 两份 ZIP 的哈希和 CRC 核验。首次克隆使用实际参数格与 clone 函数的模拟 token/git 契约检查，确认选择开发分支且凭据不进命令；已有 checkout 的整本成功不能替代真实 Colab 登录、Drive 或浏览器下载实测。六本教学的分项证据见[审核清单](../stage_e_review_checklist.md)。
+已记录的工作台版本实际顺序运行了 16 个代码格，得到明确合成的 50 股、20,850 行、417 周，并完成工程/EDA 两份 ZIP 的哈希和 CRC 核验。首次克隆使用实际参数格与 clone 函数的模拟 token/git 契约检查，确认选择开发分支且凭据不进命令；已有 checkout 的整本成功不能替代真实 Colab 登录、Drive 或浏览器下载实测。六本教学的分项证据见[审核清单](../stage_e_review_checklist.md)。
 
 ## 9.5 数据为什么不会因为“保存 notebook”而自动保存
 
@@ -99,7 +99,7 @@ UNIVERSE_METADATA_PATH = "/path/to/unpacked/inputs/metadata/universe_metadata.js
 
 - notebook 的 JSON、单元格语法和本地顺序执行通过，说明相应代码路径在所记录环境中可用。
 - 云端合成路径成功，说明合成输入能够经过当前数据与预处理流程；不代表真实 Yahoo 请求、私人仓库登录或 Google Drive 授权已成功。
-- Colab 网页中的认证、挂载和浏览器下载，需要用户与 Neon 在实际会话中运行审查。本轮没有将这些交互写成已经亲测通过。
+- Colab 网页中的认证、挂载和浏览器下载需要在实际运行时验证；云端合成检查不覆盖这些交互。
 - 即使真实数据预处理成功，也没有得到模型训练、验证、回测或跨机器独立重训结果。
 
 实际执行结果以[开发记录](../experiment_log.md)登记的环境、命令与证据为准。复核时可从干净运行时按顺序运行，避免依赖上一次留下的变量、路径或文件。
@@ -122,7 +122,7 @@ UNIVERSE_METADATA_PATH = "/path/to/unpacked/inputs/metadata/universe_metadata.js
 3. 为什么 notebook 内核与项目虚拟环境可以使用不同的 Python，而项目代码仍应固定在 3.12？
 4. 如果只保存 `.ipynb`，哪些文件可能在运行时结束后丢失？
 
-最终拟合与模型导出已作为阶段 4 的独立代码和教学入口补充，见[第 13 章](13_final_fit_persistence.md)及[工程指南](../final_fit_guide.md)；本总工作台的默认终点仍保持分区与预处理。后续按[实施路线](../implementation_roadmap.md)补齐统计评价、回测和完整复现入口。完整代码及离线检查就绪后，再运行 Codex 云端真实实验，最后本机独立重训；增加 Colab 操作入口不会提前解封测试期或改变这条顺序。
+最终拟合与模型导出已作为阶段 4 的独立代码和教学入口补充，见[第 13 章](13_final_fit_persistence.md)及[工程指南](../final_fit_guide.md)；本总工作台的默认终点仍保持分区与预处理。后续按[实施路线](../implementation_roadmap.md)补齐统计评价、回测和完整复现入口。完整代码及离线检查就绪后，再运行云端真实实验，最后本机独立重训；增加 Colab 操作入口不会提前解封测试期或改变这条顺序。
 
 ## 9.8 可选的合成模型验证
 
@@ -184,7 +184,7 @@ $$
 
 [阶段 4 最终拟合与持久化](../../notebooks/04_final_fit_persistence.ipynb)在独立合成会话中进一步贯通实际的 192 次开发验证与六模型最终拟合，展示三组预处理、B0/B1、同进程与新进程恢复、错列/损坏/版本反例，以及八规格统一预测包和导出。这一专项本为验证正式交接入口而执行完整的小型合成搜索，与阶段 3 只列预算的教学方式不同；它不要求运行前三本，也不读取真实股票或测试期行情。缓存只在同一会话内复用，重复运行拟合单元会先核验产物再读取，不悄悄再次搜索。深入学习见[第 13 章](13_final_fit_persistence.md)。
 
-阶段 4 曾在 `feat/final-fit-persistence` 开发，经 Neon 复核与用户授权以 `2991bf1` 合入 main；E 随后在 `feat/powell-extension` 完成开发并合并。当前新增[05 评价 Notebook](../../notebooks/05_evaluation_uncertainty.ipynb)与修改后的 08 使用阶段 5 开发分支，具体七本默认值和 Colab 链接见[Notebook 导航](../../notebooks/README.md)。旧分支名与当时证据保留；新增教学不能借用旧版本运行结果。
+阶段 4 在 `feat/final-fit-persistence` 开发，以 `2991bf1` 合入 main；E 随后在 `feat/powell-extension` 完成开发并合并。当前新增[05 评价 Notebook](../../notebooks/05_evaluation_uncertainty.ipynb)与修改后的 08 使用阶段 5 开发分支，具体七本默认值和 Colab 链接见[Notebook 导航](../../notebooks/README.md)。旧分支名与当时证据保留；新增教学不能借用旧版本运行结果。
 
 每次会话在 `data/teaching_runs/` 建立新目录，每步保存独立结果，`lab.figure` 保存带合成标记的 PNG/PDF，`lab.export()` 打包当次 JSON、图表、来源及文件哈希。ZIP 和 notebook 文件需要分别保存。已有 checkout 不自动更新；更换代码目录或计算源码后重新启动内核，避免混合版本。具体操作、Colab 链接与依赖说明见[Notebook 导航](../../notebooks/README.md)。
 

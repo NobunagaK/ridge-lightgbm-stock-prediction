@@ -2,7 +2,7 @@
 
 本指南说明实际接口、输入输出、预算、恢复条件和故障定位。原理、完整推导、手算、反例及练习见[第 14 章深入讲义](learning/14_powell_posttraining.md)；逐步实验见 [08_powell_extension.ipynb](../notebooks/08_powell_extension.ipynb)。[阶段 E 展开计划](stage_e_development_plan.md)负责范围与验收，[扩展协议](powell_prediction_posttraining_research_plan.md)负责研究口径，四者分别维护。
 
-阶段 E 已是本轮必做，顺序为 **4 → E → 5 → 6 → 7**。必做意味着实现并检验预定方法，不意味着预设效果成功。以下命令描述接口；本指南没有宣称已运行真实股票后训练。全部约定研究代码和离线检查完成后，才进入云端真实训练与本地独立复现。阶段 7 的主线与 E 联合冻结、测试解封仍须单独实现和验收。本轮复核问题、源码/文档证据与待验边界统一登记在[阶段 E 审核清单](stage_e_review_checklist.md)，修复已落盘和复验通过分别记录。
+阶段 E 是 Ridge/LightGBM 课程主线之外的研究扩展，顺序为 **4 → E → 5 → 6 → 7**。登记的方法、对照与预算完整实现，效果由实验检验，不预设成功。以下命令描述接口；本指南没有宣称已运行真实股票后训练。全部约定研究代码和离线检查完成后，才进入云端真实训练与本地独立复现。阶段 7 的主线与 E 联合冻结、测试解封仍须单独实现和验收。复核问题、源码/文档证据与待验边界统一登记在[阶段 E 审核清单](stage_e_review_checklist.md)，修复已落盘和复验通过分别记录。
 
 ## 1. 运行环境与三种计算用途
 
@@ -141,11 +141,11 @@ python -m stockrank.cli predict-posttraining --models artifacts/posttraining_fin
 python -m stockrank.cli verify-predictions-posttraining --predictions artifacts/posttraining_predictions/<预测运行目录>
 ```
 
-`fit-final-posttraining` 从已经核验且完整成功的开发包读取选择，不接受手写胜者 JSON。它继承教学/研究用途，不提供一个把教学胜者改为研究胜者的开关。最终拟合失败种子必须保留，不能换种子补足五条好看的结果。最终包 `joint_protocol_frozen=false`；“最终拟合完成”不是“获准访问测试期”。
+`fit-final-posttraining` 从已经核验且完整成功的开发包读取选择，不接受手写胜者 JSON。它继承教学/研究用途，不提供一个把教学胜者改为研究胜者的开关。最终拟合失败种子必须保留，不能换种子补足五条好看的结果。最终包 `joint_protocol_frozen=false`；最终拟合完成时，联合冻结与测试访问条件仍未满足。
 
 最终参数在同一开发面板上的预测属于样本内输出，供恢复和接口核验，不能当作开发验证成绩。开发比较必须使用各折只由该折 A/B 拟合、在其 V 年产生的保留预测；真正的留出期预测等待阶段 7 的统一入口。
 
-真实训练阶段使用正式来源面板并省略 `--teaching`，同时遵守本项目完整开发先于真实训练的约定。不能用该接口的存在代替用户既定的训练顺序。检查命令成功也不是预测来源真实性或研究有效性的充分证明。
+真实训练阶段使用正式来源面板并省略 `--teaching`，同时遵守本项目完整开发先于真实训练的约定。接口可调用不等于研究的上游条件已就绪。检查命令成功也不是预测来源真实性或研究有效性的充分证明。
 
 ## 6. 开发运行包目录与选择重算
 
@@ -299,7 +299,7 @@ python -m stockrank.cli validate-posttraining --panel data/panels/<原合成面�
 
 单模型 schema 为 `stockrank.posttraining_policy_package`，`purpose=posttraining_policy`、`input_space=raw_F3_feature_columns`、`dtype=float64`。清单只登记三个内容文件及其哈希；模型目录不得多出未登记文件或符号链接。`reference.json` 包含冻结预处理与初始选择证据，`policy.json` 保存最终系数与固定参考，`metadata.json` 绑定方法、用途、种子、配置和预算。
 
-版本策略是 `exact_runtime_versions`：Python、NumPy、pandas、SciPy、scikit-learn 的版本必须精确匹配，当前没有自动迁移器。这个保守策略保障本轮恢复可解释性，不代表 JSON 数值在所有其他版本都不能使用。迁移需要独立验证与新版本策略；不能编辑版本字段绕过拒绝。
+版本策略是 `exact_runtime_versions`：Python、NumPy、pandas、SciPy、scikit-learn 的版本必须精确匹配，当前没有自动迁移器。这个保守策略使相同环境下的恢复可解释，不代表 JSON 数值在所有其他版本都不能使用。迁移需要独立验证与新版本策略；不能编辑版本字段绕过拒绝。
 
 `verify_policy` 同时核对 schema、文件库存、SHA、版本、固定参考、方法与预算语义；`load_policy` 只加载参数和预处理，不恢复优化器、不重新 `fit`。低层单包可用于清楚标记的教学机制例子；正式 17 模型包还要经过 `verify_final_posttraining` 的选择来源与完整库存核验。
 
@@ -326,7 +326,7 @@ score_norm, y_pred_return, eligible, status
 
 包内保留源面板/清单、模型来源清单、17 个小型预测器副本、`models.json`、`policies.json` 和 `predictions.csv`。政策明确 Rank IC 使用 score、MSE/MAE 使用收益预测、`ensemble=false`、`metrics_computed=false`。核验从保留预测器重新生成分数和收益，以 `atol=rtol=1e-12` 核对，同时核对行键、顺序、方法、种子、资格与缺失状态。
 
-E 预测步骤不计算完整研究统计。本轮阶段 5 的 [evaluation 模块](../src/stockrank/evaluation/)接收已核验的 E 开发预测或开发验证包，处理共同周、配对差、年度/seed 报告和登记区间；操作及字段见[评价技术指南](evaluation_guide.md)。H1/H2 仍为 8 周、5,000 次、固定种子及 97.5% 区间，4/13 周敏感性全部报告，主线使用自己的固定协议。阶段 6 成本回测与阶段 7 联合冻结/封存测试访问仍待实现，开发描述不能成为确认性测试。
+E 预测步骤不计算完整研究统计。阶段 5 的 [evaluation 模块](../src/stockrank/evaluation/)接收已核验的 E 开发预测或开发验证包，处理共同周、配对差、年度/seed 报告和登记区间；操作及字段见[评价技术指南](evaluation_guide.md)。H1/H2 仍为 8 周、5,000 次、固定种子及 97.5% 区间，4/13 周敏感性全部报告，主线使用自己的固定协议。阶段 6 成本回测与阶段 7 联合冻结/封存测试访问仍待实现，开发描述不能成为确认性测试。
 
 ## 12. 常见故障与处理顺序
 
@@ -351,7 +351,7 @@ E 预测步骤不计算完整研究统计。本轮阶段 5 的 [evaluation 模�
 
 学习入口是 18 步 Notebook。按参数单元选择当前可审查分支，使用 CPU 即可；项目计算环境与 Notebook 展示内核分开，避免在正在执行的项目内核里再次 `uv sync`。每个实验解释图、手算和中间表，导出明确标识为 synthetic，不从合成图推断市场收益。
 
-E 原工程与教学已经 Neon 复核并按授权合入 main。当前阶段 5 将 08 的统计步骤接入新的共享 API，因此 08 与 05 的 `REPO_REF` 和 Colab 入口为 `feat/evaluation-uncertainty`，01—04 及总工作台继续 main。已有 checkout 不自动更新或切换，须核对版本；修改后的 08 应重新验收，不套用下文旧版本证据。
+E 原工程与教学已合入 main。当前阶段 5 将 08 的统计步骤接入新的共享 API，因此 08 与 05 的 `REPO_REF` 和 Colab 入口为 `feat/evaluation-uncertainty`，01—04 及总工作台继续 main。已有 checkout 不自动更新或切换，须核对版本；修改后的 08 应重新验收，不套用下文旧版本证据。
 
 Notebook 依次覆盖问题、双时钟、分段、资格、初始化、归一化、Gaussian、KL、SPSA、PG/LOO、Adam/C-RANK、五组、尺度陷阱、完整注册搜索、消融、恢复、统计交接和资源。完整网格展示不能只画四组示意后省掉注册计划；统计步骤的合成配对差及缺周分块示意，也不冒充已经执行 5,000 次 bootstrap 的研究区间。
 
@@ -380,7 +380,7 @@ python -m pytest tests/posttraining
 
 “保存后恢复预测一致”和“从原始输入独立重新训练复现”是两种检查。前者检验序列化、预处理和输入模式；后者还需要同一数据快照、注册计划、源码、锁定依赖、种子与执行顺序。同一数值环境的新进程预测容差为 `atol=rtol=1e-12`；跨平台恢复同一包，按收益单位检查 `atol=1e-6, rtol=1e-4`，并记录近似平局的排名变化。不能把这个前向容差套在跨机器独立重训上，也不承诺任意 CPU/BLAS 组合逐位相同；独立重训应保留环境差异并分析偏差。
 
-交付时分别登记工程实现、离线测试、18 步 Notebook、知识讲义、工程指南、展开计划、真实训练、Colab 实机、Neon 复核和用户合并状态。任何一栏通过都不能替代其他栏。提交前复查 README、计划及入口，说明更新内容与无需修改部分的理由；只有明确授权后才合并开发分支。
+交付时分别登记工程实现、离线测试、18 步 Notebook、知识讲义、工程指南、展开计划、真实训练、Colab 实机、独立复核和发布版本。各项证据分别支持相应结论；代码与文档变更应同步检查 README、计划和运行入口，确保版本与说明一致。
 
 阶段 E 合并前的主线/扩展定向检查和当时六本最终版 Notebook 已通过：01—04 共 56 个代码格，08 为 21 个代码格/18 步，总工作台 16 个代码格，共 93 格。图表、导出哈希/CRC、完整模拟诊断及旧包只读核验分别见[审核清单第 5 节](stage_e_review_checklist.md#5-本轮已确证的专项证据)。最终全量 pytest 和对应提交远程 CI 的结果以[开发记录](experiment_log.md)及 GitHub Actions 为准，不预填总数。未运行真实股票训练，也未实测 Colab 浏览器认证/下载。
 

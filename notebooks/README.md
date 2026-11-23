@@ -26,7 +26,7 @@
 
 私有仓库的页面授权与运行时 clone 是两个环节。若 Colab 无法直接打开，可从 GitHub 下载 `.ipynb` 后上传 Colab；克隆时仍需要本仓库 `Contents: Read` 的只读 token。Notebook 隐藏输入 token，通过临时 `GIT_ASKPASS` 传递，不写入 URL、配置或输出。已有 checkout 可以通过 `REPO_PATH` 指定，也会自动从当前目录向上寻找；不会自动 pull、切换分支或覆盖本地修改。`EXPECTED_COMMIT` 可固定需要复核的完整 SHA。
 
-阶段 1—4 和 E 已经复核并按用户授权合入 main。当前新增 05 及接入统计接口的 08 需要尚在审查分支上的代码，**这两本的 `REPO_REF` 和 Colab 入口使用 `feat/evaluation-uncertainty`；01—04 与总工作台继续使用 `main`。**本轮实现授权不等于合并授权。复核指定 checkout 时可用 `REPO_PATH` 与 `EXPECTED_COMMIT`；已有 checkout 不会自动更新或切换。历史实验记录保留当时版本，不把旧 main 执行证据解释为当前开发版本已通过。
+阶段 1—4 和 E 的代码已合入 main。当前新增 05 及接入统计接口的 08 需要尚在审查分支上的代码，**这两本的 `REPO_REF` 和 Colab 入口使用 `feat/evaluation-uncertainty`；01—04 与总工作台继续使用 `main`。**当前开发分支尚未合并。复核指定 checkout 时可用 `REPO_PATH` 与 `EXPECTED_COMMIT`；已有 checkout 不会自动更新或切换。历史实验记录保留当时版本，不把旧 main 执行证据解释为当前开发版本已通过。
 
 本地 Jupyter 使用项目 `.venv` **之外**的独立内核。共享启动代码检查解释器边界后，用 uv 0.13.6 和 `uv.lock` 建立项目 Python 3.12 环境；每个 `lab.run(...)` 在这个环境的独立子进程中计算。内核只负责控制、表格和 Matplotlib 绘图；首次克隆/安装可能联网，教学计算不请求行情。Colab 通常自带 Matplotlib，本地缺少时在独立内核运行 `%pip install matplotlib`，不加入工程依赖锁。
 
@@ -57,6 +57,6 @@
 - [lesson_runner.py](lesson_runner.py)：只接受已登记的阶段 1—5 与 E 教学模块，在项目环境执行、拒绝教学步骤中的 Python socket 请求，并写入严格 JSON。阶段 4 显式接收本会话工作目录，读回产物前再次检查。
 - [lessons/](lessons/)：各阶段独立合成实验。正式计算复用 `src/stockrank/`；手算参考明确注明适用条件，不冒充完整正式模型。
 
-运行步骤中的检查只支持其所验证的机制、边界或接口；不证明股票预测有效。Notebook 顺序执行、离线测试、Colab 私库认证和浏览器下载分别记录证据，不能用其中一项通过代替其他项。阶段 4 已按授权合并；阶段 E 也已完成 Neon 复核并获用户明确合并授权，Colab 网页交互仍待实机验证，真实行情训练与最终研究实验尚未运行；具体复核、运行和合并记录见[开发记录](../docs/experiment_log.md)。
+运行步骤中的检查只支持其所验证的机制、边界或接口；不证明股票预测有效。Notebook 顺序执行、离线测试、Colab 私库认证和浏览器下载分别记录证据，不能用其中一项通过代替其他项。阶段 4 与阶段 E 的代码已合并，Colab 网页交互仍待实机验证，真实行情训练与最终研究实验尚未运行；具体复核、运行和合并记录见[开发记录](../docs/experiment_log.md)。
 
 这里的 audit hook 拦截指定的 Python `socket.connect` / `socket.getaddrinfo` 事件，不是能限制任意原生库或外部子进程的网络沙箱。独立手算、NumPy 矩阵/SVD 和树/提升参考例子与正式项目接口分别注明，不能把全部课程计算都说成直接调用 `src/`。

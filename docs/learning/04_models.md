@@ -16,7 +16,7 @@
 | LightGBM | `lightgbm.LGBMRegressor` | 理解梯度提升、树与复杂度参数；正式实验使用维护成熟的实现 |
 | 数据与实验流程 | 项目代码 | 特征、标签、分区、训练期预处理、搜索记录与结果比较 |
 | 评价与回测 | 项目代码，可调用基础数值函数 | 定义正确的样本、时点、成本、统计量与不确定性 |
-| Powell 后训练 | 项目实现训练逻辑 | 本轮固定 NumPy CPU float64，表达奖励、SPSA、解析策略梯度和对照方法，不新增 PyTorch 依赖 |
+| Powell 后训练 | 项目实现训练逻辑 | 实现固定为 NumPy CPU float64，表达奖励、SPSA、解析策略梯度和对照方法，不新增 PyTorch 依赖 |
 
 这些模型库的 API 是当前进程中的函数接口。`fit(X, y)` 在当前机器上学习参数，`predict(X)` 在当前机器上计算输出；它们没有调用一个远程预训练预测服务，也不需要模型服务密钥。数据下载才需要网络。
 
@@ -124,7 +124,7 @@ MLFT 第 11 章 `02_regularization_paths.py` 的 `winsorize_train_test` 与 `cro
 
 官方该章指南的例子是 100 ETF、21 日标签和 8 folds。本项目的周度美股、四 folds、lambda 网格及 `alpha=n*lambda` 来自自己的研究协议，不能连同原案例参数一起照搬。比较正则化数值时，应先确认目标是误差求和还是平均、样本权重和特征尺度是否相同。
 
-MLFT 第 12 章还介绍多种 GBM、Optuna、排名目标和深度表格模型。它们说明可选择的方法，不意味着本项目已经采用全部方法。本轮仍以 Ridge 与平方损失 LightGBM 作受控比较；若要增加 ranking objective、early stopping 或新的搜索工具，应先登记新的问题与验证预算。
+MLFT 第 12 章还介绍多种 GBM、Optuna、排名目标和深度表格模型。它们说明可选择的方法，不意味着本项目已经采用全部方法。课程主线以 Ridge 与平方损失 LightGBM 作受控比较；若要增加 ranking objective、early stopping 或新的搜索工具，应先登记新的问题与验证预算。
 
 Powell §12.2.3 的 linear decision rule 是对参数线性的函数，输入可以包含非线性变换。因而“线性评分器 + 人工特征”并不要求每个特征都只是原始价格；后训练的核心是固定这组输入与函数形式，改变优化目标与系数，避免把多个变化混为一种方法收益。
 
@@ -176,7 +176,7 @@ python -m stockrank.cli validate --folds data/folds/<合成分区目录>
 python -m stockrank.cli verify-validation --validation artifacts/validation/<运行目录>
 ```
 
-上述 `validate` 会实际拟合候选模型；不能把它当作仅检查文件格式的命令。真实开发数据上的运行仍要等本轮全部研究模块和必要离线检查就绪，当前不因入口存在就自动执行真实 192 次拟合。
+上述 `validate` 会实际拟合候选模型；不能把它当作仅检查文件格式的命令。真实开发数据上的运行仍要等全部研究模块和必要离线检查就绪，当前不因入口存在就自动执行真实 192 次拟合。
 
 运行包保留以下证据：
 

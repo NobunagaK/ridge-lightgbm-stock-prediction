@@ -219,6 +219,6 @@ Notebook的计算结果通过JSON送到独立绘图内核；缺失为 `None`，�
 
 每步内含手算/边界断言，失败应停止并查看具体输入。断言通过仅说明这些明确案例一致，不证明供应商数据永远正确、不证明特征有预测力，也不证明收益可交易。源代码的相关覆盖另见 [test_features_universe_panel.py](../../tests/test_features_universe_panel.py) 与 [test_calendar_labels.py](../../tests/test_calendar_labels.py)。
 
-沿用仓库已有[参考索引](reference_index.md)：J2支持历史股票池、公司行动和标识讨论；J7a/M7a用于缺失与预处理；J7b/M7b用于标签时点；J8用于量价特征角色；P1/P2用于当时已知信息与时间索引。本章新增合成数据、推导展开和练习，不宣称本轮重新逐页核对原书，也不把这些机制实验称为官方原案例复现。
+沿用仓库已有[参考索引](reference_index.md)：J2支持历史股票池、公司行动和标识讨论；J7a/M7a用于缺失与预处理；J7b/M7b用于标签时点；J8用于量价特征角色；P1/P2用于当时已知信息与时间索引。本章的合成数据、推导与练习为独立教学内容，教材依据限于索引中的核验范围；这些机制实验不是官方原案例复现。
 
 [返回学习入口](README.md) · [阶段2：时间分区与预处理原理](03_features_labels_splits.md)

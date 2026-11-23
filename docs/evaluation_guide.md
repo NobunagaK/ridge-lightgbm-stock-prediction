@@ -2,7 +2,7 @@
 
 本指南解释实际输入契约、调用方式、输出、核验和错误处理。统计原理、推导、反例与练习见[第 15 章](learning/15_evaluation_uncertainty.md)；详细范围与验收见[阶段 5 开发计划](stage_5_development_plan.md)；逐步合成实验见 [05_evaluation_uncertainty.ipynb](../notebooks/05_evaluation_uncertainty.ipynb)。四类材料分别维护，不能用一组命令代替完整学习。
 
-本轮在 `feat/evaluation-uncertainty` 开发，只做合成正确性检查与已有产物的受控评价。没有运行真实股票研究、没有解封测试或回测交易。代码落盘、定向/完整测试、Notebook 顺跑、人工审查与合并分开记录，实际状态见[开发记录](experiment_log.md)。
+阶段 5 在 `feat/evaluation-uncertainty` 开发，只做合成正确性检查与已有产物的受控评价。没有运行真实股票研究、没有解封测试或回测交易。代码落盘、定向/完整测试、Notebook 顺跑、人工审查与合并分开记录，实际状态见[开发记录](experiment_log.md)。
 
 ## 1. 环境与计算范围
 
@@ -207,7 +207,7 @@ JSON 必须有限；未定义数字写 null 并配原因，CSV 按约定保留�
 
 无效指标与程序错误要分开：合法短数据得到 `insufficient_contiguous_weeks` 可以是诚实完成的报告；损坏输入、违反模式或不一致的重算结果必须拒绝。不能靠把异常都捕获成“无显著改善”来隐藏实现问题。
 
-## 12. 教学、review 入口与导出
+## 12. 教学、运行版本与导出
 
 05 以十四个步骤展示手算、单位、周权重、种子、完整日历、分段抽样、两个协议、AR(1) 反例、判断边界、只读产物与成本。使用足够长的合成 2022—2023 预测实际运行预定区块预算，不拟合模型；人工固定预测的来源会明确标记。
 
@@ -215,7 +215,7 @@ JSON 必须有限；未定义数字写 null 并配原因，CSV 按约定保留�
 
 08 第 17 步改用公共统计接口。六周中间有洞形成两个三周片段时，正式 L=8/4/13 都不足；L=2 只作机制图，不“补救”正式区间。这让已有教学解释与实际工程规则一致。
 
-05/08 的默认 ref 与当前 Colab review 链接均使用 `feat/evaluation-uncertainty`；01—04 与总工作台继续 main。已有 checkout 不自动切分支，记录实际 SHA 和 dirty/source hashes。阶段 5 获明确合并授权后才同步这两本，不因上阶段 E 已合并而提前引用旧主干缺少的统计 API。
+05/08 的默认 ref 与当前 Colab 链接均使用 `feat/evaluation-uncertainty`；01—04 与总工作台继续 main。已有 checkout 不自动切分支，记录实际 SHA 和 dirty/source hashes。这两本需要包含阶段 5 统计 API 的版本；合入 main 后同步入口，不引用缺少这些接口的旧主干。
 
 图表显示用途、单位、周数、seed/协议和缺失原因；同一比较各敏感性设置全部保留。导出步骤 JSON、图表 PNG/PDF、声明的合成产物与哈希清单，排除凭据、环境、缓存和无关原始数据。实际 Notebook 内核运行、图表视觉检查、ZIP 核验以及 Colab 登录/Drive/下载分别记证据。
 

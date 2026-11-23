@@ -1,11 +1,21 @@
-# ridge-lightgbm-stock-prediction
-Stock return prediction and ranking with Ridge regression and LightGBM, using price-volume features, time-based validation, and transaction-cost-aware backtesting.
+# CS5487 课程项目 · 美股周度收益预测与排序
 
-当前阶段：**5：固定预测评价与统计不确定性，在 `feat/evaluation-uncertainty` 开发并等待独立复核。**阶段 1—4 与必做 E 已交付并经授权合入 main；本轮补充主线/E 的来源适配、共同周、种子层级、分段移动区块 bootstrap、只读评价包及四类教学材料。详细范围见[阶段 5 计划](docs/stage_5_development_plan.md)，实际运行、完整测试和对应提交 CI 证据见[开发记录](docs/experiment_log.md)。本轮未获合并授权，默认不创建 PR。成本回测、联合冻结和封存测试入口仍待阶段 6—7；没有真实股票模型研究结果。
+这是香港城市大学 CS5487 的自选监督学习课题。在相同的股票、价量特征和预测时点下，LightGBM 能否比课程中的岭回归（Ridge）更准确地预测下一周股票收益的高低次序？两种模型都预测从下一交易日开盘到下一次周度调仓开盘的收益。主要比较指标为周度横截面秩相关（Rank IC），同时用均方误差（MSE）检查收益预测的数值误差。
 
-这是学习项目，**详尽 Notebook、深入知识讲义、工程技术文档和详细项目计划均为核心交付**，与工程实现同步建设。不得因赶工或“文档精简”而降低覆盖和深度；具体要求见[教学标准](docs/learning/teaching_standard.md)与[阶段交付计划](docs/stage_delivery_plan.md)。
+## 课程交付与进度
 
-工程基础、学习 PDF、股票池与面板、时间分区与训练段预处理均已实现。开发流程为：在用途明确的分支完成修改、提交、推送和必要检查，保留分支供用户与 Neon 运行和审查；等待用户明确通知后才合并到 `main`。测试与 CI 通过不会自动触发合并，默认不创建 PR。后续开发按 **4 → E → 5 → 6 → 7**，E 为必做但不预设性能提升。先完成本轮范围内全部代码和离线正确性测试，再在 Codex 云端运行完整训练流程，最后在本机使用同一代码、数据与配置重训复现。具体范围、训练顺序和待办见[实施路线](docs/implementation_roadmap.md)。
+课程按六项分别评分，提案、技术正确性、实验、结果分析、报告和海报展示各占 5/30。课程规定由 2–3 人组队，由一位组员在 Canvas 提交。报告须说明各成员的实际贡献，使用第三方代码须标明出处。具体要求及周次见[课程任务书 §1.2](docs/PA-3-courseproject.pdf)。
+
+| 交付物 | 课程要求 | 本项目的材料与待办 |
+| --- | --- | --- |
+| 研究提案 | 第 10 周周五，至多一页，说明问题、方法、数据、评价和成功标准 | 已有[一页英文提案](docs/CS5487_Proposal.pdf)及[中文说明](docs/proposal_bilingual.md)。 |
+| 项目报告 | 第 14 周周日，至少 4 页，建议控制在 8 页以内。涵盖引言、方法、实验设置、结果与分析 | 真实行情实验完成后，比较两种模型的误差、排序、分年表现与典型成败案例，并说明局限。 |
+| 海报与展示 | 海报列入第 14 周周五提交清单。展示可选。争取 A 须参加展示，未展示最高为 B+ | 根据同一组最终结果选取图表，解释研究问题、实验设计和结论。 |
+| 源码 | 第 14 周周日，与报告一并提交 | [研究代码](src/stockrank)、[实验 Notebook](notebooks/README.md) 和[离线测试](tests)可供复核。 |
+
+**当前证据。** 已用真实行情完成 50 只股票的开发面板审计。模型开发验证、最终拟合、阶段 E 后训练及阶段 5 统计评价的代码均已用合成数据检验。正式的真实行情模型比较、含成本回测和 2024–2025 年封存测试仍待完成。[数据审计](docs/data_audit.md) · [实验记录](docs/experiment_log.md)
+
+Powell 启发的后训练是本项目已纳入的探索性扩展。课程主线以 Ridge 与 LightGBM 的公平比较及对结果的解释为先。扩展将如实报告改进、无提升或失败。自学部分按阶段提供详细计划、可逐步运行的 Notebook、深入知识讲义和工程指南，方便从数据清洗一路复现到结果分析。[实施路线](docs/implementation_roadmap.md) · [学习目录](docs/learning/README.md) · [阶段交付计划](docs/stage_delivery_plan.md)
 
 ## 开发环境
 
@@ -23,11 +33,11 @@ python -m pytest -q
 
 先学机制时，从[阶段 1：数据与特征](notebooks/01_data_and_features.ipynb)、[阶段 2：时间分区与预处理](notebooks/02_splits_preprocessing.ipynb)、[阶段 3：模型与验证](notebooks/03_models_validation.ipynb)开始。三本可独立启动，共 29 个固定合成教学步骤，包含手算、项目函数核对、图表、反例及练习；运行和下载方式见[Notebook 导航](notebooks/README.md)。阶段 3 会拟合小型合成模型，正式股票训练和完整 192 次网格不会由这些教学本自动启动。
 
-新增[阶段 4：最终拟合与持久化](notebooks/04_final_fit_persistence.ipynb)，共 13 步，连接[深入知识讲义](docs/learning/13_final_fit_persistence.md)与[工程操作/排错文档](docs/final_fit_guide.md)。**该本默认在合成数据上实际执行一次完整 192 次开发拟合，再进行 6 次最终拟合**；之后核对边界、预处理、B0/B1、新进程加载、篡改、版本不匹配和八规格冻结预测归档。相应单元重复运行会核验并复用本会话产物，重启建立新会话则重新运行。它不读取真实行情或封存测试，不改变正式研究预算。
+[阶段 4：最终拟合与持久化](notebooks/04_final_fit_persistence.ipynb)，共 13 步，连接[深入知识讲义](docs/learning/13_final_fit_persistence.md)与[工程操作/排错文档](docs/final_fit_guide.md)。**该本默认在合成数据上实际执行一次完整 192 次开发拟合，再进行 6 次最终拟合**；之后核对边界、预处理、B0/B1、新进程加载、篡改、版本不匹配和八规格冻结预测归档。相应单元重复运行会核验并复用本会话产物，重启建立新会话则重新运行。它不读取真实行情或封存测试，不改变正式研究预算。
 
-E 的[08 专项 Notebook](notebooks/08_powell_extension.ipynb)紧接阶段 4 学习，文件名 08 不表示要等阶段 7。它配套[深入讲义](docs/learning/14_powell_posttraining.md)、[工程技术指南](docs/posttraining_guide.md)和[详细展开计划](docs/stage_e_development_plan.md)，保留完整 18 步合成教学。E 原工程已合入 main；本轮第 17 步接入真实阶段 5 统计接口，08 与新增 05 暂使用 `feat/evaluation-uncertainty`，其新验收独立登记，不能沿用旧版本通过记录。
+E 的[08 专项 Notebook](notebooks/08_powell_extension.ipynb)紧接阶段 4 学习，文件名 08 不表示要等阶段 7。它配套[深入讲义](docs/learning/14_powell_posttraining.md)、[工程技术指南](docs/posttraining_guide.md)和[详细展开计划](docs/stage_e_development_plan.md)，保留完整 18 步合成教学。第 17 步调用阶段 5 的统计接口，用六周短序列说明为什么能算平均差值，却无法估计八周区块区间。
 
-新增[05 评价与不确定性 Notebook](notebooks/05_evaluation_uncertainty.ipynb)使用固定合成预测，逐步解释秩、单位、周权重、完整日历、种子层级和区块区间，默认不训练。它配套[第 15 章深入讲义](docs/learning/15_evaluation_uncertainty.md)、[评价技术指南](docs/evaluation_guide.md)和[阶段 5 详细计划](docs/stage_5_development_plan.md)。开发验证报告标为 `development_validation`，最终模型在开发历史上的报告标为 `in_sample`；都不能当作独立测试结论。
+[05 评价与不确定性 Notebook](notebooks/05_evaluation_uncertainty.ipynb)使用固定合成预测，逐步解释秩、单位、周权重、完整日历、种子层级和区块区间，默认不训练。它配套[第 15 章深入讲义](docs/learning/15_evaluation_uncertainty.md)、[评价技术指南](docs/evaluation_guide.md)和[阶段 5 详细计划](docs/stage_5_development_plan.md)。开发验证报告标为 `development_validation`，最终模型在开发历史上的报告标为 `in_sample`；都不能当作独立测试结论。
 
 专项本末格默认只保存教学 ZIP；在 Colab 设置 `DOWNLOAD_ZIP = True` 可请求浏览器下载。下载失败时归档仍保留，可按输出路径从文件列表保存；请核对浏览器实际下载结果。
 
@@ -45,7 +55,7 @@ E 的[08 专项 Notebook](notebooks/08_powell_extension.ipynb)紧接阶段 4 学
 
 Notebook 使用 uv 准备 Python 3.12 项目虚拟环境，通过子进程执行核心代码；无需把工程依赖装进 notebook 内核，也不需要 GPU。默认合成数据路径不访问 Yahoo，首次安装依赖和克隆仓库仍可能联网。真实模式使用冻结的 `configs/universe.csv`，不自动重选正式股票池；重新下载不等于复现已有快照。
 
-总工作台显示数据审计、面板样例、四折统计及训练/验证极值的预处理前后数值，保存 `run_summary.json` 和本次输出 ZIP，可选 Drive 备份。**总工作台默认不拟合预测模型；可选的合成验证调用同一套完整192次搜索代码并归档全部候选。**真实行情的开发实验、最终拟合及回测尚未进行；阶段 4 合成拟合见上述独立入口。云端合成执行与实际 Colab 登录、Drive 挂载是不同的验证；后者仍需用户与 Neon 实机审查。阶段 4 已按用户明确授权合并；后续工作仍逐分支复核，由用户明确通知后才合并。
+总工作台显示数据审计、面板样例、四折统计及训练/验证极值的预处理前后数值，保存 `run_summary.json` 和本次输出 ZIP，可选 Drive 备份。**总工作台默认不拟合预测模型；可选的合成验证调用同一套完整192次搜索代码并归档全部候选。**真实行情的开发实验、最终拟合及回测尚未进行；阶段 4 合成拟合见上述独立入口。私有仓库登录、Drive 挂载和浏览器下载仍待在 Colab 网页实测。
 
 第 11 节还提供四折时间轴、V1 训练特征相关矩阵、截尾/标准化对照和开发期年度标签分布，保留缺失标签统计。图表分别保存为 PNG/PDF，并生成独立 EDA ZIP；第 10 节的工程 ZIP 不包含这些后续文件。绘图使用独立 notebook 内核的 Matplotlib，Colab 通常已提供，本地缺少时按[第 9 章 §9.9](docs/learning/09_colab_workflow.md#99-用四组-eda-图检查数据与预处理)安装；不改变项目锁定依赖。合成图明确标注来源，不能作为真实市场研究结果。
 
@@ -119,13 +129,12 @@ finance.yahoo.com
 - [两本书与项目的对应关系](docs/learning/book_alignment.md) / [原书与源码索引](docs/learning/reference_index.md)：已核对 MLFT 第三版和 Powell 2022 的关键页，记录官方代码版本及迁移差异。
 - [Powell 教材机制实验](docs/learning/08_book_labs.md)：可离线运行 SPSA、Gaussian 策略梯度与 KL 的独立 NumPy 核对。
 - [模型实现方式与 Ridge 教学例子](docs/learning/04_models.md)：正式基线使用本地模型库，项目负责数据和实验流程。
-- [项目开发约定](AGENTS.md)：每个阶段同步维护学习文档，关键逻辑注释保持简洁。
-- [新版 proposal 源稿与中文说明](docs/proposal_bilingual.md) / [英文一页 PDF](docs/CS5487_Proposal.pdf)：保留提交时的主线与有条件扩展表述；当前开发已按用户新决定将 E 列为必做，不追改历史提交版。
+- [新版 proposal 源稿与中文说明](docs/proposal_bilingual.md) / [英文一页 PDF](docs/CS5487_Proposal.pdf)：记录提案中的主线和有条件扩展设计。后续实施范围见扩展研究协议。
 - [主研究开发计划](docs/research_development_plan.md)
 - [Powell 后训练研究协议](docs/powell_prediction_posttraining_research_plan.md) / [阶段 E 详细展开计划](docs/stage_e_development_plan.md) / [工程技术指南](docs/posttraining_guide.md) / [深入讲义](docs/learning/14_powell_posttraining.md)
 - [测试集接触记录](docs/holdout_access_log.md)
 
-本阶段实施 E，之后依次开发配对统计评价、成本回测、联合冻结与封存测试、完整复现入口。E 沿用五组对照、144 条核心开发曲线、576 个登记节点、18 条消融和五个最终种子，NumPy CPU float64 不增加依赖或削减预算。`plan-validation`、`validate`、`verify-validation`、`fit-final`、`verify-final-models` 和开发期 `predict` 已实现；`freeze`、`evaluate-test`、`build-report-assets` 尚未实现。真实行情192次搜索仍等全部研究代码与离线检查完成后执行。
+阶段 5 已实现配对统计评价。余下的工程工作是阶段 6 的成本回测与阶段 7 的协议冻结、封存测试和整体复现。E 沿用五组对照、144 条核心开发曲线、576 个登记节点、18 条消融和五个最终种子，NumPy CPU float64 不增加依赖或削减预算。`plan-validation`、`validate`、`verify-validation`、`fit-final`、`verify-final-models` 和开发期 `predict` 已实现；`freeze`、`evaluate-test`、`build-report-assets` 尚未实现。真实行情192次搜索仍等全部研究代码与离线检查完成后执行。
 
 阶段 E 的核心入口为 `plan-posttraining`、`validate-posttraining`、`verify-posttraining`、`fit-final-posttraining`、`verify-final-posttraining`、`predict-posttraining` 与 `verify-predictions-posttraining`；另有独立模拟诊断 `diagnose-posttraining` 和 `verify-posttraining-diagnostics`，共九个。开发与诊断各自使用 `--resume` 恢复原包。计划命令不拟合；完整合成编排使用 `validate-posttraining --panel <合成面板包> --teaching`，保留全网格身份但预算为正式值的 1/8，不能冒充正式选择。完整命令、产物和恢复方式见[后训练技术指南](docs/posttraining_guide.md)；当前权威注册来源是 [protocol.py](src/stockrank/posttraining/protocol.py)，并无额外 YAML 配置入口。最终 E 模型包仍记录 `joint_protocol_frozen=false`，不授权访问测试期。
 
@@ -135,7 +144,7 @@ finance.yahoo.com
 
 503 个当前 S&P 500 候选按 2015 年有效日数、预热能力、中位日成交金额及发行人去重规则冻结为 50 股。来源、版本和 SHA-256 见 [candidate_source.json](configs/candidate_source.json)，名单见 [universe.csv](configs/universe.csv)，全部入选/排除理由见 [universe_selection.csv](configs/universe_selection.csv)。这是回顾性固定样本，存在生存者偏差，不是历史成分股重建。
 
-PR #3 审计记录中的实际开发快照包含 50 股 × 2,264 个交易日，共 113,200 行；周度面板为 417 周、20,850 行、15 个特征。各周 50 股信号资格均合格；最后一周的 50 个标签跨入 2024 年，保留为空，未请求测试期价格。20,800 个可用标签仍须通过本阶段每轮训练截止时间的过滤，不能直接整表训练。
+已审计的实际开发快照包含 50 股 × 2,264 个交易日，共 113,200 行；周度面板为 417 周、20,850 行、15 个特征。各周 50 股信号资格均合格；最后一周的 50 个标签跨入 2024 年，保留为空，未请求测试期价格。20,800 个可用标签仍须通过本阶段每轮训练截止时间的过滤，不能直接整表训练。
 
 ```bash
 # 已有本地快照：离线检查，不重新访问行情服务
