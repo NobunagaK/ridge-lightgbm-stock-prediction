@@ -3,6 +3,7 @@
 import argparse
 import sys
 
+from stockrank.evaluation import cli as evaluation_cli
 from stockrank.config import load_config
 from stockrank.data import prepare_data, verify_snapshot
 from stockrank.universe import freeze_universe
@@ -56,8 +57,11 @@ def main(argv=None) -> int:
     predict.add_argument("--specifications", nargs="+", choices=PREDICTION_SPECIFICATIONS)
     predict.add_argument("--output-dir", default="artifacts/predictions")
     register(commands)
+    evaluation_cli.register(commands)
     args = parser.parse_args(argv)
     try:
+        if args.command in evaluation_cli.COMMANDS:
+            return evaluation_cli.dispatch(args)
         if args.command in POSTTRAINING_COMMANDS:
             return dispatch(args)
         if args.command in {"fit-final", "verify-final-models"}:

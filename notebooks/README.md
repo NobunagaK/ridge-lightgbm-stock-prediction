@@ -9,9 +9,10 @@
 | [03_models_validation.ipynb](03_models_validation.ipynb) | Ridge 如何收缩，树如何分裂，提升如何修正残差，如何选择一个固定候选？ | [模型与选择实验](../docs/learning/12_models_validation_lab.md) |
 | [04_final_fit_persistence.ipynb](04_final_fit_persistence.ipynb) | 怎样由核验过的开发选择得到六个最终模型，并证明保存、加载和基准输入口径一致？ | [最终拟合与持久化讲义](../docs/learning/13_final_fit_persistence.md)；命令和排错另见[技术指南](../docs/final_fit_guide.md) |
 | [08_powell_extension.ipynb](08_powell_extension.ipynb) | 如何从 Ridge 初始化构造 Gaussian/Rank IC/KL 目标，比较 SPSA、PG 和三组对照，并保存恢复？ | [Powell 深入讲义](../docs/learning/14_powell_posttraining.md)；另见[技术指南](../docs/posttraining_guide.md)与[展开计划](../docs/stage_e_development_plan.md) |
+| [05_evaluation_uncertainty.ipynb](05_evaluation_uncertainty.ipynb) | 固定预测怎样转成共同周差值、分段区间、年度与种子报告，哪些结论仍不能确认？ | [评价深入讲义](../docs/learning/15_evaluation_uncertainty.md)；[技术指南](../docs/evaluation_guide.md)；[详细计划](../docs/stage_5_development_plan.md) |
 | [colab_workflow.ipynb](colab_workflow.ipynb) | 怎样在固定输入上贯通工程、检查产物并运行可选的合成完整验证？ | [总工作台操作](../docs/learning/09_colab_workflow.md) |
 
-建议先逐段读和运行阶段 1、2、3 的专项本，再学习阶段 4 的最终拟合、保存恢复与审计，接着学习 E 的 08 本，之后再进入阶段 5、6、7，最后回到总工作台识别相同概念在完整流程中的位置。08 是保留文件名，不是开发或学习顺序。五个专项本均可独立启动，不必先运行其他本或准备真实股票快照。阶段 4 自行生成合成面板，并运行完整的合成验证与最终拟合，其开销与状态依赖不同于前三本，详见下文。学习记录中的代码版本和合成来源须保留。
+建议先逐段读和运行阶段 1、2、3 的专项本，再学习阶段 4 的最终拟合、保存恢复与审计，接着学习 E 的 08 本，再运行阶段 5 的 05 本，之后进入阶段 6、7，最后回到总工作台识别相同概念在完整流程中的位置。08 是保留文件名，不是开发或学习顺序。六个专项本均可独立启动，不必先运行其他本或准备真实股票快照。阶段 4 自行生成合成面板，并运行完整的合成验证与最终拟合，其开销与状态依赖不同于前三本，详见下文。学习记录中的代码版本和合成来源须保留。
 
 ## 在 Colab 或本地打开
 
@@ -19,12 +20,13 @@
 - [Colab：阶段 2](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/02_splits_preprocessing.ipynb)
 - [Colab：阶段 3](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/03_models_validation.ipynb)
 - [Colab：阶段 4](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/04_final_fit_persistence.ipynb)
-- [Colab：阶段 E](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/08_powell_extension.ipynb)
+- [Colab：阶段 E](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/feat/evaluation-uncertainty/notebooks/08_powell_extension.ipynb)
+- [Colab：阶段 5](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/feat/evaluation-uncertainty/notebooks/05_evaluation_uncertainty.ipynb)
 - [Colab：总工作台](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb)
 
 私有仓库的页面授权与运行时 clone 是两个环节。若 Colab 无法直接打开，可从 GitHub 下载 `.ipynb` 后上传 Colab；克隆时仍需要本仓库 `Contents: Read` 的只读 token。Notebook 隐藏输入 token，通过临时 `GIT_ASKPASS` 传递，不写入 URL、配置或输出。已有 checkout 可以通过 `REPO_PATH` 指定，也会自动从当前目录向上寻找；不会自动 pull、切换分支或覆盖本地修改。`EXPECTED_COMMIT` 可固定需要复核的完整 SHA。
 
-阶段 4 经 Neon 复核与用户授权，已以 `2991bf1` 合入 main。**阶段 E 已完成 Neon 复核，用户已明确授权合并；本轮总工作台和 08 本同步回 `main`，六本 Notebook 的默认 `REPO_REF` 与 Colab 链接统一为 `main`。**总工作台依赖的 `snapshot_provenance` 随 E 工程进入主干，Notebook 与运行源码版本仍须一致；旧 checkout 需核对是否包含 E 合并和入口更新。复核指定 checkout 时可用 `REPO_PATH`，并用 `EXPECTED_COMMIT` 核对版本。已有 checkout 不会自动更新或切分支，复现时仍需记录实际 commit。历史实验记录保留当时的分支和提交，不改写成当时已经合并。
+阶段 1—4 和 E 已经复核并按用户授权合入 main。当前新增 05 及接入统计接口的 08 需要尚在审查分支上的代码，**这两本的 `REPO_REF` 和 Colab 入口使用 `feat/evaluation-uncertainty`；01—04 与总工作台继续使用 `main`。**本轮实现授权不等于合并授权。复核指定 checkout 时可用 `REPO_PATH` 与 `EXPECTED_COMMIT`；已有 checkout 不会自动更新或切换。历史实验记录保留当时版本，不把旧 main 执行证据解释为当前开发版本已通过。
 
 本地 Jupyter 使用项目 `.venv` **之外**的独立内核。共享启动代码检查解释器边界后，用 uv 0.13.6 和 `uv.lock` 建立项目 Python 3.12 环境；每个 `lab.run(...)` 在这个环境的独立子进程中计算。内核只负责控制、表格和 Matplotlib 绘图；首次克隆/安装可能联网，教学计算不请求行情。Colab 通常自带 Matplotlib，本地缺少时在独立内核运行 `%pip install matplotlib`，不加入工程依赖锁。
 
@@ -36,7 +38,9 @@
 
 阶段 4 的预测入口只处理开发面板，不拟合或评分；B0 的常数预测仅供 MSE，B1 的原始 `ret_20` 仅供排序，不由裁剪或标准化改变分数。加载接受原始特征列并在内部复用冻结参数；当记录的软件版本不一致时拒绝恢复，应回到锁定环境核对。只读文件、哈希检查和新进程一致各自提供有限证据，不能代替可信来源、独立重训或最终研究评价。
 
-**阶段 E 的默认行为：18 步合成教学。**使用现有 NumPy CPU float64 环境，学习分区/初始化、双重资格门槛、Gaussian/Rank IC/KL、SPSA、PG/LOO、C-RANK、完整预算表、失败与恢复、严格加载及证据导出；实际运行缩短步数的五组合成训练。教学模式及缩短预算明确留档，不能冒充 144 条核心研究曲线或正式模型选择。每步无放回抽 8 个完整周，信号合格至少 40 股后才考虑排序，其中成熟有限标签至少 2 股且目标非常数；监督 Ridge 拟合不套用排序周门槛。本轮最终版 E 独立 Jupyter 内核的 21 个代码格、18 步全部通过，固定 B 探针与完整 A+B 置乱重训已实际执行，19 对 PNG/PDF 和 342 成员 ZIP 校验通过，见[审核清单](../docs/stage_e_review_checklist.md)。六本最终版共 93 个代码格均已顺序执行；最终全量 pytest 和对应提交远程 CI 分别以开发记录与 GitHub Actions 为准。Colab UI 与真实实验仍待各自验证。
+**阶段 E 的默认行为：18 步合成教学。**使用现有 NumPy CPU float64 环境，学习分区/初始化、双重资格门槛、Gaussian/Rank IC/KL、SPSA、PG/LOO、C-RANK、完整预算表、失败与恢复、严格加载及证据导出；实际运行缩短步数的五组合成训练。教学模式及缩短预算明确留档，不能冒充 144 条核心研究曲线或正式模型选择。每步无放回抽 8 个完整周，信号合格至少 40 股后才考虑排序，其中成熟有限标签至少 2 股且目标非常数；监督 Ridge 拟合不套用排序周门槛。阶段 E 合并前最终版独立 Jupyter 内核的 21 个代码格、18 步全部通过，固定 B 探针与完整 A+B 置乱重训已实际执行，19 对 PNG/PDF 和 342 成员 ZIP 校验通过，见[审核清单](../docs/stage_e_review_checklist.md)。当时六本最终版共 93 个代码格均已顺序执行；这不覆盖本轮修改后的 08 或新增 05，其执行证据另行登记。最终全量 pytest 和对应提交远程 CI 分别以开发记录与 GitHub Actions 为准。Colab UI 与真实实验仍待各自验证。
+
+**阶段 5 的默认行为：14 步固定合成预测教学，零模型拟合。**约 103 个开发周、每周 50 股、完整主线 8 规格与 E 17 预测器，调用共享统计函数执行登记的 2,000/5,000 次区块重抽样。可选 `MAINLINE_SOURCE`、`POSTTRAINING_SOURCE` 接收已有且通过核验的 synthetic 预测包，演示正式来源适配、归档重算与篡改拒绝；不填路径时，默认人工预测模式不伪称来自已训练模型。08 第 17 步保留六个周、两个三周片段：登记 L=8/4/13 都因短段拒估，L=2 仅作机制示意，不能用来替代正式区间。新 Notebook、修改后的 08、全量测试及 Colab UI 分别验收，证据见开发记录。
 
 ## 中间结果与下载
 
@@ -48,9 +52,9 @@
 
 ## 共享代码与检查边界
 
-- [_teaching_bootstrap.py](_teaching_bootstrap.py)：专项本共用的启动单元源文件，只包含仓库定位/安全克隆和共享环境调用；更改时同步所有引用它的 notebook，测试会核对一致性。阶段 1—4 与 E 的默认 `REPO_REF` 均为 `main`，复核特定版本时使用 `EXPECTED_COMMIT`。
+- [_teaching_bootstrap.py](_teaching_bootstrap.py)：专项本共用的启动单元源文件，只包含仓库定位/安全克隆和共享环境调用；更改时同步所有引用它的 notebook，测试会核对一致性。01—04 默认 `REPO_REF` 为 `main`，05/08 为 `feat/evaluation-uncertainty`，复核特定版本时使用 `EXPECTED_COMMIT`。
 - [teaching.py](teaching.py)：共享的环境、调用、展示、保存与归档，不实现模型或特征算法。
-- [lesson_runner.py](lesson_runner.py)：只接受已登记的阶段 1—4 与 E 教学模块，在项目环境执行、拒绝教学步骤中的 Python socket 请求，并写入严格 JSON。阶段 4 显式接收本会话工作目录，读回产物前再次检查。
+- [lesson_runner.py](lesson_runner.py)：只接受已登记的阶段 1—5 与 E 教学模块，在项目环境执行、拒绝教学步骤中的 Python socket 请求，并写入严格 JSON。阶段 4 显式接收本会话工作目录，读回产物前再次检查。
 - [lessons/](lessons/)：各阶段独立合成实验。正式计算复用 `src/stockrank/`；手算参考明确注明适用条件，不冒充完整正式模型。
 
 运行步骤中的检查只支持其所验证的机制、边界或接口；不证明股票预测有效。Notebook 顺序执行、离线测试、Colab 私库认证和浏览器下载分别记录证据，不能用其中一项通过代替其他项。阶段 4 已按授权合并；阶段 E 也已完成 Neon 复核并获用户明确合并授权，Colab 网页交互仍待实机验证，真实行情训练与最终研究实验尚未运行；具体复核、运行和合并记录见[开发记录](../docs/experiment_log.md)。

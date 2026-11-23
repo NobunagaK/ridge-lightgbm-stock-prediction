@@ -17,6 +17,7 @@ import pandas as pd
 
 from stockrank.data import _error, _json, sha256_file, verify_snapshot
 from stockrank.features import FEATURE_GROUPS
+from stockrank.panel import SOURCE_MANIFEST_NAME, retained_panel_provenance
 from stockrank.persistence import load_model, save_model, verify_model
 from stockrank.models import candidate_grid, fit_model
 from stockrank.preprocessing import FoldPreprocessor
@@ -105,6 +106,15 @@ def _validate_selection_copy(root):
             raise ValueError(f"Fold source provenance mismatch: {filename}")
     if panel["files"].get("panel.csv") != sha256_file(inputs / "panel.csv"):
         raise ValueError("Panel source provenance mismatch")
+    retained = inputs / SOURCE_MANIFEST_NAME
+    # A legacy final-model package may lack bytes its source fold once retained.
+    # When present, verify both the validation/fold chain and the panel binding.
+    if retained.exists() or retained.is_symlink():
+        digest = sha256_file(retained)
+        if (source["files"].get("inputs/folds/" + SOURCE_MANIFEST_NAME) != digest
+                or folds["files"].get(SOURCE_MANIFEST_NAME) != digest):
+            raise ValueError("Final-fit retained source provenance mismatch")
+        retained_panel_provenance(inputs, folds, panel)
 
     plan = _read(inputs / "validation_plan.json")
     trials = _read(inputs / "validation_trials.json")
@@ -159,6 +169,9 @@ def fit_final_models(validation_dir, output_dir="artifacts/final_models", *, pro
     inputs.mkdir(parents=True, exist_ok=False)
     for saved, original in _SOURCE_FILES.items():
         shutil.copyfile(source / original, inputs / saved)
+    optional_source = source / "inputs/folds" / SOURCE_MANIFEST_NAME
+    if optional_source.is_file():
+        shutil.copyfile(optional_source, inputs / SOURCE_MANIFEST_NAME)
     _validate_selection_copy(output)
     split.assignments.to_csv(output / "membership.csv", index=False, lineterminator="\n")
     _json(output / "split.json", split.metadata)

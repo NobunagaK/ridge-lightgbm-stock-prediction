@@ -92,6 +92,28 @@ def resolve_panel_provenance(manifest, *, source_manifest=None, source_digest=No
     return result
 
 
+def retained_panel_provenance(root, artifact_manifest, panel_manifest, *, prefix=""):
+    """Validate optional source bytes retained by downstream development artifacts.
+
+    Legacy artifacts that retained only the panel's source hash remain unknown.
+    A present source must be registered and bound to that exact panel; an added
+    but unregistered JSON file must never upgrade an unknown origin to market.
+    """
+    relative = prefix + SOURCE_MANIFEST_NAME
+    retained = Path(root) / relative
+    source, digest = None, None
+    if relative in artifact_manifest.get("files", {}) or retained.exists() or retained.is_symlink():
+        if (relative not in artifact_manifest.get("files", {}) or retained.is_symlink()
+                or not retained.is_file()):
+            raise ValueError("Retained panel source must be an ordinary registered file")
+        digest = sha256_file(retained)
+        if (digest != artifact_manifest["files"][relative]
+                or panel_manifest.get("files", {}).get(SOURCE_MANIFEST_NAME) != digest):
+            raise ValueError("Retained panel source SHA-256 differs from its source panel binding")
+        source = json.loads(retained.read_text())
+    return resolve_panel_provenance(panel_manifest, source_manifest=source, source_digest=digest)
+
+
 def panel_provenance(path, *, source_snapshot=None):
     """Verify a new embedded source or an explicitly supplied bound legacy source."""
     root = Path(path)

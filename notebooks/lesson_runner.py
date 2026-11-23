@@ -9,7 +9,7 @@ import sys
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--lesson", choices=("stage1", "stage2", "stage3", "stage4", "stage_e"), required=True)
+    parser.add_argument("--lesson", choices=("stage1", "stage2", "stage3", "stage4", "stage5", "stage_e"), required=True)
     parser.add_argument("--step", required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
@@ -22,7 +22,7 @@ def main(argv=None):
     sys.addaudithook(no_network)
     module = importlib.import_module("lessons." + args.lesson)
     data = (module.run_step(args.step, work_dir=args.output.parent / (args.lesson + "_work"))
-            if args.lesson in {"stage4", "stage_e"} else module.run_step(args.step))
+            if args.lesson in {"stage4", "stage5", "stage_e"} else module.run_step(args.step))
     if not isinstance(data, dict):
         raise TypeError("A lesson step must return a JSON record")
     record = {"schema_version": 1, "lesson": args.lesson, "step": args.step,

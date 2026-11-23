@@ -21,6 +21,7 @@ LESSONS = {
     "stage2": "02_splits_preprocessing.ipynb",
     "stage3": "03_models_validation.ipynb",
     "stage4": "04_final_fit_persistence.ipynb",
+    "stage5": "05_evaluation_uncertainty.ipynb",
     "stage_e": "08_powell_extension.ipynb",
 }
 UV_VERSION = "0.13.6"

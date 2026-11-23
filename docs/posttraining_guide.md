@@ -326,7 +326,7 @@ score_norm, y_pred_return, eligible, status
 
 包内保留源面板/清单、模型来源清单、17 个小型预测器副本、`models.json`、`policies.json` 和 `predictions.csv`。政策明确 Rank IC 使用 score、MSE/MAE 使用收益预测、`ensemble=false`、`metrics_computed=false`。核验从保留预测器重新生成分数和收益，以 `atol=rtol=1e-12` 核对，同时核对行键、顺序、方法、种子、资格与缺失状态。
 
-此步骤不计算完整研究统计。阶段 5 接收这些预测，处理共同周、配对差、按年报告及预定统计；阶段 6 处理持仓与交易成本；阶段 7 实现主线与 E 联合冻结和封存测试访问。E 的两个主随机比较采用预定的 8 周 block、5,000 次、固定种子与 97.5% Bonferroni 区间；主线区间仍保持原有协议。这里说明交接契约，不宣称这些后续模块已经实现。
+E 预测步骤不计算完整研究统计。本轮阶段 5 的 [evaluation 模块](../src/stockrank/evaluation/)接收已核验的 E 开发预测或开发验证包，处理共同周、配对差、年度/seed 报告和登记区间；操作及字段见[评价技术指南](evaluation_guide.md)。H1/H2 仍为 8 周、5,000 次、固定种子及 97.5% 区间，4/13 周敏感性全部报告，主线使用自己的固定协议。阶段 6 成本回测与阶段 7 联合冻结/封存测试访问仍待实现，开发描述不能成为确认性测试。
 
 ## 12. 常见故障与处理顺序
 
@@ -351,7 +351,7 @@ score_norm, y_pred_return, eligible, status
 
 学习入口是 18 步 Notebook。按参数单元选择当前可审查分支，使用 CPU 即可；项目计算环境与 Notebook 展示内核分开，避免在正在执行的项目内核里再次 `uv sync`。每个实验解释图、手算和中间表，导出明确标识为 synthetic，不从合成图推断市场收益。
 
-阶段 E 已完成 Neon 复核并获用户明确合并授权，本轮六本 Notebook 的默认 `REPO_REF` 和 Colab 链接统一回 main。开发期使用 `feat/powell-extension` 的执行证据仍按当时版本保留；已有 checkout 不自动更新，运行前应核对实际提交是否包含 E 工程及入口更新。此次入口切换不改变计算方法或正式训练预算。
+E 原工程与教学已经 Neon 复核并按授权合入 main。当前阶段 5 将 08 的统计步骤接入新的共享 API，因此 08 与 05 的 `REPO_REF` 和 Colab 入口为 `feat/evaluation-uncertainty`，01—04 及总工作台继续 main。已有 checkout 不自动更新或切换，须核对版本；修改后的 08 应重新验收，不套用下文旧版本证据。
 
 Notebook 依次覆盖问题、双时钟、分段、资格、初始化、归一化、Gaussian、KL、SPSA、PG/LOO、Adam/C-RANK、五组、尺度陷阱、完整注册搜索、消融、恢复、统计交接和资源。完整网格展示不能只画四组示意后省掉注册计划；统计步骤的合成配对差及缺周分块示意，也不冒充已经执行 5,000 次 bootstrap 的研究区间。
 
@@ -382,7 +382,7 @@ python -m pytest tests/posttraining
 
 交付时分别登记工程实现、离线测试、18 步 Notebook、知识讲义、工程指南、展开计划、真实训练、Colab 实机、Neon 复核和用户合并状态。任何一栏通过都不能替代其他栏。提交前复查 README、计划及入口，说明更新内容与无需修改部分的理由；只有明确授权后才合并开发分支。
 
-本轮主线/扩展定向检查和六本最终版 Notebook 已通过：01—04 共 56 个代码格，08 为 21 个代码格/18 步，总工作台 16 个代码格，共 93 格。图表、导出哈希/CRC、完整模拟诊断及旧包只读核验分别见[审核清单第 5 节](stage_e_review_checklist.md#5-本轮已确证的专项证据)。最终全量 pytest 和对应提交远程 CI 的结果以[开发记录](experiment_log.md)及 GitHub Actions 为准，不预填总数。未运行真实股票训练，也未实测 Colab 浏览器认证/下载。
+阶段 E 合并前的主线/扩展定向检查和当时六本最终版 Notebook 已通过：01—04 共 56 个代码格，08 为 21 个代码格/18 步，总工作台 16 个代码格，共 93 格。图表、导出哈希/CRC、完整模拟诊断及旧包只读核验分别见[审核清单第 5 节](stage_e_review_checklist.md#5-本轮已确证的专项证据)。最终全量 pytest 和对应提交远程 CI 的结果以[开发记录](experiment_log.md)及 GitHub Actions 为准，不预填总数。未运行真实股票训练，也未实测 Colab 浏览器认证/下载。
 
 ## 15. 已知关系与完整打乱训练标签的独立诊断
 

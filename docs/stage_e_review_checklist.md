@@ -1,5 +1,7 @@
 # 阶段 E 复核清单：行为、证据与交付边界
 
+本页为阶段 E 合并时的历史复核记录。下文“本轮”、六本默认 main、93 个代码格及链接检查数字均指当时版本；当前阶段 5 新增 05 并修改 08，实际分支与新验收见[阶段 5 计划](stage_5_development_plan.md)和[Notebook 导航](../notebooks/README.md)，不将旧证据覆盖新版本。
+
 复核基线：`d84142b`。本页维护本轮复核发现与修订要求，不代替测试报告。代码修订、定向测试、完整离线检查、Notebook 顺序执行、Neon/用户复核和合并分别登记；实际执行证据及最终汇总见[开发记录](experiment_log.md)。阶段 E 已完成 Neon 复核，用户已明确授权本轮合并，六本 Notebook 入口同步为 main。合并依据本次明确授权，不因修复或 CI 通过自动触发；未运行真实行情训练或解封测试。
 
 详细设计见[阶段 E 展开计划](stage_e_development_plan.md)，研究约束见[扩展协议](powell_prediction_posttraining_research_plan.md)，操作契约见[工程指南](posttraining_guide.md)，原理、反例和练习见[第 14 章](learning/14_powell_posttraining.md)。四类交付均须覆盖受影响部分，不能以一张检查表替代讲义或教学实验。

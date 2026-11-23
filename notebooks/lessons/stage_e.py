@@ -773,18 +773,27 @@ Path(sys.argv[3]).write_text(json.dumps({"scores":p.predict_scores(x).tolist(),"
 
 
 def _statistical_contract(root):
-    # This is an explicit illustrative table, not a bootstrap implementation or CI.
+    from stockrank.evaluation.bootstrap import paired_interval
+
+    # Keep the deliberately short calendar: the production API must refuse its primary CI.
     dates = pd.to_datetime(["2020-01-03", "2020-01-10", "2020-01-17", "2020-01-31", "2020-02-07", "2020-02-14"])
     differences = np.array([[.01, .02, -.01], [.00, .01, .02], [-.02, .00, -.01],
                             [.03, .02, .01], [.01, -.01, .02], [-.01, .00, .01]])
     rows = [{"week": date, "seed11_difference": a, "seed29_difference": b, "seed47_difference": c,
              "seed_mean_difference": np.mean([a, b, c]), "continuous_segment": 0 if i < 3 else 1}
             for i, (date, (a, b, c)) in enumerate(zip(dates, differences))]
+    mondays = dates - pd.to_timedelta(dates.day_of_week, unit="D")
+    ordinals = ((mondays - pd.Timestamp("1970-01-05")).days // 7).to_numpy()
+    intervals = {str(length): paired_interval(ordinals, differences.mean(axis=1),
+        block_length=length, repetitions=5000, seed=20261109, confidence=.975) for length in (8, 4, 13)}
+    mechanism = paired_interval(ordinals, differences.mean(axis=1), block_length=2,
+        repetitions=500, seed=548705, confidence=.95)
     return {"rows": rows, "illustrative_week_equal_mean": differences.mean(axis=1).mean(),
             "market_weeks": len(rows), "algorithm_seeds": 3,
             "planned_primary_block_weeks": 8, "planned_resamples": 5000,
-            "bootstrap_executed": False, "confidence_interval": None,
-            "interpretation": "Stage5 integration contract only: six artificial weeks, a missing calendar week, and paired seed differences. No inferential claim or implemented bootstrap is implied."}
+            "bootstrap_executed": True, "confidence_interval": None, "registered_intervals": intervals,
+            "separate_L2_mechanism": mechanism, "actual_resampled_repetitions": mechanism["resampled_repetitions"],
+            "interpretation": "The implemented Stage5 API refuses L8/L4/L13 for two length-3 segments. L2 is a separately labeled mechanism, never a replacement primary CI. Three teaching seeds are not five final seeds."}
 
 
 def _resources(root):

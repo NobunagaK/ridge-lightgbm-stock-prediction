@@ -422,7 +422,17 @@ v2 checkpoint 增加发布代次与中断侧记录，尽量把“更新已算好
 
 主要比较为 E-PG−C-SUP 与 E-SPSA−C-SUP。最终每周先对五个种子的 IC 差值平均，再按周平均。五个训练种子反映优化随机性，不是五条独立市场历史；先平均 IC 也不是先平均预测形成交易集成。
 
-E 预定使用 8 周连续时间块、5,000 次重抽样、种子 20261109；两项主要比较各报告双侧 97.5% 百分位区间，并完整报告 4/13 周敏感性。主线的 4 周、2,000 次与 95% 规则保持独立。抽样保留方法/种子配对，不跨缺失周拼接时间块；这些统计原语由阶段 5 统一实现，阶段 E Notebook 的分块示意不冒充已计算的置信区间。
+E 预定使用 8 周连续时间块、5,000 次重抽样、种子 20261109；两项主要比较各报告双侧 97.5% 百分位区间，并完整报告 4/13 周敏感性。主线的 4 周、2,000 次、种子 42 与 95% 规则保持独立。阶段 5 的 [paired_interval](../../src/stockrank/evaluation/bootstrap.py) 在各连续段内抽非环形重叠块，每段恢复原长度后合并求均值，保留共同周索引，不跨缺失周拼接。完整推导、手算与短段状态见[第 15 章](15_evaluation_uncertainty.md)。
+
+H1/H2 主比较族使用 C-SUP 与全部实际 PG/SPSA 种子的共同周。开发验证是三个种子，最终拟合是五个；一个种子缺失时不能只平均余下者。覆盖分母来自完整 XNYS 入场年历，不是删除缺失后剩下的表；超过 5% 缺周标不稳定，恰好 5% 不因浮点误差误判。开发验证参与过配置选择，最终模型对开发历史的输出是样本内，阶段 5 对两者均不授权最终测试改善结论。
+
+### 第 17 步的六周为什么应该拒绝区间
+
+08 Notebook 的已有例子为六周、两个 3 周连续段。实际调用生产函数时，L=8 主区间和 L=4、13 敏感性均返回 `insufficient_contiguous_weeks`：描述均值保留、区间上下界为空、实际重采样次数为 0。不能为了画出一条区间临时把主块长换成 2，也不能把两个段拼成六个连续周。
+
+例如六周配对差值可正常相加再除 6；这回答“已观察的六周平均怎样”，并不意味着这些时间长度支持八周区块推断。独立 L=2 小例子可以解释抽块，但必须标明额外教学。完整长样本区间、AR(1) 相关性与覆盖模拟放到 [05_evaluation_uncertainty.ipynb](../../notebooks/05_evaluation_uncertainty.ipynb)，保留短样本的失败本身就是第 17 步的教学目标。
+
+只有一个完整 L 周块时，程序另记 `degenerate_single_block`；多个段各只有一个块时是 `degenerate_no_resampling_variation`。即使重复 5,000 次，固定块也不会产生新的信息。相反，有多个抽样位置但差值恰为常数时可以得到点区间并标 `distribution_degenerate`，两类退化不能混为一谈。
 
 IC 提升 0.005 是协议的实际意义参照，不是金融自然常数。两年方向、种子覆盖、无效周和 MSE 相对 C-SUP 的恶化都需要报告；常数/失败造成的缺失不能通过重新筛样消失。置信区间不跨零仍不等于扣成本盈利，跨零也不证明两方法完全相同。
 
@@ -442,7 +452,7 @@ IC 提升 0.005 是协议的实际意义参照，不是金融自然常数。两�
 | `five_groups`、`scale_trap` | 小闭环与尺度反例 | 真实接口的小型合成运行；独立两股解析期望 |
 | `registered_search`、`ablations` | 全预算、失败、消融与完整标签置乱 | 完整计划、选择 fixture、方差示意；`diagnostics.run_diagnostics` 的三 seed 原/置乱重训 |
 | `restoration` | checkpoint 与冻结预测包 | `trainer.run_curve/load_checkpoint`、`persistence.load_policy` |
-| `statistical_contract`、`resources` | 配对、连续块、成本 | 合成分块示意、四类账本、白名单导出 |
+| `statistical_contract`、`resources` | 配对、完整日历、短段拒绝、成本 | 生产 `paired_interval` 对六周例子的真实不足状态；独立 L=2 机制、四类账本、白名单导出 |
 
 模块位于 [src/stockrank/posttraining](../../src/stockrank/posttraining/)，教学组织在 [stage_e.py](../../notebooks/lessons/stage_e.py)。生产函数返回实际状态与统计；讲义中的手算只验证对应关系，不能代替完整流水线验收。
 

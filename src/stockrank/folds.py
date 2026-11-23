@@ -11,7 +11,8 @@ import pandas as pd
 
 from stockrank.data import _json, sha256_file, verify_snapshot
 from stockrank.features import FEATURE_GROUPS
-from stockrank.panel import verify_panel
+from stockrank.panel import (SOURCE_MANIFEST_NAME, panel_provenance,
+                            retained_panel_provenance)
 from stockrank.preprocessing import FoldPreprocessor
 from stockrank.splits import load_panel, split_panel
 
@@ -39,7 +40,7 @@ def _directory(year):
 def prepare_folds(panel_path, output_dir="data/folds") -> Path:
     """Prepare all four development folds; no acquisition, model fit or scoring."""
     source, output_dir = Path(panel_path).resolve(), Path(output_dir).resolve()
-    manifest = verify_panel(source)
+    manifest = panel_provenance(source)
     if "panel.csv" not in manifest["files"] or manifest.get("audit", {}).get("status") != "checks_passed":
         raise ValueError("Fold preparation requires a checks-passed, hashed development panel")
     expected_groups = {key: list(names) for key, names in FEATURE_GROUPS.items()}
@@ -67,6 +68,8 @@ def prepare_folds(panel_path, output_dir="data/folds") -> Path:
     # One retained input copy makes offline loading independent of old absolute paths.
     (output / "panel.csv").write_bytes((source / "panel.csv").read_bytes())
     (output / "source_panel_manifest.json").write_bytes((source / "manifest.json").read_bytes())
+    if SOURCE_MANIFEST_NAME in manifest["files"]:
+        (output / SOURCE_MANIFEST_NAME).write_bytes((source / SOURCE_MANIFEST_NAME).read_bytes())
     summaries = {}
     for year, (split, processors) in prepared.items():
         directory = output / _directory(year)
@@ -116,6 +119,8 @@ def verify_folds(path) -> dict:
                       ("source_panel_manifest.json", "source_panel_manifest_sha256")):
         if manifest["files"][name] != manifest.get(key):
             raise ValueError(f"Source provenance mismatch: {name}")
+    source = json.loads((root / "source_panel_manifest.json").read_text())
+    retained_panel_provenance(root, manifest, source)
     return manifest
 
 

@@ -4,6 +4,8 @@
 
 **默认 notebook 执行“开发数据 → 面板 → 四折分区 → 预处理保存加载”，并展示固定192次验证搜索计划。**默认不训练预测模型。模型封装和开发验证代码已实现，可以显式开启仅针对合成输入的验证检查；最终拟合与持久化另有阶段 4 专项本，已用合成数据验证。真实行情上的开发验证与最终拟合尚未进行，回测仍待实现。必做的 Powell 阶段 E 已有独立[08 专项 Notebook](../../notebooks/08_powell_extension.ipynb)、[深入讲义](14_powell_posttraining.md)和[技术指南](../posttraining_guide.md)；本轮补强的复验证据单列，不由总工作台提前启动真实训练。
 
+阶段 5 另有[05 评价 Notebook](../../notebooks/05_evaluation_uncertainty.ipynb)、[第 15 章](15_evaluation_uncertainty.md)与[技术指南](../evaluation_guide.md)，默认人工固定合成预测、零模型拟合；总工作台不自动启动它或把开发报告当作最终测试。
+
 本章是项目运行说明，沿用已登记的协议和[教材来源索引](reference_index.md)；新增 notebook 不代表已经复现 MLFT 官方原工程，也没有在本轮重新核对原书。
 
 ## 9.1 Notebook、项目环境与运行机器
@@ -31,7 +33,7 @@ Notebook 通过子进程调用项目虚拟环境中的 Python，避免依赖 Col
 4. 按顺序执行数据、审计、面板、四折预处理和加载展示单元格。遇到异常先停在失败步骤，不跳过后继续生成成功摘要。
 5. 第8节同时观察训练前6行和验证 ret_5 两端极值，核对它们使用相同训练阈值；第9节默认只查看搜索计划。保存 `run_summary.json` 和本次输出 ZIP。通过后，再考虑已有真实快照或显式下载模式。
 
-当前总工作台默认 `REPO_REF = "main"`，与[Colab 直达入口](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb)一致。E 已完成 Neon 复核，用户已明确授权本轮合并；`snapshot_provenance` 来源守卫与 Notebook 一起同步至主干。已有 checkout 不自动更新，需先由使用者核对是否包含 E 合并和入口更新；运行时记录实际 commit，必要时用 `EXPECTED_COMMIT` 锁定。默认不创建 PR，后续修改仍须独立审查与明确合并授权。
+当前总工作台默认 `REPO_REF = "main"`，与[Colab 直达入口](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb)一致；E 来源守卫已随工程合入主干。当前 01—04 与总工作台使用 main，新增 05 和改接阶段 5 统计接口的 08 使用 `feat/evaluation-uncertainty`，入口见 [Notebook 导航](../../notebooks/README.md)。已有 checkout 不自动更新或切换，核对实际 commit，可用 `EXPECTED_COMMIT` 锁定；后续修改仍须独立审查和明确合并授权。
 
 本地已有 checkout 时可以复用，不需要先上传整个仓库。私有仓库在 Colab 中需要自己的 GitHub 读取授权；Codex 中已有的认证不会自动传到另一台机器。按 notebook 提示使用 Colab 授权或隐藏输入的只读 GitHub token，不把 token 写入代码单元格、仓库 URL 或文件。能够打开 notebook 页面，也不必然表示远端运行时已经获得克隆源码的权限。
 
@@ -130,7 +132,7 @@ UNIVERSE_METADATA_PATH = "/path/to/unpacked/inputs/metadata/universe_metadata.js
 
 某个候选训练完成不一定有效：任一共同评价周全常数预测，或某一fold失败，会使该候选不可选。如果某规格没有有效候选，状态为failed；不能只看跑到了192/192就声称研究成功。时间、缺失、等周平均和平局规则见[第4章](04_models.md)与[第5章](05_evaluation_backtest.md)。合成指标仅验证执行与计算，不用于判断哪个模型在市场上更好。
 
-阶段 1—4 专项本已合入 main，当前均默认 `main`。E 已完成 Neon 复核并获用户明确合并授权，总工作台和 08 本随相应工程/来源接口同步回 main；当前六本的默认分支及 Colab 链接均为 `main`。已有 checkout 不会自动 pull 或切换；使用新版本时先更新代码，必要时重启内核，并核对打印的 commit。
+阶段 1—4 及 E 已合入 main；当前 01—04 与总工作台仍默认 main，05/08 因新增统计接口使用 `feat/evaluation-uncertainty`。已有 checkout 不会自动 pull 或切换；使用新版本先核对代码，必要时重启内核，并核对实际 commit。
 
 ## 9.9 用四组 EDA 图检查数据与预处理
 
@@ -174,7 +176,7 @@ $$
 
 合成模式的所有图标题始终标明 **SYNTHETIC**。合成年份只是模拟流程的日期范围，不能把某年曲线形状解释为疫情、政策或真实市场变化。课程报告中的市场数据分析必须使用真实快照，注明数据模式、来源、快照／面板标识和代码版本；合成图可以作为工程演示，但必须保留合成标注。无论哪种模式，这四组图都属于诊断与描述，不构成模型有效或策略盈利的证据。
 
-## 9.10 先学机制，再连接保存恢复：四个独立专项 Notebook
+## 9.10 先学机制，再连接保存恢复与评价：独立专项 Notebook
 
 总工作台侧重完整输入/产物流程。逐步学习时，可先运行[阶段 1 数据与特征](../../notebooks/01_data_and_features.ipynb)、[阶段 2 时间分区与预处理](../../notebooks/02_splits_preprocessing.ipynb)、[阶段 3 模型与验证](../../notebooks/03_models_validation.ipynb)。它们分别配套[第 10](10_data_features_lab.md)、[第 11](11_temporal_preprocessing_lab.md)、[第 12](12_models_validation_lab.md)章深入讲义；每个实验先提问，再运行、看图、解释和练习，不要求先准备完整面板。
 
@@ -182,7 +184,7 @@ $$
 
 [阶段 4 最终拟合与持久化](../../notebooks/04_final_fit_persistence.ipynb)在独立合成会话中进一步贯通实际的 192 次开发验证与六模型最终拟合，展示三组预处理、B0/B1、同进程与新进程恢复、错列/损坏/版本反例，以及八规格统一预测包和导出。这一专项本为验证正式交接入口而执行完整的小型合成搜索，与阶段 3 只列预算的教学方式不同；它不要求运行前三本，也不读取真实股票或测试期行情。缓存只在同一会话内复用，重复运行拟合单元会先核验产物再读取，不悄悄再次搜索。深入学习见[第 13 章](13_final_fit_persistence.md)。
 
-阶段 4 曾在 `feat/final-fit-persistence` 开发，经 Neon 对 `e7a1d72` 的复核和用户授权，以 `2991bf1` 合入 main。阶段 E 随后在 `feat/powell-extension` 完成开发和复核，本轮也获用户明确合并授权；[Notebook 导航](../../notebooks/README.md)中的六本默认值和 Colab 链接现统一为 `main`。复用旧 checkout 仍需核对实际 commit；历史分支名称与当时运行证据保持原样，不回写为当时已经合并。
+阶段 4 曾在 `feat/final-fit-persistence` 开发，经 Neon 复核与用户授权以 `2991bf1` 合入 main；E 随后在 `feat/powell-extension` 完成开发并合并。当前新增[05 评价 Notebook](../../notebooks/05_evaluation_uncertainty.ipynb)与修改后的 08 使用阶段 5 开发分支，具体七本默认值和 Colab 链接见[Notebook 导航](../../notebooks/README.md)。旧分支名与当时证据保留；新增教学不能借用旧版本运行结果。
 
 每次会话在 `data/teaching_runs/` 建立新目录，每步保存独立结果，`lab.figure` 保存带合成标记的 PNG/PDF，`lab.export()` 打包当次 JSON、图表、来源及文件哈希。ZIP 和 notebook 文件需要分别保存。已有 checkout 不自动更新；更换代码目录或计算源码后重新启动内核，避免混合版本。具体操作、Colab 链接与依赖说明见[Notebook 导航](../../notebooks/README.md)。
 

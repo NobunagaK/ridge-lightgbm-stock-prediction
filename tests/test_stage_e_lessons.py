@@ -117,8 +117,10 @@ def test_resume_and_export_retain_actual_artifacts_and_no_fake_statistics(comple
     assert "version" in restored["wrong_version"]["message"].lower()
     assert not list(root.glob("damaged-policy-*")) and not list(root.glob("version-policy-*"))
     statistics = records["statistical_contract"]
-    assert statistics["bootstrap_executed"] is False and statistics["confidence_interval"] is None
+    assert statistics["bootstrap_executed"] is True and statistics["confidence_interval"] is None
     assert statistics["market_weeks"] == 6
+    assert all(item["status"] == "insufficient_contiguous_weeks" for item in statistics["registered_intervals"].values())
+    assert statistics["separate_L2_mechanism"]["status"] == "ok"
     manifest = json.loads((root / "manifest.json").read_text())
     assert manifest["formal_selection_created"] is False
     assert "policies/E-PG/policy.json" in manifest["files"]

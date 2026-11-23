@@ -13,7 +13,8 @@ from stockrank.baselines import baseline_policy, predict_baseline
 from stockrank.data import _json, sha256_file, verify_snapshot
 from stockrank.features import FEATURE_GROUPS
 from stockrank.final_fit import SPECIFICATIONS, verify_final_models
-from stockrank.panel import verify_panel
+from stockrank.panel import (SOURCE_MANIFEST_NAME, panel_provenance,
+                            retained_panel_provenance)
 from stockrank.persistence import load_model
 from stockrank.splits import load_panel
 
@@ -36,7 +37,7 @@ def predict_panel(models_dir, panel_dir, output_dir="artifacts/predictions", *, 
         raise ValueError("Specify distinct R1/R2/R3/L1/L2/L3/B0/B1 prediction specifications")
     if destination.is_relative_to(source) or destination.is_relative_to(models):
         raise ValueError("Prediction output must be outside the immutable panel and model inputs")
-    panel_manifest = verify_panel(source)
+    panel_manifest = panel_provenance(source)
     if (panel_manifest.get("audit", {}).get("status") != "checks_passed"
             or "panel.csv" not in panel_manifest["files"]
             or panel_manifest.get("feature_groups") != {k: list(v) for k, v in FEATURE_GROUPS.items()}):
@@ -72,6 +73,8 @@ def predict_panel(models_dir, panel_dir, output_dir="artifacts/predictions", *, 
     inputs.mkdir(parents=True, exist_ok=False)
     shutil.copyfile(source / "panel.csv", inputs / "panel.csv")
     shutil.copyfile(source / "manifest.json", inputs / "source_panel_manifest.json")
+    if SOURCE_MANIFEST_NAME in panel_manifest["files"]:
+        shutil.copyfile(source / SOURCE_MANIFEST_NAME, inputs / SOURCE_MANIFEST_NAME)
     shutil.copyfile(models / "manifest.json", inputs / "source_model_manifest.json")
     pd.concat(frames, ignore_index=True).to_csv(output / "predictions.csv", index=False,
                                               float_format="%.17g", lineterminator="\n")
@@ -97,9 +100,11 @@ def verify_predictions(path) -> dict:
     manifest = verify_snapshot(root)
     required = {"predictions.csv", "policies.json", "inputs/panel.csv",
                 "inputs/source_panel_manifest.json", "inputs/source_model_manifest.json"}
+    optional = {"inputs/" + SOURCE_MANIFEST_NAME}
     if (manifest.get("purpose") != "development_predictions" or manifest.get("status") != "completed"
             or any(manifest.get(k) is not False for k in ("holdout_accessed", "models_fitted", "metrics_computed"))
-            or set(manifest["files"]) != required):
+            or not required.issubset(manifest["files"])
+            or not set(manifest["files"]).issubset(required | optional)):
         raise ValueError("Not a complete development prediction artifact")
     for kind in ("panel", "model"):
         if sha256_file(root / "inputs" / f"source_{kind}_manifest.json") != manifest.get(f"source_{kind}_manifest_sha256"):
@@ -108,6 +113,7 @@ def verify_predictions(path) -> dict:
     if (source.get("purpose") != "development_panel" or source.get("audit", {}).get("status") != "checks_passed"
             or source.get("files", {}).get("panel.csv") != sha256_file(root / "inputs/panel.csv")):
         raise ValueError("Prediction source panel provenance mismatch")
+    retained_panel_provenance(root, manifest, source, prefix="inputs/")
     panel = load_panel(root / "inputs/panel.csv")
     model_source = json.loads((root / "inputs/source_model_manifest.json").read_text())
     if (model_source.get("purpose") != "final_models" or model_source.get("status") != "completed"

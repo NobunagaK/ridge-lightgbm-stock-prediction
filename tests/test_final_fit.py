@@ -18,6 +18,7 @@ from stockrank.cli import main
 from stockrank.data import _json, sha256_file
 from stockrank.features import FEATURES, FEATURE_GROUPS
 from stockrank.folds import prepare_folds
+from stockrank.panel import SOURCE_MANIFEST_NAME
 from stockrank.preprocessing import FoldPreprocessor
 from stockrank.prediction import predict_panel, verify_predictions
 from stockrank.splits import load_panel
@@ -50,10 +51,18 @@ def completed_validation(folded_inputs, tmp_path_factory):
         pieces.append(rows)
     panel = pd.concat(pieces, ignore_index=True)
     panel.to_csv(source / "panel.csv", index=False, float_format="%.17g")
+    # A bound, portable source record travels through folds, final fit and prediction.
+    _json(source / SOURCE_MANIFEST_NAME, {
+        "schema_version": 1, "purpose": "development", "run_id": "synthetic-boundary-fixture",
+        "request": {"start": "2015-01-01", "end": "2024-01-01"},
+        "synthetic": True, "generator": "test_final_fit.completed_validation",
+    })
+    digest = sha256_file(source / SOURCE_MANIFEST_NAME)
     _json(source / "manifest.json", {
         "schema_version": 1, "purpose": "development_panel", "synthetic": True,
+        "source_snapshot": "synthetic-boundary-fixture", "source_manifest_sha256": digest,
         "feature_groups": FEATURE_GROUPS, "audit": {"status": "checks_passed", "rows": len(panel)},
-        "files": {"panel.csv": sha256_file(source / "panel.csv")},
+        "files": {"panel.csv": sha256_file(source / "panel.csv"), SOURCE_MANIFEST_NAME: digest},
     })
     folds = prepare_folds(source, root / "folds")
     real_fit = validation.fit_model
@@ -324,6 +333,7 @@ def _retained_panel(package, directory):
     directory.mkdir()
     shutil.copyfile(package / "inputs/panel.csv", directory / "panel.csv")
     shutil.copyfile(package / "inputs/source_panel_manifest.json", directory / "manifest.json")
+    shutil.copyfile(package / "inputs" / SOURCE_MANIFEST_NAME, directory / SOURCE_MANIFEST_NAME)
     return directory
 
 
@@ -402,3 +412,40 @@ def test_final_fit_and_prediction_cli_end_to_end(completed_validation, tmp_path,
     report = verify_predictions(next(predictions.iterdir()))
     assert len(report["specifications"]) == 8 and not report["metrics_computed"]
     assert str(output) in capsys.readouterr().out
+
+
+def test_evaluation_cli_replays_real_synthetic_predictions_and_validation(
+        fitted_artifact, completed_validation, tmp_path, monkeypatch):
+    """Exercise both mainline sources with the existing 192-fit fixture, then relocate."""
+    panel = _retained_panel(fitted_artifact, tmp_path / "panel")
+    predictions = predict_panel(fitted_artifact, panel, tmp_path / "predictions")
+
+    def forbidden(*args, **kwargs):
+        pytest.fail("A read-only evaluation attempted fitting")
+
+    monkeypatch.setattr(validation, "fit_model", forbidden)
+    monkeypatch.setattr(final_fit, "fit_model", forbidden)
+    monkeypatch.setattr(FoldPreprocessor, "fit", classmethod(forbidden))
+    for kind, source, role in (("predictions", predictions, "in_sample"),
+                               ("validation", completed_validation, "development_validation")):
+        parent = tmp_path / f"evaluated-{kind}"
+        assert main(["evaluate-mainline", f"--{kind}", str(source), "--output", str(parent)]) == 0
+        report = next(parent.iterdir()).rename(tmp_path / role)
+        assert main(["verify-evaluation-mainline", "--evaluation", str(report)]) == 0
+        meta = json.loads((report / "manifest.json").read_text())
+        assert meta["purpose"] == role and meta["origin"] == "synthetic"
+        assert meta["source_provenance"]["source_origin"]["evidence"] == "bound_snapshot_manifest"
+        assert meta["source_manifest_sha256"] == sha256_file(source / "manifest.json")
+        assert meta["models_fitted"] is False and meta["holdout_accessed"] is False
+        assert meta["selected_on_reported_validation_folds"] is (kind == "validation")
+        assert not (report / "seed_breakdown.json").exists()
+        assert all(not path.stat().st_mode & 0o222 for path in report.rglob("*") if path.is_file())
+    report = tmp_path / "in_sample"
+    summary = report / "summary.json"
+    summary.chmod(0o644)
+    summary.write_text('{"edited": true}\n')
+    _rewrite_top_hashes(report)
+    assert main(["verify-evaluation-mainline", "--evaluation", str(report)]) == 1
+    assert main(["verify-evaluation-posttraining", "--evaluation", str(report)]) == 1
+    assert main(["evaluate-mainline", "--predictions", str(predictions),
+                 "--output", str(predictions / "nested")]) == 1

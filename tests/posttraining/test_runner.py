@@ -384,3 +384,27 @@ def test_prediction_forwards_bound_source_and_rejects_relabeling_before_inferenc
                                     source_snapshot=tmp_path / "bound-snapshot")
     assert seen == [tmp_path / "bound-snapshot"]
     assert not (tmp_path / "output").exists()
+
+
+@pytest.mark.parametrize(("kind", "role", "predictors"),
+                         [("validation", "development_validation", 11), ("predictions", "in_sample", 17)])
+def test_evaluate_posttraining_cli_keeps_real_seed_roster(completed_experiment, tmp_path, monkeypatch,
+                                                          kind, role, predictors):
+    """Reuse the registered synthetic search; an evaluation must never re-train it."""
+    from stockrank.cli import main
+    from stockrank.posttraining import runner
+
+    for name in ("fit_reference", "fit_supervised_control", "run_curve"):
+        monkeypatch.setattr(runner, name, _forbidden)
+    source = completed_experiment.development if kind == "validation" else completed_experiment.predictions
+    output = tmp_path / "evaluated"
+    assert main(["evaluate-posttraining", f"--{kind}", str(source), "--output", str(output)]) == 0
+    report = next(output.iterdir())
+    assert main(["verify-evaluation-posttraining", "--evaluation", str(report)]) == 0
+    manifest = _read_json(report / "manifest.json")
+    assert manifest["purpose"] == role and manifest["origin"] == "synthetic"
+    assert manifest["holdout_accessed"] is manifest["models_fitted"] is False
+    assert manifest["source_manifest_sha256"] == sha256_file(source / "manifest.json")
+    weekly = pd.read_csv(report / "weekly_metrics.csv")
+    assert len(weekly[["specification", "seed"]].drop_duplicates()) == predictors
+    assert (report / "seed_breakdown.json").is_file()

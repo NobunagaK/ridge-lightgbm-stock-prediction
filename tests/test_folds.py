@@ -145,3 +145,30 @@ def test_windows_relative_paths_produce_a_loadable_bundle(panel_artifact, tmp_pa
     assert "V1/membership.csv" in manifest["files"]
     assert all("\\" not in name for name in manifest["files"])
     assert not load_fold(output, 2020).x_train.empty
+
+
+def test_bound_source_bytes_survive_fold_handoff_and_legacy_absence_is_unknown(panel_artifact, tmp_path):
+    from stockrank.panel import SOURCE_MANIFEST_NAME, retained_panel_provenance
+
+    source = {"run_id": "synthetic-source", "purpose": "development", "synthetic": True,
+              "provider": "SYNTHETIC fold provenance fixture",
+              "request": {"start": "2015-01-01", "end": "2024-01-01"}}
+    _json(panel_artifact / SOURCE_MANIFEST_NAME, source)
+    digest = sha256_file(panel_artifact / SOURCE_MANIFEST_NAME)
+    original = json.loads((panel_artifact / "manifest.json").read_text())
+    original.update(synthetic=True, source_snapshot=source["run_id"], source_manifest_sha256=digest)
+    original["files"][SOURCE_MANIFEST_NAME] = digest
+    _json(panel_artifact / "manifest.json", original)
+    output = prepare_folds(panel_artifact, tmp_path / "folds")
+    manifest = verify_folds(output)
+    assert manifest["files"][SOURCE_MANIFEST_NAME] == digest
+    assert (output / SOURCE_MANIFEST_NAME).read_bytes() == (panel_artifact / SOURCE_MANIFEST_NAME).read_bytes()
+    assert retained_panel_provenance(output, manifest, original)["data_origin"]["kind"] == "synthetic"
+    # Historical producers omitted these bytes. Their files remain loadable;
+    # a hash without the bound source cannot support a market/synthetic claim.
+    (output / SOURCE_MANIFEST_NAME).unlink()
+    manifest["files"].pop(SOURCE_MANIFEST_NAME)
+    (output / "manifest.json").chmod(0o644)
+    _json(output / "manifest.json", manifest)
+    legacy = verify_folds(output)
+    assert retained_panel_provenance(output, legacy, original)["data_origin"]["kind"] == "unknown"

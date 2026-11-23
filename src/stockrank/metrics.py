@@ -137,7 +137,8 @@ def _scores(rows, predictions):
 
 
 def evaluate_predictions(validation_rows: pd.DataFrame, predictions: np.ndarray, *,
-                         return_predictions: np.ndarray | None = None) -> pd.DataFrame:
+                         return_predictions: np.ndarray | None = None,
+                         allowed_metrics: tuple[str, ...] | None = None) -> pd.DataFrame:
     """Evaluate each original week on fixed samples; predictions align by position.
 
     NaN predictions are allowed only on signal-ineligible rows. An eligible row
@@ -146,23 +147,32 @@ def evaluate_predictions(validation_rows: pd.DataFrame, predictions: np.ndarray,
     globally by the selection runner, never scored after dropping that week.
     A separate return-unit vector supplies MSE and MAE for normalized ranking
     models. Existing single-vector callers retain their original output schema.
+    Explicit ``allowed_metrics`` gates computation: B0 uses only MSE and B1
+    only Rank IC, so an unused numeric channel is neither checked nor scored.
     """
     rows = _validated_rows(validation_rows)
-    scores = _scores(rows, predictions)
-    returns = scores if return_predictions is None else _scores(rows, return_predictions)
+    legacy = allowed_metrics is None
+    allowed = ("rank_ic", "mse") + (("mae",) if return_predictions is not None else ()) if legacy else allowed_metrics
+    if (not isinstance(allowed, (tuple, list)) or not allowed or len(set(allowed)) != len(allowed)
+            or any(name not in {"rank_ic", "mse", "mae"} for name in allowed)):
+        raise ValueError("allowed_metrics must contain distinct registered metric names")
+    # Baseline policy gates arithmetic, not merely the display of its result.
+    scores = _scores(rows, predictions) if "rank_ic" in allowed else None
+    returns = (_scores(rows, predictions if return_predictions is None else return_predictions)
+               if "mse" in allowed or "mae" in allowed else None)
     mask = _common_mask(rows)
     results = []
     for signal_session, positions in rows.groupby("signal_session", sort=True).indices.items():
         eligible = rows.loc[positions, "eligible"].to_numpy()
         labeled_positions = positions[mask.loc[positions, "mse_eligible"].to_numpy()]
         labels = rows.loc[labeled_positions, "label"].to_numpy()
-        predicted = scores[labeled_positions]
+        predicted = scores[labeled_positions] if scores is not None else np.empty(0)
         common_status = mask.loc[positions[0], "week_status"]
         common_rank_eligible = common_status == "ok"
         constant_prediction = bool(len(predicted) and np.all(predicted == predicted[0]))
-        rank_status = common_status
+        rank_status = common_status if "rank_ic" in allowed else "not_applicable"
         rank_ic = np.nan
-        if common_rank_eligible:
+        if common_rank_eligible and "rank_ic" in allowed:
             if constant_prediction:
                 rank_status = "constant_prediction"
             else:
@@ -175,13 +185,16 @@ def evaluate_predictions(validation_rows: pd.DataFrame, predictions: np.ndarray,
                     / (np.linalg.norm(label_ranks) * np.linalg.norm(prediction_ranks)), -1, 1,
                 ))
         mse = mae = np.nan
-        if len(labels):
+        if len(labels) and returns is not None:
             with np.errstate(over="ignore", invalid="ignore"):
                 errors = returns[labeled_positions] - labels
-                mse = float(np.mean(np.square(errors)))
-                if return_predictions is not None:
-                    mae = float(np.mean(np.abs(errors)))
-            if not np.isfinite(mse):
+                if "mse" in allowed:
+                    mse = float(np.mean(np.square(errors)))
+                if "mae" in allowed:
+                    absolute = np.abs(errors)
+                    magnitude = absolute.max()
+                    mae = float(np.mean(absolute / magnitude) * magnitude) if magnitude else 0.
+            if ("mse" in allowed and not np.isfinite(mse)) or ("mae" in allowed and not np.isfinite(mae)):
                 raise ValueError("MSE overflow from finite predictions or labels")
         missing = positions[eligible & ~np.isfinite(rows.loc[positions, "label"].to_numpy())]
         reasons = {str(key): int(value) for key, value in
@@ -194,6 +207,6 @@ def evaluate_predictions(validation_rows: pd.DataFrame, predictions: np.ndarray,
             "common_rank_eligible": common_rank_eligible,
             "prediction_constant": constant_prediction,
             "rank_ic": rank_ic, "mse": mse, "mae": mae, "rank_status": rank_status,
-            "mse_status": "ok" if len(labels) else "no_available_labels",
+            "mse_status": ("ok" if len(labels) else "no_available_labels") if "mse" in allowed else "not_applicable",
         })
-    return pd.DataFrame(results, columns=_WEEK_COLUMNS + (("mae",) if return_predictions is not None else ()))
+    return pd.DataFrame(results, columns=_WEEK_COLUMNS + (("mae",) if "mae" in allowed else ()))

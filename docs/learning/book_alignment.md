@@ -35,6 +35,8 @@ MLFT 官方来源为 [Stefan Jansen 的仓库](https://github.com/stefan-jansen/
 
 阶段 4 的[深入讲义](13_final_fit_persistence.md)和[专项 Notebook](../../notebooks/04_final_fit_persistence.ipynb)沿用上表第 6、7、11、12 章的方法原则：验证选超参数、训练期估计预处理、明确正则尺度，并把学习后的参数固定用于预测。2016–2023 最终边界、三组预处理与六规格、Ridge JSON/LightGBM 文本包、SHA-256 清单及进程恢复容差都是本项目的工程约定，不声称来自教材现成实现。讲义中的合并样本 Ridge 手算、模型包损坏和版本反例为独立教学设计。它们解释普通重新拟合与 Powell 初始化后继续更新的区别，没有实现新的后训练算法；本轮未重新阅读原书，也未运行上游原始案例。
 
+阶段 5 的[深入讲义第 15 章](15_evaluation_uncertainty.md)和[专项 Notebook](../../notebooks/05_evaluation_uncertainty.ipynb)沿用 MLFT J7b/J16b/J16c 的任务对齐、评价层次、时间依赖与搜索后推断边界。逐段保持原长度的移动区块、主线 4/2000/42/95%、E 8/5000/20261109/97.5% 及 4/13 敏感性、任一短段拒绝、完整入场年历分母、三/五种子层次和 5% 覆盖规则均为项目约定，不是原书给定的现成股票算法。平均秩、配对协方差、AR(1) 方差、短段/单块反例和练习为独立教学；05 使用长人工日历演示完整区间，08 第 17 步保留六周样本并真实返回不足。未重新读取教材或宣称复现原书数值。
+
 ### 两条原案例学习线
 
 - [ETF 案例](https://github.com/stefan-jansen/machine-learning-for-trading/blob/91c903e71c1d0f1b9015f18551fadbb60bcad132/case_studies/etfs/README.md)：官方指南使用 100 ETF、日频数据/月度决策、21 日标签、8 个 walk-forward folds。适合先理解一条完整流水线。来源中的 `01_feasibility_analysis → 02_labels → 03_financial_features → 06_linear → 07_gbm` 是可选的原工程学习顺序，需先满足各脚本的实际上游依赖。
