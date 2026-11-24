@@ -209,3 +209,17 @@ def test_standalone_notebooks_use_identical_shared_bootstrap_and_clean_outputs()
         for cell in document["cells"]:
             if cell["cell_type"] == "code":
                 assert cell["execution_count"] is None and cell["outputs"] == []
+
+
+def test_project_subprocess_has_its_own_noninteractive_backend(tmp_path, monkeypatch):
+    import os
+
+    inherited = "module://a_notebook_kernel_backend_not_installed_in_the_project"
+    monkeypatch.setenv("MPLBACKEND", inherited)
+    lab = session(tmp_path)
+    assert lab.env["MPLBACKEND"] == "Agg"
+    assert os.environ["MPLBACKEND"] == inherited
+    result = subprocess.run([sys.executable, "-c", "import matplotlib; print(matplotlib.get_backend())"],
+                            env=lab.env, capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip().lower() == "agg"

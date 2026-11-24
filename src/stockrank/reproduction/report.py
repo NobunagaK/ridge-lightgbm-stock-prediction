@@ -297,11 +297,24 @@ def _completed_cost_paths(paths, accounts, cost):
 
 
 def _write_figures(output, weekly, accounts, sample_table, *, origin, contact, sensitivity=None):
-    import matplotlib
-    matplotlib.use("Agg", force=True)
+    import os
+    # Colab can export an inline backend that is absent from the locked project
+    # environment. Matplotlib validates it during its *first import*, before a
+    # later use("Agg") could help. Restore the caller's environment immediately.
+    inherited_backend = os.environ.get("MPLBACKEND")
+    try:
+        os.environ["MPLBACKEND"] = "Agg"
+        import matplotlib
+    finally:
+        if inherited_backend is None:
+            os.environ.pop("MPLBACKEND", None)
+        else:
+            os.environ["MPLBACKEND"] = inherited_backend
     # A notebook or importing client may have changed the global plotting style.
-    # Restore its style afterwards while rendering from known library defaults.
-    with matplotlib.rc_context(rc=matplotlib.rcParamsDefault):
+    # rc_context deliberately does not restore the backend, so exclude it. The
+    # explicit canvases below never select or close the caller's pyplot backend.
+    defaults = {key: value for key, value in matplotlib.rcParamsDefault.items() if key != "backend"}
+    with matplotlib.rc_context(rc=defaults):
         return _draw_figures(output, weekly, accounts, sample_table, origin=origin, contact=contact, sensitivity=sensitivity)
 
 
@@ -318,15 +331,22 @@ def _date_ticks(axis, values):
 
 
 def _draw_figures(output, weekly, accounts, sample_table, *, origin, contact, sensitivity=None):
-    import matplotlib.pyplot as plt
+    from matplotlib import rcParams
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from matplotlib.figure import Figure
 
     label = "SYNTHETIC — NOT MARKET EVIDENCE" if origin == "synthetic" else (
         "MARKET — " + contact.upper() if origin == "market" else "UNKNOWN ORIGIN — DESCRIPTIVE ONLY")
-    plt.rcParams.update({"font.family": "DejaVu Sans", "font.size": 9, "axes.titlesize": 11,
-                         "figure.dpi": 100, "savefig.dpi": 120, "pdf.compression": 6})
+    rcParams.update({"font.family": "DejaVu Sans", "font.size": 9, "axes.titlesize": 11,
+                     "figure.dpi": 100, "savefig.dpi": 120, "pdf.compression": 6})
     figures = output / "figures"
     figures.mkdir(exist_ok=True)
     figure_records = []
+
+    def subplots(nrows=1, ncols=1, *, figsize, **kwargs):
+        fig = Figure(figsize=figsize)
+        FigureCanvasAgg(fig)
+        return fig, fig.subplots(nrows=nrows, ncols=ncols, **kwargs)
 
     def save(fig, name, source):
         fig.text(.5, .015, label, ha="center", fontsize=9, color="#a04020")
@@ -336,7 +356,7 @@ def _draw_figures(output, weekly, accounts, sample_table, *, origin, contact, se
                 "metadata": {"Title": name + " | " + label, "Creator": "stockrank report schema 1",
                              "Producer": "Matplotlib", "CreationDate": None, "ModDate": None}}
             fig.savefig(figures / f"{name}.{ext}", **kwargs)
-        plt.close(fig)
+        fig.clear()
         figure_records.append({"figure": name, "data": source, "formats": ["png", "pdf"], "label": label})
 
     schedule = pd.DataFrame([
@@ -347,7 +367,7 @@ def _draw_figures(output, weekly, accounts, sample_table, *, origin, contact, se
         {"phase": "Final fit", "start": "2016-01-01", "end_exclusive": "2024-01-01", "kind": "training"},
         {"phase": "Controlled test", "start": "2024-01-01", "end_exclusive": "2026-01-01", "kind": "test"}])
     write_csv(output / "trace/F1_schedule.csv", schedule)
-    fig, ax = plt.subplots(figsize=(10, 4.4))
+    fig, ax = subplots(figsize=(10, 4.4))
     ys = {**{f"V{i + 1} training": i for i in range(4)}, **{f"V{i + 1} validation": i for i in range(4)},
           "Final fit": 4, "Controlled test": 4}
     colors = {"training": "#5378a5", "validation": "#d7a44c", "test": "#7b5f91"}
@@ -364,7 +384,7 @@ def _draw_figures(output, weekly, accounts, sample_table, *, origin, contact, se
                        for kind in ("training", "validation", "test")], loc="lower right")
     save(fig, "F1", "trace/F1_schedule.csv")
 
-    fig, axes = plt.subplots(2, 1, figsize=(10, 6), sharex=True)
+    fig, axes = subplots(2, 1, figsize=(10, 6), sharex=True)
     for ax, spec, color in zip(axes, ("R3", "L3"), ("#5378a5", "#b65d4a")):
         part = weekly.loc[weekly.specification.eq(spec)].sort_values("signal_session")
         dates = _date_positions(part.signal_session)
@@ -377,7 +397,7 @@ def _draw_figures(output, weekly, accounts, sample_table, *, origin, contact, se
 
     colors = dict(zip(REPORT_POLICY["portfolio_models"], ("#5378a5", "#b65d4a", "#67956d", "#9973a7")))
     for cost, paths in [(10, accounts), *((cost, rows) for cost, rows in (sensitivity or {}).items())]:
-        fig, axes = plt.subplots(2, 1, figsize=(10, 6), sharex=True)
+        fig, axes = subplots(2, 1, figsize=(10, 6), sharex=True)
         for spec in REPORT_POLICY["portfolio_models"]:
             part = paths.loc[paths.specification.eq(spec)].sort_values(["session"], kind="stable")
             if part.empty:
@@ -396,7 +416,7 @@ def _draw_figures(output, weekly, accounts, sample_table, *, origin, contact, se
         name = "F3" if cost == 10 else f"F3_cost_{cost}bp"
         save(fig, name, "trace/F3_paths.csv" if cost == 10 else f"trace/{name}_paths.csv")
 
-    fig, ax = plt.subplots(figsize=(8, 4.4))
+    fig, ax = subplots(figsize=(8, 4.4))
     xpos = np.arange(3)
     for offset, letter, name, color in ((-.18, "R", "Ridge", "#5378a5"), (.18, "L", "LightGBM", "#b65d4a")):
         values = []

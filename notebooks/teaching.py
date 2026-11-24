@@ -64,6 +64,8 @@ class TeachingSession:
         for key in ("VIRTUAL_ENV", "PYTHONPATH", "UV_PROJECT_ENVIRONMENT"):
             self.env.pop(key, None)
         self.env["UV_CACHE_DIR"] = str(self.repo / ".cache/uv")
+        # Project reports render offscreen; the kernel's inline backend lives in another environment.
+        self.env["MPLBACKEND"] = "Agg"
         self.ready = False
         self.files = set()
         self.artifact_hashes = {}

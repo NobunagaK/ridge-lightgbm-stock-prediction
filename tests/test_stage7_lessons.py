@@ -173,3 +173,46 @@ def test_interruption_is_retained_without_claiming_training_failure(tmp_path, mo
     record = json.loads((tmp_path / "development_inputs_failure.json").read_text())
     assert record["status"] == "interrupted"
     assert record["type"] == "KeyboardInterrupt"
+
+
+def test_only_explicit_deterministic_report_retry_retains_prior_failure(tmp_path):
+    state = stage7._state(tmp_path)
+    state["failed_operations"] = {
+        "reference_report": {"status": "failed", "type": "ValueError", "message": "backend unavailable"}
+    }
+    stage7._write(tmp_path / "lesson_state.json", state)
+    target = tmp_path / "report_integrity_fixture"
+    target.mkdir()
+    (target / "display.txt").write_text("deterministic display")
+    stage7._write(
+        target / "manifest.json",
+        {
+            "schema_version": 1,
+            "files": {"display.txt": hashlib.sha256((target / "display.txt").read_bytes()).hexdigest()},
+        },
+    )
+    restored = stage7._cached(tmp_path, "reference_report", lambda: target, retry_report=True)
+    assert restored == target
+    assert stage7._state(tmp_path)["retry_history"][0]["prior_failure"]["message"] == "backend unavailable"
+    with pytest.raises(ValueError, match="limited to deterministic"):
+        stage7._cached(tmp_path, "candidate_main_validation", forbidden, retry_report=True)
+
+
+def test_statistics_display_uses_real_production_summary_fields():
+    import pandas as pd
+    from stockrank.evaluation.statistics import _descriptive
+
+    rows = pd.DataFrame(
+        {"rank_ic": [0.1, 0.2], "mse": [0.01, 0.02], "mae": [0.03, 0.04], "score_std": [1.0, 1.0]}
+    )
+    summary = _descriptive(rows)
+    assert summary["defined_rank_weeks"] == 2
+    notebook = json.loads(
+        (Path(__file__).resolve().parents[1] / "notebooks/07_freeze_reproduction.ipynb").read_text()
+    )
+    cell = next(
+        "".join(c["source"])
+        for c in notebook["cells"]
+        if c["cell_type"] == "code" and "statistics = lab.run" in "".join(c["source"])
+    )
+    assert '"defined_rank_weeks"' in cell and '"ic_weeks"' not in cell

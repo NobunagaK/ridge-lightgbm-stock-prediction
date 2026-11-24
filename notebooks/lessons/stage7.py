@@ -92,15 +92,25 @@ def _path(root, name):
     return path
 
 
-def _cached(root, name, operation):
+def _cached(root, name, operation, *, retry_report=False):
     state = _state(root)
     if name in state["paths"]:
         return _path(root, name)
+    if retry_report and name != "reference_report":
+        raise ValueError("Explicit retries are limited to deterministic report rendering")
     if name in state.get("failed_operations", {}):
-        raise ValueError(
-            "Previous operation failed or was interrupted; retain its evidence and start a new teaching session: "
-            + name
+        if not retry_report:
+            raise ValueError(
+                "Previous operation failed or was interrupted; retain its evidence and start a new teaching session: "
+                + name
+            )
+        # A report contains no new fitted choices. Retain its failed attempt,
+        # then allow the user to rerun after correcting the rendering environment.
+        previous = state["failed_operations"].pop(name)
+        state.setdefault("retry_history", []).append(
+            {"operation": name, "prior_failure": previous, "reason": "explicit_deterministic_report_rerun"}
         )
+        _write(root / "lesson_state.json", state)
     started = time.perf_counter()
     try:
         result = operation()
@@ -384,6 +394,7 @@ def _report_trace(root):
         lambda: build_report_assets(
             desc["freeze"], desc["binding"], desc["holdout"], desc["test"], root / "reference/report"
         ),
+        retry_report=True,
     )
     trace = pd.read_csv(
         path / "trace/T4_weekly.csv", converters={"difference": lambda value: float(value or "nan")}

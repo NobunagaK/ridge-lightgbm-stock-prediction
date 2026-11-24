@@ -7,8 +7,11 @@ these tests isolate deterministic presentation, registered cases and replay.
 from copy import deepcopy
 import hashlib
 import json
+import os
 from pathlib import Path
 import shutil
+import subprocess
+import sys
 
 import numpy as np
 import pandas as pd
@@ -305,3 +308,56 @@ def test_external_parent_must_match_retained_identity(isolated_report, tmp_path)
     (wrong / "manifest.json").write_text("{}")
     with pytest.raises(ValueError, match="parent identity"):
         report.verify_report_assets(wrong, *inputs[1:], path)
+
+
+@pytest.mark.parametrize("backend", ["module://matplotlib_inline.backend_inline", "not_an_installed_backend"])
+def test_fresh_process_renders_when_parent_exports_unavailable_backend(tmp_path, backend):
+    inputs = _manual_inputs(tmp_path)
+    output = tmp_path / "headless-render"
+    script = """
+import os, sys
+from pathlib import Path
+from stockrank.reproduction import report
+from stockrank.posttraining.artifacts import read_json
+assert 'matplotlib' not in sys.modules
+inherited = os.environ['MPLBACKEND']
+paths = tuple(Path(path) for path in sys.argv[1:5])
+headers = {name: read_json(path / 'manifest.json') for name, path in zip(report._INPUTS, paths)}
+report._render(*paths, Path(sys.argv[5]), headers)
+assert os.environ['MPLBACKEND'] == inherited
+assert 'matplotlib.pyplot' not in sys.modules
+"""
+    result = subprocess.run([sys.executable, "-c", script, *map(str, inputs), str(output)],
+                            env={**os.environ, "MPLBACKEND": backend, "MPLCONFIGDIR": str(tmp_path / "mpl-cache")},
+                            capture_output=True, text=True, timeout=90)
+    assert result.returncode == 0, result.stderr
+    for name in [*report.REPORT_POLICY["figures"], "F3_cost_0bp", "F3_cost_25bp"]:
+        assert (output / "figures" / (name + ".png")).read_bytes().startswith(b"\x89PNG")
+        assert (output / "figures" / (name + ".pdf")).read_bytes().startswith(b"%PDF")
+
+
+def test_report_preserves_existing_pyplot_backend_figures_and_style(tmp_path):
+    inputs = _manual_inputs(tmp_path)
+    script = """
+import os, sys
+from pathlib import Path
+import matplotlib
+matplotlib.use('svg')
+import matplotlib.pyplot as plt
+from stockrank.reproduction import report
+from stockrank.posttraining.artifacts import read_json
+fig = plt.figure()
+plt.rcParams['font.size'] = 23
+backend, environment = matplotlib.get_backend(), os.environ.get('MPLBACKEND')
+paths = tuple(Path(path) for path in sys.argv[1:5])
+headers = {name: read_json(path / 'manifest.json') for name, path in zip(report._INPUTS, paths)}
+report._render(*paths, Path(sys.argv[5]), headers)
+assert matplotlib.get_backend() == backend
+assert os.environ.get('MPLBACKEND') == environment
+assert plt.fignum_exists(fig.number)
+assert plt.rcParams['font.size'] == 23
+"""
+    result = subprocess.run([sys.executable, "-c", script, *map(str, inputs), str(tmp_path / "render")],
+                            env={**os.environ, "MPLBACKEND": "Agg", "MPLCONFIGDIR": str(tmp_path / "mpl-cache")},
+                            capture_output=True, text=True, timeout=90)
+    assert result.returncode == 0, result.stderr
