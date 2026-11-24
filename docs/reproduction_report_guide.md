@@ -1,6 +1,6 @@
 # 阶段7工程指南：冻结、测试获取、报告素材与云端/本地复现
 
-[详细计划](stage_7_development_plan.md)说明范围与验收；[第17章](learning/17_freeze_holdout_reproduction.md)解释选择偏差、哈希、时间、容差、T4追溯和迁移练习；[07 Notebook](../notebooks/07_freeze_reproduction.ipynb)用完整同源合成链逐步观察。本阶段位于 `feat/freeze-reproduction`，实际检查和合并以[开发记录](experiment_log.md)为准。当前没有真实行情训练或正式测试结果。
+[详细计划](stage_7_development_plan.md)说明范围与验收；[第17章](learning/17_freeze_holdout_reproduction.md)解释选择偏差、哈希、时间、容差、T4追溯和迁移练习；[07 Notebook](../notebooks/07_freeze_reproduction.ipynb)用完整同源合成链逐步观察。阶段7已合入main，原开发分支`feat/freeze-reproduction`及实际检查、合并记录见[开发记录](experiment_log.md)。当前没有真实行情训练或正式测试结果。
 
 ## 1. 环境与操作边界
 

@@ -2,11 +2,11 @@
 
 本阶段服务于 CS5487 课程项目的扩展实验：在相同信息边界、对照和计算预算下，研究排序目标后训练与监督学习的差异。研究结果将用于报告的方法、实验和分析章节；详尽 Notebook、深入讲义、技术指南与详细计划仍为独立、完整的项目交付。课程要求见[项目说明](PA-3-courseproject.pdf)。
 
-状态：**E 的工程、完整教学与技术审查已完成，代码已合入 main。**当时六本 Notebook 共 93 个代码格的合成证据和测试/CI 记录分别留档，不表示真实实验完成。E 为必做扩展，开发顺序 4 → E → 5 → 6 → 7；阶段 5—6 也已合入 main，01—06、08 与总工作台共八本 Notebook 的默认入口统一为 main。提交版 proposal 保留历史版本。
+状态：**E 的工程、完整教学与技术审查已完成，代码已合入 main。**当时六本 Notebook 共 93 个代码格的合成证据和测试/CI 记录分别留档，不表示真实实验完成。E 为必做扩展，开发顺序 4 → E → 5 → 6 → 7；阶段 5—6 也已合入 main，01—08与总工作台共九本Notebook 的默认入口统一为 main。提交版 proposal 保留历史版本。
 
 研究目标、窗口、五组核心对照、网格和预算继承[扩展研究协议](powell_prediction_posttraining_research_plan.md)。本页将其展开为数据契约、算法、软件、教学、验收与阶段衔接。本轮已对齐 CPU float64 + NumPy 解析梯度、每步无放回抽 8 个完整周、信号资格 40 股与有效标签至少 2 股的双重门槛、C-SUP 完整成熟历史、独立 RNG 与完整恢复状态。复用现有依赖，不引入 PyTorch；完整研究预算和四项教学交付均不削减。规则已确认不等于代码已经验收或研究有效。
 
-本轮八项问题、附带问题、教学措辞、单位耦合及各项已执行证据见[审核清单](stage_e_review_checklist.md)。总阶段入口见[阶段交付计划](stage_delivery_plan.md)，教学要求见[教学标准](learning/teaching_standard.md)，来源边界见[参考资料索引](learning/reference_index.md)。以下列出本轮实现契约；准确命令和产物字段以同步更新的[工程指南](posttraining_guide.md)和源码为准。阶段 5 的评价接口已实现并合入 main，见[详细计划](stage_5_development_plan.md)；阶段 6 组合与成本也已实现并合入 main，见[详细计划](stage_6_development_plan.md)；阶段7联合冻结/测试入口在当前开发分支实现并检查，见[阶段7计划](stage_7_development_plan.md)。
+本轮八项问题、附带问题、教学措辞、单位耦合及各项已执行证据见[审核清单](stage_e_review_checklist.md)。总阶段入口见[阶段交付计划](stage_delivery_plan.md)，教学要求见[教学标准](learning/teaching_standard.md)，来源边界见[参考资料索引](learning/reference_index.md)。以下列出本轮实现契约；准确命令和产物字段以同步更新的[工程指南](posttraining_guide.md)和源码为准。阶段 5 的评价接口已实现并合入 main，见[详细计划](stage_5_development_plan.md)；阶段 6 组合与成本也已实现并合入 main，见[详细计划](stage_6_development_plan.md)；阶段7联合冻结/测试入口已合入main，见[阶段7计划](stage_7_development_plan.md)。
 
 ## 1. 要解决什么问题，交付什么结果
 

@@ -2,7 +2,7 @@
 
 本指南说明实际接口、输入输出、预算、恢复条件和故障定位。原理、完整推导、手算、反例及练习见[第 14 章深入讲义](learning/14_powell_posttraining.md)；逐步实验见 [08_powell_extension.ipynb](../notebooks/08_powell_extension.ipynb)。[阶段 E 展开计划](stage_e_development_plan.md)负责范围与验收，[扩展协议](powell_prediction_posttraining_research_plan.md)负责研究口径，四者分别维护。
 
-阶段 E 是 Ridge/LightGBM 课程主线之外的研究扩展，顺序为 **4 → E → 5 → 6 → 7**。登记的方法、对照与预算完整实现，效果由实验检验，不预设成功。以下命令描述接口；本指南没有宣称已运行真实股票后训练。全部约定研究代码和离线检查完成后，才进入云端真实训练与本地独立复现。阶段7在开发分支提供主线/E联合冻结和测试入口，仍须单独验收；见[完整工程指南](reproduction_report_guide.md)。复核问题、源码/文档证据与待验边界统一登记在[阶段 E 审核清单](stage_e_review_checklist.md)，修复已落盘和复验通过分别记录。
+阶段 E 是 Ridge/LightGBM 课程主线之外的研究扩展，顺序为 **4 → E → 5 → 6 → 7**。登记的方法、对照与预算完整实现，效果由实验检验，不预设成功。以下命令描述接口；本指南没有宣称已运行真实股票后训练。全部约定研究代码和离线检查完成后，才进入云端真实训练与本地独立复现。阶段7主线/E联合冻结和测试入口已合入main，验收证据按版本单独登记；见[完整工程指南](reproduction_report_guide.md)。复核问题、源码/文档证据与待验边界统一登记在[阶段 E 审核清单](stage_e_review_checklist.md)，修复已落盘和复验通过分别记录。
 
 ## 1. 运行环境与三种计算用途
 
@@ -326,7 +326,7 @@ score_norm, y_pred_return, eligible, status
 
 包内保留源面板/清单、模型来源清单、17 个小型预测器副本、`models.json`、`policies.json` 和 `predictions.csv`。政策明确 Rank IC 使用 score、MSE/MAE 使用收益预测、`ensemble=false`、`metrics_computed=false`。核验从保留预测器重新生成分数和收益，以 `atol=rtol=1e-12` 核对，同时核对行键、顺序、方法、种子、资格与缺失状态。
 
-E 预测步骤不计算完整研究统计。阶段 5 的 [evaluation 模块](../src/stockrank/evaluation/)接收已核验的 E 开发预测或开发验证包，处理共同周、配对差、年度/seed 报告和登记区间；操作及字段见[评价技术指南](evaluation_guide.md)。H1/H2 仍为 8 周、5,000 次、固定种子及 97.5% 区间，4/13 周敏感性全部报告，主线使用自己的固定协议。阶段6的固定评分与同源日频价格独立账户回测已合入 `main`，交接及合成验收边界见[回测指南](backtest_guide.md)；阶段7联合冻结/封存测试入口在开发分支实现并检查，开发描述不能成为确认性测试。
+E 预测步骤不计算完整研究统计。阶段 5 的 [evaluation 模块](../src/stockrank/evaluation/)接收已核验的 E 开发预测或开发验证包，处理共同周、配对差、年度/seed 报告和登记区间；操作及字段见[评价技术指南](evaluation_guide.md)。H1/H2 仍为 8 周、5,000 次、固定种子及 97.5% 区间，4/13 周敏感性全部报告，主线使用自己的固定协议。阶段6的固定评分与同源日频价格独立账户回测已合入 `main`，交接及合成验收边界见[回测指南](backtest_guide.md)；阶段7联合冻结/封存测试入口已合入main，开发描述不能成为确认性测试。
 
 ## 12. 常见故障与处理顺序
 
@@ -351,7 +351,7 @@ E 预测步骤不计算完整研究统计。阶段 5 的 [evaluation 模块](../
 
 学习入口是 18 步 Notebook。首次克隆默认使用 `main`，使用 CPU 即可；项目计算环境与 Notebook 展示内核分开，避免在正在执行的项目内核里再次 `uv sync`。每个实验解释图、手算和中间表，导出明确标识为 synthetic，不从合成图推断市场收益。
 
-E 原工程与教学已合入 main；阶段 5 将 08 的统计步骤接入共享评价 API。阶段6的[06回测本](../notebooks/06_backtest_costs.ipynb)也已合入 `main`；当前八本 Notebook（01—06、08及总工作台）的 `REPO_REF` 和 Colab 入口统一为 `main`。已有 checkout 不自动更新或切换，须核对版本；08 的新统计步骤使用阶段 5 对应版本的验收记录，不套用下文旧版本证据。
+E 原工程与教学已合入 main；阶段 5 将 08 的统计步骤接入共享评价 API。阶段6的[06回测本](../notebooks/06_backtest_costs.ipynb)也已合入 `main`；当前九本Notebook（01—08及总工作台）的 `REPO_REF` 和 Colab 入口统一为 `main`。已有 checkout 不自动更新或切换，须核对版本；08 的新统计步骤使用阶段 5 对应版本的验收记录，不套用下文旧版本证据。
 
 Notebook 依次覆盖问题、双时钟、分段、资格、初始化、归一化、Gaussian、KL、SPSA、PG/LOO、Adam/C-RANK、五组、尺度陷阱、完整注册搜索、消融、恢复、统计交接和资源。完整网格展示不能只画四组示意后省掉注册计划；统计步骤的合成配对差及缺周分块示意，也不冒充已经执行 5,000 次 bootstrap 的研究区间。
 

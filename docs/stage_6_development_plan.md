@@ -2,7 +2,7 @@
 
 本阶段服务于 CS5487 课程报告的实验与分析：检查排序信号在明确的成交、资金和成本假设下会形成什么结果，并解释预测指标与组合表现的区别。课程要求见[任务书](PA-3-courseproject.pdf)，研究边界见[主协议第 11 节](research_development_plan.md#11-辅助组合模拟)与[扩展协议](powell_prediction_posttraining_research_plan.md)。辅助回测不替代 Ridge/LightGBM 的主要预测比较，不预设可以盈利。
 
-状态：阶段 6 的工程与完整教学已完成技术审查并合入 main。原开发提交 `eab1d5d` 及 `feat/backtest-costs` 的实际检查证据保留；工程、合成检查、Notebook、技术审查及发布状态按[实验记录](experiment_log.md)分别登记，不用合并状态代替远程 CI 结果。06 与其他七本 Notebook 的默认入口现统一为 main。当前不下载新行情、不训练真实股票、不访问 2024—2025 封存测试；阶段7联合冻结和测试入口在开发分支另行实现与检查，见[详细计划](stage_7_development_plan.md)。
+状态：阶段 6 的工程与完整教学已完成技术审查并合入 main。原开发提交 `eab1d5d` 及 `feat/backtest-costs` 的实际检查证据保留；工程、合成检查、Notebook、技术审查及发布状态按[实验记录](experiment_log.md)分别登记，不用合并状态代替远程 CI 结果。01—08及总工作台共九本Notebook的默认入口现统一为main。当前不下载新行情、不训练真实股票、不访问 2024—2025 封存测试；阶段7联合冻结和测试入口已合入main，检查证据单列，见[详细计划](stage_7_development_plan.md)。
 
 ## 1. 四类独立交付
 

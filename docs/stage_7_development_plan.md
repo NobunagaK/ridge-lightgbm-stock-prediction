@@ -1,6 +1,6 @@
 # 阶段7详细计划：联合冻结、封存测试、报告素材与独立复现
 
-本阶段在 `feat/freeze-reproduction` 开发。阶段1—6及E的既有版本和检查记录保留；本轮工程、Notebook、完整测试、技术审查及合并分别登记，不能从代码存在推导真实实验已经完成。本阶段仅运行合成链路检查，不执行真实行情训练或测试获取。
+阶段7工程与配套教学已合入main；原开发分支`feat/freeze-reproduction`及其检查记录保留为历史证据。阶段1—6及E的既有版本和检查记录保留；本轮工程、Notebook、完整测试、技术审查及合并分别登记，不能从代码存在推导真实实验已经完成。本阶段仅运行合成链路检查，不执行真实行情训练或测试获取。
 
 配套四项交付：[07 Notebook](../notebooks/07_freeze_reproduction.ipynb)、[第17章深入讲义](learning/17_freeze_holdout_reproduction.md)、[工程与报告指南](reproduction_report_guide.md)、本详细计划。知识材料保留推导、手算、反例与迁移练习，不能由命令清单替代。
 
@@ -111,7 +111,7 @@ Linux/macOS文件锁用于本地串行访问；日志不是跨机器可信时间
 | 两类比较 | reload vs retrain、近似值与名次 | 数值/科学结论分层 |
 | 归档与资源 | 白名单ZIP、父包指针、实际成本 | 安装/绘图/下载边界说明 |
 
-Notebook默认只生成合成数据，首次运行可能需要较多CPU时间。八本既有本仍从main读取；07在本开发分支，不能提前把Colab链接改main。实际完整kernel执行、图表检查、ZIP校验和浏览器交互分别记录。
+Notebook默认只生成合成数据，首次运行可能需要较多CPU时间。01—08及总工作台共九本Notebook的默认ref与Colab入口统一为main；已有checkout仍须核对实际commit。实际完整kernel执行、图表检查、ZIP校验和浏览器交互分别记录。
 
 ## 6. 深入知识内容
 

@@ -8,7 +8,7 @@
 **建议 GitHub 路径：** `docs/powell_prediction_posttraining_research_plan.md`  
 **文档性质：** Ridge / LightGBM 项目的探索性研究扩展协议。E 已纳入当前研究的必做范围；探索性表示效果未知，不表示可免除工作包。[提交版一页 proposal](proposal_bilingual.md)保留当时有条件尝试的表述，本文不追改历史提交版。
 
-**实施状态：** 阶段 4 与 E 已完成开发、技术审查并合入 main；E 的历史合成诊断和六本 Notebook 证据保留在[审核清单](stage_e_review_checklist.md)。阶段 5 的共同评价和配对区间已实现并合入 main，见[完整计划](stage_5_development_plan.md)及[技术指南](evaluation_guide.md)；05/08 入口与统计接口同步为 main；阶段 6 的回测和 06 本也已完成技术审查并合入 main，当前八本 Notebook 默认 main，新增验证按实际版本登记。真实股票实验尚未运行，登记设置不是已经验证有效的最优设置；阶段7联合冻结/测试和复现入口在`feat/freeze-reproduction`开发并检查，详见[计划](stage_7_development_plan.md)。
+**实施状态：** 阶段 4 与 E 已完成开发、技术审查并合入 main；E 的历史合成诊断和六本 Notebook 证据保留在[审核清单](stage_e_review_checklist.md)。阶段 5 的共同评价和配对区间已实现并合入 main，见[完整计划](stage_5_development_plan.md)及[技术指南](evaluation_guide.md)；05/08 入口与统计接口同步为 main；阶段 6 的回测和 06 本也已完成技术审查并合入 main，当前九本Notebook默认main，新增验证按实际版本登记。真实股票实验尚未运行，登记设置不是已经验证有效的最优设置；阶段7联合冻结/测试和复现入口已合入main，详见[计划](stage_7_development_plan.md)。
 
 > 研究目标：以监督学习模型为初始化，将预测值或股票评分视为决策输出，按照 Powell 的框架定义状态、反馈与目标，再通过随机优化或策略梯度，直接更新预测模型的内部参数，并检验样本外预测与排序表现是否改善。
 
@@ -32,7 +32,7 @@
 | 交易模拟 | 只复用原项目的辅助评估；核心奖励不含持仓、交易收益或 Sharpe |
 | 课程 proposal 和一页 PDF | 保留历史有条件扩展表述，不追改提交版；本 Markdown 记录当前必做 E 的完整协议 |
 
-原项目数据、标签、验证和阶段 4 已完成代码交付，E 与阶段 5—6 已合并，阶段7在开发分支实现并检查。**主线与 E 共用 2024–2025 年作为最终测试，必须在查看任何测试表现之前联合冻结完整协议。**可以先跑完原项目的开发期实验，不能先看最终测试结果再据此设计扩展。
+原项目数据、标签、验证和阶段 4 已完成代码交付，E 与阶段 5—6 已合并，阶段7已合入main，检查证据按版本登记。**主线与 E 共用 2024–2025 年作为最终测试，必须在查看任何测试表现之前联合冻结完整协议。**可以先跑完原项目的开发期实验，不能先看最终测试结果再据此设计扩展。
 
 本扩展服务于课程项目的技术正确性、实验充分性和结果分析：在保留 Ridge/LightGBM 主比较的基础上，检验更换训练目标是否产生稳定的排序差异。课程正式交付仍为一页 proposal、报告、海报及源码；Notebook、深入讲义、技术指南和完整阶段计划是本项目另行确定且必须保留的教学与复现交付，不把其篇幅或运行次数当成研究结论。课程说明强调约 3–4 周的可行性；按课程 2—3 人小组组织工作，在报告中明确每位成员的实际贡献。[R1]
 
@@ -649,7 +649,7 @@ Colab 官方说明资源和使用上限会波动，具体 GPU 与会话时长不
 | `docs/posttraining_guide.md` | 实际 API/CLI、产物/恢复、版本与故障处理 |
 | `docs/stage_e_development_plan.md` | 全阶段详细任务、18 步 Notebook 与独立验收 |
 | `src/stockrank/posttraining/protocol.py` | 当前权威注册来源：完整网格、种子、预算和教学模式；CLI 不读取额外 YAML 模板 |
-| 阶段 7 联合冻结配置（待实现） | 主线与 E 的最终配置和全部哈希；当前不生成 `configs/posttraining/frozen_protocol.yaml` |
+| 阶段7联合冻结配置（已合入main） | 主线/E规则和选择写入冻结产物的`frozen_protocol.yaml`，实际模型哈希另由binding包绑定；不使用`configs/posttraining/frozen_protocol.yaml` |
 | `src/stockrank/posttraining/initialization.py` | Ridge 拟合、系数移植、尺度归一化 |
 | `src/stockrank/posttraining/policy.py` | 原评分函数、Gaussian 动作密度、参考 KL |
 | `src/stockrank/posttraining/rewards.py` | 按周 Rank IC、常数和 ties 处理 |

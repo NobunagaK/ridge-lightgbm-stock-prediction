@@ -7,11 +7,11 @@
 
 **仓库位置：** `docs/research_development_plan.md`
 
-**状态：** 阶段 1—6 及必做 E 已实现并合入 main；股票池、15 特征、四折预处理、192 项固定开发验证、六规格最终拟合及持久化已有合成检查，真实股票研究训练尚未运行。阶段 5 已交付固定预测评价与统计不确定性工具，完整范围见[阶段 5 计划](stage_5_development_plan.md)。不改变主线 192 次拟合、六规格或原统计参数；阶段 6 成本回测及完整教学已完成技术审查并合入 main；阶段7联合冻结/测试及复现入口在`feat/freeze-reproduction`开发并检查，详见[阶段7计划](stage_7_development_plan.md)；真实研究尚未执行。实际测试与 Notebook、CI、审查证据见开发记录，不将合成区间作为市场结果。已提交 proposal 保留历史版本。
+**状态：** 阶段1—7及必做E已实现并合入main；股票池、15 特征、四折预处理、192 项固定开发验证、六规格最终拟合及持久化已有合成检查，真实股票研究训练尚未运行。阶段 5 已交付固定预测评价与统计不确定性工具，完整范围见[阶段 5 计划](stage_5_development_plan.md)。不改变主线 192 次拟合、六规格或原统计参数；阶段 6 成本回测及完整教学已完成技术审查并合入 main；阶段7联合冻结/测试及复现入口已合入main，详见[阶段7计划](stage_7_development_plan.md)；真实研究尚未执行。实际测试与 Notebook、CI、审查证据见开发记录，不将合成区间作为市场结果。已提交 proposal 保留历史版本。
 
 本项目以课程内的 Ridge 回归为理论基础，以 LightGBM 为非线性比较模型，采用 Stefan Jansen 的 *Machine Learning for Trading* 第三版研究流程。核心成果是可信、可复现的模型比较，并据此完成课程报告、展示及源码交付。课程要求与研究协议优先明确；详尽 Notebook、深入知识讲义、工程技术指南和阶段计划作为本项目既定交付继续完整保留，支持方法理解、技术核验及结果分析。交易回测是预测信号的辅助检验，不能代替机器学习实验，也不预设能够盈利。
 
-阶段 E 与阶段 5—6 均已合入 main。01—06、08 与总工作台共八本 Notebook 的默认入口均为 main，与已合入的接口一致。历史记录保留开发时使用的分支与提交。正式运行仍以全部代码与离线检查完成为前提，依次进行云端真实开发实验、联合冻结与测试、本地独立重训。
+阶段 E 与阶段 5—6 均已合入 main。01—08与总工作台共九本Notebook 的默认入口均为 main，与已合入的接口一致。历史记录保留开发时使用的分支与提交。正式运行仍以全部代码与离线检查完成为前提，依次进行云端真实开发实验、联合冻结与测试、本地独立重训。
 
 ## 1. 课程要求与交付清单
 
@@ -527,7 +527,7 @@ python -m stockrank.cli predict --models artifacts/final_models/<运行目录> -
 
 `validation_plan()`、`run_validation()` 和 `verify_validation()` 对应计划、执行和产物检查。执行包保留完整 fold 输入副本、192 项任务状态、每年共同评价掩码、逐行预测、周指标、候选汇总和六个规格的选择或失败。文件哈希验证不等于实验成功；中断或失败包也应能保留并检查。阶段 3 验证包本身不保存最终模型权重，阶段 4 从它核验选择后另建最终模型包，具体契约见 §8.4。
 
-阶段7在开发分支增加`freeze`、`bind-final-models`、`build-holdout-panel`、`evaluate-test`、`build-report-assets`与`compare-reproduction`，具体契约及验证见[工程指南](reproduction_report_guide.md)。阶段 6 成本回测已实现并合入 main，命令与产物见[回测技术指南](backtest_guide.md)。阶段 5 新增 `evaluate-mainline`、`evaluate-posttraining` 及各自 `verify-evaluation-*`，只接受核验后的开发预测或开发验证包，不开放测试。输入用途、单位与完整示例见[评价技术指南](evaluation_guide.md)。真实 192 次拟合与最终重训仍等全部代码和离线检查完成；八本既有Notebook默认main；新增07默认`feat/freeze-reproduction`，运行证据与合并状态分别登记。
+阶段7已合入main，提供`freeze`、`bind-final-models`、`build-holdout-panel`、`evaluate-test`、`build-report-assets`与`compare-reproduction`，具体契约及验证见[工程指南](reproduction_report_guide.md)。阶段 6 成本回测已实现并合入 main，命令与产物见[回测技术指南](backtest_guide.md)。阶段 5 新增 `evaluate-mainline`、`evaluate-posttraining` 及各自 `verify-evaluation-*`，只接受核验后的开发预测或开发验证包，不开放测试。输入用途、单位与完整示例见[评价技术指南](evaluation_guide.md)。真实 192 次拟合与最终重训仍等全部代码和离线检查完成；九本Notebook（01—08及总工作台）默认main，运行证据与合并状态分别登记。
 
 最终 README 必须给出从干净环境安装依赖的真实步骤、实际命令和数据访问条件。CI 只跑小型合成数据上的正确性测试，不在每次提交时下载完整股票数据或重复解封测试集。
 

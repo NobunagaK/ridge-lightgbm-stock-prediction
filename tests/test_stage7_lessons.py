@@ -121,7 +121,7 @@ def test_notebook_structure_branch_and_exact_shared_startup():
             parameters = {}
             exec(compile(source, "parameters", "exec"), parameters)
             assert parameters["LESSON"] == "stage7"
-            assert parameters["REPO_REF"] == "feat/freeze-reproduction"
+            assert parameters["REPO_REF"] == "main"
         for node in ast.walk(tree):
             if (
                 isinstance(node, ast.Call)

@@ -25,12 +25,12 @@
 - [Colab：阶段 E](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/08_powell_extension.ipynb)
 - [Colab：阶段 5](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/05_evaluation_uncertainty.ipynb)
 - [Colab：阶段 6](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/06_backtest_costs.ipynb)
-- [Colab：阶段 7](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/feat/freeze-reproduction/notebooks/07_freeze_reproduction.ipynb)
+- [Colab：阶段 7](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/07_freeze_reproduction.ipynb)
 - [Colab：总工作台](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb)
 
 私有仓库的页面授权与运行时 clone 是两个环节。若 Colab 无法直接打开，可从 GitHub 下载 `.ipynb` 后上传 Colab；克隆时仍需要本仓库 `Contents: Read` 的只读 token。Notebook 隐藏输入 token，通过临时 `GIT_ASKPASS` 传递，不写入 URL、配置或输出。已有 checkout 可以通过 `REPO_PATH` 指定，也会自动从当前目录向上寻找；不会自动 pull、切换分支或覆盖本地修改。`EXPECTED_COMMIT` 可固定需要复核的完整 SHA。
 
-九本 Notebook 中原八本的首次克隆和 Colab 链接继续使用 `main`；新增 07 使用尚在审查的 `feat/freeze-reproduction`，需要本阶段新增的冻结与测试模块。06 从主干加载回测模块。05 和 08 第 17 步调用同一套阶段 5 统计接口。复现实验时，可用 `REPO_PATH` 指定已有 checkout，并用 `EXPECTED_COMMIT` 核对版本。已有 checkout 不会自动更新或切换。
+九本 Notebook 的首次克隆和 Colab 链接均使用 `main`，包含 07 所需的冻结、测试与复现模块。05 和 08 第 17 步调用同一套阶段 5 统计接口。复现实验时，可用 `REPO_PATH` 指定已有 checkout，并用 `EXPECTED_COMMIT` 核对版本。已有 checkout 不会自动更新或切换。
 
 本地 Jupyter 使用项目 `.venv` **之外**的独立内核。共享启动代码检查解释器边界后，用 uv 0.13.6 和 `uv.lock` 建立项目 Python 3.12 环境；每个 `lab.run(...)` 在这个环境的独立子进程中计算。内核只负责控制、表格和 Matplotlib 绘图；首次克隆/安装可能联网，教学计算不请求行情。Colab 通常自带 Matplotlib，本地内核缺少时可在独立内核运行 `%pip install matplotlib`。阶段 7 的正式报告入口也需要绘图，因此项目锁文件另行固定了 Matplotlib；内核的显示依赖与项目的报告渲染依赖仍分别记录，不能依赖另一环境偶然装有软件包。
 
@@ -48,13 +48,13 @@
 
 **阶段 6 的默认行为：13 步含成本回测教学。**前七步用两股手算核对权重漂移、自融资方程、初始/末尾费用、平局、缺价和缺评分边界，显式将机制门槛设为 2，正式包仍为 40。第八步实际生成同源合成 OHLC、快照与每年头八周的 3,200 行面板，执行主线 192+6 和 E 完整缩预算教学网格 144+18 及最终 17 预测器；这部分是可核验来源准备，不能伪造完成包。随后调用两 family 的正式 `run_backtest` 和 `verify_backtest`，回测本身零拟合。教学短域在面板绑定前预声明为 2023 前八个完整持有期，标签与同一快照调整开盘核对；所有结果均为合成训练内描述。
 
-06 会话的 `stage6_work/upstream/` 缓存前置包，重复成功步骤核验复用；新建会话则重新准备，不等于断点恢复。失败保留记录，不换 seed 静默重试。Notebook 展示完整净值路径及有限订单/成交切片，全部账本和来源随 ZIP 导出；已有摘要读取时核对清单与输入绑定，防篡改步骤另外执行真实搬移重放。完整来源和模型证据会增大归档，以实际文件字节为准；首次合成准备的 CPU 开销与安装/绘图/浏览器操作分别记录。真实市场训练、阶段 7 冻结测试与 Colab 网页交互仍需独立验收。
+06 会话的 `stage6_work/upstream/` 缓存前置包，重复成功步骤核验复用；新建会话则重新准备，不等于断点恢复。失败保留记录，不换 seed 静默重试。Notebook 展示完整净值路径及有限订单/成交切片，全部账本和来源随 ZIP 导出；已有摘要读取时核对清单与输入绑定，防篡改步骤另外执行真实搬移重放。完整来源和模型证据会增大归档，以实际文件字节为准；首次合成准备的 CPU 开销与安装/绘图/浏览器操作分别记录。真实市场训练、跨机器复现与 Colab 网页交互仍需独立验收。
 
 **阶段 7 的默认行为：14 步冻结与复现教学。**实际从同源合成行情建立开发包，冻结后重新最终拟合并绑定，再生成完整 2015—2025 合成快照，调用正式测试和报告入口。随后从第一份同字节开发面板独立重建 folds、两路开发选择和最终模型；第二轮已观察同一测试，记录 `accessed_exploratory`，用于复现而非新确认。两轮均真实拟合，不以复制模型代替训练；每轮主线 192+6、E 完整缩预算教学搜索与最终 17 预测器，耗时单独记录。只在当前环境执行不能称为云端/M1 跨机器复现。
 
 项目子进程固定使用 Agg 渲染，Notebook 内核保留自己的内联显示。报告不拟合模型，因此环境修正后可以显式重跑确定性报告步骤并保留原失败回执；模型训练失败仍不自动重新抽样。
 
-07 导出一份主报告完整证据树与比较摘要，不重复打包两个完整工厂；独立候选四包仍保留在会话目录，迁移后完整重放须另行保存。元数据明确区分真实市场测试未接触与合成 2024—2025 已读取。Notebook 从头执行、图表、归档与 Colab UI 分别登记验收；开发中的接口存在不代表上述验收已经通过。
+07 导出一份主报告完整证据树与比较摘要，不重复打包两个完整工厂；独立候选四包仍保留在会话目录，迁移后完整重放须另行保存。元数据明确区分真实市场测试未接触与合成 2024—2025 已读取。Notebook 从头执行、图表与归档的合成验收见[阶段 7 计划](../docs/stage_7_development_plan.md)；Colab UI 与真实实验仍需分别验证。
 
 ## 中间结果与下载
 
@@ -66,11 +66,11 @@
 
 ## 共享代码与检查边界
 
-- [_teaching_bootstrap.py](_teaching_bootstrap.py)：专项本共用的启动单元源文件，只包含仓库定位/安全克隆和共享环境调用；更改时同步所有引用它的 notebook，测试会核对一致性。01—06 与 08 的 `REPO_REF` 默认均为 `main`，07 为 `feat/freeze-reproduction`，复核特定版本时使用 `EXPECTED_COMMIT`。
+- [_teaching_bootstrap.py](_teaching_bootstrap.py)：专项本共用的启动单元源文件，只包含仓库定位/安全克隆和共享环境调用；更改时同步所有引用它的 notebook，测试会核对一致性。全部专项本的 `REPO_REF` 默认均为 `main`，复核特定版本时使用 `EXPECTED_COMMIT`。
 - [teaching.py](teaching.py)：共享的环境、调用、展示、保存与归档，不实现模型或特征算法。
 - [lesson_runner.py](lesson_runner.py)：只接受已登记的阶段 1—7 与 E 教学模块，在项目环境执行、拒绝教学步骤中的 Python socket 请求，并写入严格 JSON。阶段 4 显式接收本会话工作目录，读回产物前再次检查。
 - [lessons/](lessons/)：各阶段独立合成实验。正式计算复用 `src/stockrank/`；手算参考明确注明适用条件，不冒充完整正式模型。
 
-运行步骤中的检查只支持其所验证的机制、边界或接口；不证明股票预测有效。Notebook 顺序执行、离线测试、Colab 私库认证和浏览器下载分别记录证据，不能用其中一项通过代替其他项。阶段 4 与阶段 E 的代码已合并，Colab 网页交互仍待实机验证，真实行情训练与最终研究实验尚未运行；具体复核、运行和合并记录见[开发记录](../docs/experiment_log.md)。
+运行步骤中的检查只支持其所验证的机制、边界或接口；不证明股票预测有效。Notebook 顺序执行、离线测试、Colab 私库认证和浏览器下载分别记录证据，不能用其中一项通过代替其他项。各阶段的代码与专项教学本均已提供，Colab 网页交互仍待实机验证，真实行情训练与最终研究实验尚未运行；具体复核、运行和合并记录见[开发记录](../docs/experiment_log.md)。
 
 这里的 audit hook 拦截指定的 Python `socket.connect` / `socket.getaddrinfo` 事件，不是能限制任意原生库或外部子进程的网络沙箱。独立手算、NumPy 矩阵/SVD 和树/提升参考例子与正式项目接口分别注明，不能把全部课程计算都说成直接调用 `src/`。

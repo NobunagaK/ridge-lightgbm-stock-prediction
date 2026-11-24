@@ -420,3 +420,9 @@ GitHub 在提交 `eb034c8` 上完成锁文件、全量测试、教学机制和�
 从独立 Jupyter 内核运行 07 时发现，内核的内联绘图后端被传给工程子进程，锁定的工程环境在导入 Matplotlib 时出错。修订后，子进程使用 Agg，命令行报告显式选取离屏画布；已打开的交互图及其后端可继续使用。报告核验含 13 项测试，教学控制器含 24 项定向检查，均通过。另修正了年度实际有效 IC 周数的显示字段。重试确定性报告时保留此前的异常回执。[阶段 7 分支 CI](https://github.com/NobunagaK/ridge-lightgbm-stock-prediction/actions/workflows/tests.yml?query=branch%3Afeat%2Ffreeze-reproduction)
 
 最终在 `7e09236` 的独立检出、全新虚拟环境与 Jupyter 内核中，从空产物目录顺序运行原版 07。14 步、17 个代码单元全部通过，用时约 17 分 38 秒。两条合成链各自重新执行主线 192 次开发拟合和六个最终拟合，以及扩展的教学预算开发和 17 个最终预测器拟合。第二条链独立训练后，预测、名次和前 20% 成员在本机保持一致。T4 从 104 个共同周复算；11 对 PNG/PDF 均可解码。导出包共 4,440 项，逐项 CRC、4,439 项产物 SHA 和 68 项源码 SHA 通过；本次归档 SHA-256 为 `7a47b1fcf4ebfe16aaaf366e4c01f0f34fe1c01b6f94b7c66436a7eba2831b24`。ZIP 保留一套完整的报告证据，另一套独立训练来源需按指南另存。依赖锁和发行包构建通过。真实行情、Colab 网页授权与本地 M1 运行仍需分别取得证据。[执行版本](https://github.com/NobunagaK/ridge-lightgbm-stock-prediction/commit/7e09236715e5fe4172fa01e62a956bce0572cc1f)
+
+## 2026-11-25　阶段 7 合入主分支
+
+主分支从 `82c1d32` 快进至已复核的 `e26ec6d`，随后将 07 Notebook 的默认分支和 Colab 入口切换到 `main`。九本 Notebook 共 143 个代码单元。与复核版本逐格对比，唯一的代码差异是 07 参数格的 `REPO_REF`。33 项 Notebook 与教学运行器定向测试通过，依赖锁检查通过。[已复核提交的 CI](https://github.com/NobunagaK/ridge-lightgbm-stock-prediction/actions/runs/45428579809) · [主分支 CI 记录](https://github.com/NobunagaK/ridge-lightgbm-stock-prediction/actions/workflows/tests.yml?query=branch%3Amain)
+
+课程项目阶段 1–7 和阶段 E 的代码、学习讲义、技术指南与专项 Notebook 现可从主分支使用。此次发布复查了首页、实施与研究计划、学习导航和有关工程指南，更新了当前进度与运行入口。下一次正式实验从开发期真实行情验证开始，再依次完成联合冻结、最终拟合、登记模型与受控测试。此次合并仅发布代码与文档，真实行情的 2024–2025 留出测试仍待正式运行。[Notebook 目录](../notebooks/README.md) · [正式实验操作指南](reproduction_report_guide.md)
