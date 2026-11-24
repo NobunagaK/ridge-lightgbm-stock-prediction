@@ -65,6 +65,12 @@ def _compatible(left, right, mode):
                 raise ValueError("Independent retraining requires separately produced validation and model packages")
 
 
+def _read_numeric_csv(path, numeric_columns):
+    def restore(value):
+        return float(value) if value else np.nan
+    return pd.read_csv(path, converters={name: restore for name in numeric_columns})
+
+
 def _ranked(frame, panel):
     """Ranks follow the execution tie break. Incomplete baskets keep an undefined rank."""
     columns = [*ROW_KEYS, "eligible", "score_norm", "y_pred_return"]
@@ -72,6 +78,9 @@ def _ranked(frame, panel):
                                   how="left", validate="many_to_one").copy()
     if values.ticker.isna().any() or values.duplicated(ROW_KEYS).any():
         raise ValueError("Unexpected forecast row identity")
+    # A deterministic method has no seed. CSV reloading and in-memory
+    # prediction infer different types for an entirely missing seed column.
+    values["seed"] = pd.array(values.seed, dtype="Int64")
     values["signal_session"] = pd.to_datetime(values.signal_session).dt.strftime("%Y-%m-%d")
     values["rank"] = np.nan
     values["top"] = False
@@ -124,7 +133,7 @@ def _metric_differences(reference, candidate):
             ("evaluation/weekly_metrics.csv", ["specification", "seed", "signal_session"], ["rank_ic", "mse", "mae"]),
             ("backtest/daily_nav.csv", ["segment", "specification", "seed", "cost_bps", "session", "event"], ["nav"]),
         ):
-            frames = [pd.read_csv(root / filename, float_precision="round_trip") for root in (old_root, new_root)]
+            frames = [_read_numeric_csv(root / filename, fields) for root in (old_root, new_root)]
             present = [field for field in fields if field in frames[0] and field in frames[1]]
             merged = frames[0][keys + present].merge(frames[1][keys + present], on=keys, how="outer",
                 validate="one_to_one", suffixes=("_ref", "_new"), indicator="availability")
@@ -208,13 +217,13 @@ def compare_reproduction(reference, candidate, output_dir, *, mode):
         forwards = predict_fixed(new["binding"], panel)
     else:
         verify_test(*(new[key] for key in PARTS))
-        forwards = {f: pd.read_csv(new["test"] / f / "predictions.csv", float_precision="round_trip")
+        forwards = {f: _read_numeric_csv(new["test"] / f / "predictions.csv", ("score_norm", "y_pred_return"))
                     for f in FAMILIES}
 
     def build(out):
         totals = {}
         for family in FAMILIES:
-            original = pd.read_csv(ref["test"] / family / "predictions.csv", float_precision="round_trip")
+            original = _read_numeric_csv(ref["test"] / family / "predictions.csv", ("score_norm", "y_pred_return"))
             diff = _forward_diff(original, forwards[family], panel)
             write_csv(out / family / "prediction_diff.csv", diff)
             totals[family] = dict(rows=len(diff), eligible_rows=int(diff.eligible.sum()),

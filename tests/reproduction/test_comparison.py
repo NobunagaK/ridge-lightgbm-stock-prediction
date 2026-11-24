@@ -59,7 +59,8 @@ def test_same_forward_tolerance_can_change_top_twenty_membership():
                                  score_norm=score, y_pred_return=score)
     new = old.copy()
     new.loc[39, ["score_norm", "y_pred_return"]] += 2e-8
-    comparison = _forward_diff(old, new, panel)
+    # Persisted deterministic forecasts read back with float NaNs; live forwards use None.
+    comparison = _forward_diff(old.assign(seed=np.nan), new, panel)
     assert comparison.return_within_tolerance.all()
     assert comparison.rank_changed.sum() == comparison.top_changed.sum() == 2
     np.testing.assert_allclose(comparison.displaced_score_gap.dropna(), 1e-8)
