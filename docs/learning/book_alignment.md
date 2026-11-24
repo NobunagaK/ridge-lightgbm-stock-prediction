@@ -37,6 +37,8 @@ MLFT 官方来源为 [Stefan Jansen 的仓库](https://github.com/stefan-jansen/
 
 阶段 5 的[深入讲义第 15 章](15_evaluation_uncertainty.md)和[专项 Notebook](../../notebooks/05_evaluation_uncertainty.ipynb)沿用 MLFT J7b/J16b/J16c 的任务对齐、评价层次、时间依赖与搜索后推断边界。逐段保持原长度的移动区块、主线 4/2000/42/95%、E 8/5000/20261109/97.5% 及 4/13 敏感性、任一短段拒绝、完整入场年历分母、三/五种子层次和 5% 覆盖规则均为项目约定，不是原书给定的现成股票算法。平均秩、配对协方差、AR(1) 方差、短段/单块反例和练习为独立教学；05 使用长人工日历演示完整区间，08 第 17 步保留六周样本并真实返回不足。未重新读取教材或宣称复现原书数值。
 
+阶段6的[第16章](16_backtest_costs.md)、[06 Notebook](../../notebooks/06_backtest_costs.ipynb)与[工程指南](../backtest_guide.md)对应MLFT J16a/J16b和M16。2026-11-24已校验第二卷PDF哈希并实际复核书页414—415、425—426及固定源码的`simulate_portfolio`：保留信号/执行分离、现金约束、收盘估值和完整可比报告的原则。本项目按扣费后目标解自融资根，与原实现先按扣费前净值设目标、卖出后按剩余现金缩买不同；实际日数/365.25、周年短期标、40股门槛、缺新买不再分配、0/10/25 bp、四折清仓、完整seed汇总和快照绑定均为项目规则。手算60/40只是独立权重例子，不是原书SPY/AGG基准收益复现。
+
 ### 两条原案例学习线
 
 - [ETF 案例](https://github.com/stefan-jansen/machine-learning-for-trading/blob/91c903e71c1d0f1b9015f18551fadbb60bcad132/case_studies/etfs/README.md)：官方指南使用 100 ETF、日频数据/月度决策、21 日标签、8 个 walk-forward folds。适合先理解一条完整流水线。来源中的 `01_feasibility_analysis → 02_labels → 03_financial_features → 06_linear → 07_gbm` 是可选的原工程学习顺序，需先满足各脚本的实际上游依赖。

@@ -2,7 +2,7 @@
 
 入口是 [colab_workflow.ipynb](../../notebooks/colab_workflow.ipynb)。本章解释怎样运行、每一步在检查什么，以及怎样区分一次操作演示与真实研究复现。时间边界和预处理原理见[第 3 章](03_features_labels_splits.md)，产物与复现约定见[第 6 章](06_reproducibility.md)。
 
-**默认 notebook 执行“开发数据 → 面板 → 四折分区 → 预处理保存加载”，并展示固定192次验证搜索计划。**默认不训练预测模型。模型封装和开发验证代码已实现，可以显式开启仅针对合成输入的验证检查；最终拟合与持久化另有阶段 4 专项本，已用合成数据验证。真实行情上的开发验证与最终拟合尚未进行，回测仍待实现。必做的 Powell 阶段 E 已有独立[08 专项 Notebook](../../notebooks/08_powell_extension.ipynb)、[深入讲义](14_powell_posttraining.md)和[技术指南](../posttraining_guide.md)；各版本的复验证据分别记录，不由总工作台提前启动真实训练。
+**默认 notebook 执行“开发数据 → 面板 → 四折分区 → 预处理保存加载”，并展示固定192次验证搜索计划。**默认不训练预测模型。模型封装和开发验证代码已实现，可以显式开启仅针对合成输入的验证检查；最终拟合与持久化另有阶段 4 专项本，已用合成数据验证。真实行情上的开发验证与最终拟合尚未进行；阶段6回测另由06专项本展示合成交易账本。必做的 Powell 阶段 E 已有独立[08 专项 Notebook](../../notebooks/08_powell_extension.ipynb)、[深入讲义](14_powell_posttraining.md)和[技术指南](../posttraining_guide.md)；各版本的复验证据分别记录，不由总工作台提前启动真实训练。
 
 阶段 5 另有[05 评价 Notebook](../../notebooks/05_evaluation_uncertainty.ipynb)、[第 15 章](15_evaluation_uncertainty.md)与[技术指南](../evaluation_guide.md)，默认人工固定合成预测、零模型拟合；总工作台不自动启动它或把开发报告当作最终测试。
 
@@ -33,7 +33,7 @@ Notebook 通过子进程调用项目虚拟环境中的 Python，避免依赖 Col
 4. 按顺序执行数据、审计、面板、四折预处理和加载展示单元格。遇到异常先停在失败步骤，不跳过后继续生成成功摘要。
 5. 第8节同时观察训练前6行和验证 ret_5 两端极值，核对它们使用相同训练阈值；第9节默认只查看搜索计划。保存 `run_summary.json` 和本次输出 ZIP。通过后，再考虑已有真实快照或显式下载模式。
 
-当前总工作台默认 `REPO_REF = "main"`，与[Colab 直达入口](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb)一致；E 来源守卫已随工程合入主干。七本 Notebook（01—05、08 及总工作台）的默认 ref 与 Colab 入口均为 `main`，入口见 [Notebook 导航](../../notebooks/README.md)。已有 checkout 不自动更新或切换，核对实际 commit，可用 `EXPECTED_COMMIT` 锁定；运行前核对所用版本是否包含对应接口与教学单元。
+当前总工作台默认 `REPO_REF = "main"`，与[Colab 直达入口](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb)一致；E 来源守卫已随工程合入主干。已发布的七本 Notebook（01—05、08 及总工作台）的默认 ref 与 Colab 入口均为 `main`，新增06使用阶段6开发分支`feat/backtest-costs`，入口见 [Notebook 导航](../../notebooks/README.md)。已有 checkout 不自动更新或切换，核对实际 commit，可用 `EXPECTED_COMMIT` 锁定；运行前核对所用版本是否包含对应接口与教学单元。
 
 本地已有 checkout 时可以复用，不需要先上传整个仓库。私有仓库在 Colab 中需要自己的 GitHub 读取授权；另一开发环境中已有的认证不会自动传到 Colab。按 notebook 提示使用 Colab 授权或隐藏输入的只读 GitHub token，不把 token 写入代码单元格、仓库 URL 或文件。能够打开 notebook 页面，也不必然表示远端运行时已经获得克隆源码的权限。
 
@@ -113,7 +113,7 @@ UNIVERSE_METADATA_PATH = "/path/to/unpacked/inputs/metadata/universe_metadata.js
 | `existing` 找不到文件 | `EXISTING_SNAPSHOT` 是否为完整快照目录；当前机器或 Drive 是否确实拥有该目录 |
 | 哈希不一致 | 是否复制漏文件、换行被改写或内容被覆盖；保留原证据，不通过改清单消除报错 |
 | 下载部分失败或审计不通过 | 查看原始快照的失败与审计记录，解决问题后重试；不为了凑齐 50 股换掉失败证券 |
-| 想运行 `validate` 或回测 | `validate` 已实现；真实行情实验仍需等待全部研究代码完成，回测入口尚未实现 |
+| 想运行 `validate` 或回测 | `validate` 已实现；真实行情实验仍需等待全部研究代码完成，回测入口见[阶段6指南](../backtest_guide.md)，只读取固定来源，不能据此提前运行真实研究 |
 
 ## 自检与下一步
 
@@ -122,7 +122,7 @@ UNIVERSE_METADATA_PATH = "/path/to/unpacked/inputs/metadata/universe_metadata.js
 3. 为什么 notebook 内核与项目虚拟环境可以使用不同的 Python，而项目代码仍应固定在 3.12？
 4. 如果只保存 `.ipynb`，哪些文件可能在运行时结束后丢失？
 
-最终拟合与模型导出已作为阶段 4 的独立代码和教学入口补充，见[第 13 章](13_final_fit_persistence.md)及[工程指南](../final_fit_guide.md)；本总工作台的默认终点仍保持分区与预处理。后续按[实施路线](../implementation_roadmap.md)补齐统计评价、回测和完整复现入口。完整代码及离线检查就绪后，再运行云端真实实验，最后本机独立重训；增加 Colab 操作入口不会提前解封测试期或改变这条顺序。
+最终拟合与模型导出已作为阶段 4 的独立代码和教学入口补充，见[第 13 章](13_final_fit_persistence.md)及[工程指南](../final_fit_guide.md)；本总工作台的默认终点仍保持分区与预处理。后续按[实施路线](../implementation_roadmap.md)衔接已有统计评价、阶段6回测与后续完整复现入口。完整代码及离线检查就绪后，再运行云端真实实验，最后本机独立重训；增加 Colab 操作入口不会提前解封测试期或改变这条顺序。
 
 ## 9.8 可选的合成模型验证
 
@@ -132,7 +132,7 @@ UNIVERSE_METADATA_PATH = "/path/to/unpacked/inputs/metadata/universe_metadata.js
 
 某个候选训练完成不一定有效：任一共同评价周全常数预测，或某一fold失败，会使该候选不可选。如果某规格没有有效候选，状态为failed；不能只看跑到了192/192就声称研究成功。时间、缺失、等周平均和平局规则见[第4章](04_models.md)与[第5章](05_evaluation_backtest.md)。合成指标仅验证执行与计算，不用于判断哪个模型在市场上更好。
 
-阶段 1—4 及 E 的历史发布记录保留；七本 Notebook 的当前默认 ref 统一为 `main`，05/08 需使用包含阶段 5 统计接口的版本。已有 checkout 不会自动 pull 或切换；使用新版本先核对代码，必要时重启内核，并核对实际 commit。
+阶段 1—4 及 E 的历史发布记录保留；已发布七本 Notebook 的默认 ref 为 `main`；新增06使用阶段6开发分支`feat/backtest-costs`，05/08 需使用包含阶段 5 统计接口的版本。已有 checkout 不会自动 pull 或切换；使用新版本先核对代码，必要时重启内核，并核对实际 commit。
 
 ## 9.9 用四组 EDA 图检查数据与预处理
 
@@ -189,3 +189,11 @@ $$
 每次会话在 `data/teaching_runs/` 建立新目录，每步保存独立结果，`lab.figure` 保存带合成标记的 PNG/PDF，`lab.export()` 打包当次 JSON、图表、来源及文件哈希。ZIP 和 notebook 文件需要分别保存。已有 checkout 不自动更新；更换代码目录或计算源码后重新启动内核，避免混合版本。具体操作、Colab 链接与依赖说明见[Notebook 导航](../../notebooks/README.md)。
 
 专项本末格默认 `DOWNLOAD_ZIP = False`；改为 `True` 后由 `lab.export(download=True)` 在 Colab 请求浏览器下载。非 Colab 或请求失败时 ZIP 仍保存并返回路径，可手动另存；调用成功不代表浏览器一定已经落盘。字符串 `"False"` 不属于合法布尔选项。图表合成水印按已绘制的标题/轴标签/图例边界向下留 10 pt，避免固定坐标挤压外置图例。下载和绘图发生在控制内核，教学计算子进程的 socket 检查不用于限制这些浏览器操作，也不是操作系统级隔离。
+
+## 9.11 阶段6：从同源价格到交易账本
+
+[06_backtest_costs.ipynb](../../notebooks/06_backtest_costs.ipynb)配套[第16章](16_backtest_costs.md)、[工程指南](../backtest_guide.md)与[详细计划](../stage_6_development_plan.md)，当前八本入口和ref见[Notebook导航](../../notebooks/README.md)。十三步从两股账本、成本根和缺报价反例，逐步连接主线/E完整回测、日频指标、搬迁重放及导出。
+
+它不要求先运行总工作台，但首次`synthetic_inputs`会生成同源人工OHLCV，实际运行主线192+6和E完整缩预算教学网格及最终预测器。来源与标签不是手工填写的假包；前置合成训练耗时独立记录，后续单元核验缓存复用。回测引擎只使用固定评分和绑定日频快照，不重新fit。
+
+预声明的教学回测窗口是2023年头八个完整持有期；不能看完缺失预测后临时缩短。低层两股实验不改变正式40股门槛。图表和ZIP保留SYNTHETIC标记、原输入、五本账和哈希，主表固定四组×三成本、图3固定10 bp，E各seed独立账户再汇总。课程中的真实收益判断仍需完整研究流程与封存测试。

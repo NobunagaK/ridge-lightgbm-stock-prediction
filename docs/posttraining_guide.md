@@ -326,7 +326,7 @@ score_norm, y_pred_return, eligible, status
 
 包内保留源面板/清单、模型来源清单、17 个小型预测器副本、`models.json`、`policies.json` 和 `predictions.csv`。政策明确 Rank IC 使用 score、MSE/MAE 使用收益预测、`ensemble=false`、`metrics_computed=false`。核验从保留预测器重新生成分数和收益，以 `atol=rtol=1e-12` 核对，同时核对行键、顺序、方法、种子、资格与缺失状态。
 
-E 预测步骤不计算完整研究统计。阶段 5 的 [evaluation 模块](../src/stockrank/evaluation/)接收已核验的 E 开发预测或开发验证包，处理共同周、配对差、年度/seed 报告和登记区间；操作及字段见[评价技术指南](evaluation_guide.md)。H1/H2 仍为 8 周、5,000 次、固定种子及 97.5% 区间，4/13 周敏感性全部报告，主线使用自己的固定协议。阶段 6 成本回测与阶段 7 联合冻结/封存测试访问仍待实现，开发描述不能成为确认性测试。
+E 预测步骤不计算完整研究统计。阶段 5 的 [evaluation 模块](../src/stockrank/evaluation/)接收已核验的 E 开发预测或开发验证包，处理共同周、配对差、年度/seed 报告和登记区间；操作及字段见[评价技术指南](evaluation_guide.md)。H1/H2 仍为 8 周、5,000 次、固定种子及 97.5% 区间，4/13 周敏感性全部报告，主线使用自己的固定协议。阶段 6 已在 `feat/backtest-costs` 实现固定评分与同源日频价格的独立账户回测，交接及合成验收边界见[回测指南](backtest_guide.md)；阶段 7 联合冻结/封存测试入口仍待实现，开发描述不能成为确认性测试。
 
 ## 12. 常见故障与处理顺序
 
@@ -351,7 +351,7 @@ E 预测步骤不计算完整研究统计。阶段 5 的 [evaluation 模块](../
 
 学习入口是 18 步 Notebook。首次克隆默认使用 `main`，使用 CPU 即可；项目计算环境与 Notebook 展示内核分开，避免在正在执行的项目内核里再次 `uv sync`。每个实验解释图、手算和中间表，导出明确标识为 synthetic，不从合成图推断市场收益。
 
-E 原工程与教学已合入 main；阶段 5 将 08 的统计步骤接入共享评价 API。七本 Notebook（01—05、08 及总工作台）的 `REPO_REF` 和 Colab 入口统一使用 `main`。已有 checkout 不自动更新或切换，须核对版本；08 的新统计步骤使用阶段 5 对应版本的验收记录，不套用下文旧版本证据。
+E 原工程与教学已合入 main；阶段 5 将 08 的统计步骤接入共享评价 API。既有七本 Notebook（01—05、08 及总工作台）的 `REPO_REF` 和 Colab 入口保持 `main`；阶段 6 新增[06 回测本](../notebooks/06_backtest_costs.ipynb)单独使用 `feat/backtest-costs`。已有 checkout 不自动更新或切换，须核对版本；08 的新统计步骤使用阶段 5 对应版本的验收记录，不套用下文旧版本证据。
 
 Notebook 依次覆盖问题、双时钟、分段、资格、初始化、归一化、Gaussian、KL、SPSA、PG/LOO、Adam/C-RANK、五组、尺度陷阱、完整注册搜索、消融、恢复、统计交接和资源。完整网格展示不能只画四组示意后省掉注册计划；统计步骤的合成配对差及缺周分块示意，也不冒充已经执行 5,000 次 bootstrap 的研究区间。
 

@@ -22,6 +22,7 @@ LESSONS = {
     "stage3": "03_models_validation.ipynb",
     "stage4": "04_final_fit_persistence.ipynb",
     "stage5": "05_evaluation_uncertainty.ipynb",
+    "stage6": "06_backtest_costs.ipynb",
     "stage_e": "08_powell_extension.ipynb",
 }
 UV_VERSION = "0.13.6"
@@ -95,6 +96,9 @@ class TeachingSession:
                         self.repo / "notebooks/teaching.py", self.repo / "notebooks/lesson_runner.py",
                         self.repo / "notebooks/_teaching_bootstrap.py",
                         self.repo / "notebooks/lessons" / (self.lesson + ".py")]
+        if self.lesson == "stage6":
+            source_paths.extend([self.repo / "notebooks/lessons/stage6_inputs.py",
+                                 self.repo / "notebooks/support.py"])
         # Extension modules are nested; recording only top-level files misses their edits.
         source_paths.extend(sorted((self.repo / "src/stockrank").rglob("*.py")))
         self.metadata = {
