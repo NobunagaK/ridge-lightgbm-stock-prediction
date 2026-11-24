@@ -33,7 +33,7 @@ Notebook、知识讲义、工程技术文档和详细计划必须分别交付、
 | [13. 最终拟合与持久化](13_final_fit_persistence.md) | 选好参数后为什么重新拟合？如何证明新进程恢复同一函数，哪些结论不能由哈希保证？ | 阶段 4 专属 Notebook 与十三步合成实验，实际 192 次开发拟合加 6 次最终拟合；人工审查单列 |
 | [14. Powell 后训练深入实验](14_powell_posttraining.md) | 五元素怎样落到状态、参数、梯度、预算和证据？奖励提高为何不等于泛化提高？ | E 定向检查与 18 步专项教学已通过；全量测试/对应提交 CI 单列；E 原版本已合入 main；统计交接按阶段 5 版本单独验收，无真实训练或测试结论 |
 | [15. 评价与统计不确定性](15_evaluation_uncertainty.md) | 如何解释配对、种子和相关周，怎样分清区间、覆盖与选择偏差？ | 阶段 5 实现与十四步 05 教学从 main 运行，检查证据按版本登记；不拟合真实模型、不解封测试 |
-| [16. 组合、成本与回测](16_backtest_costs.md) | 评分怎样变成自融资交易与日频净值？缺数据、成本与种子怎样影响证据？ | 阶段6工程及十三步06教学在开发分支验收；仅合成演示，真实实验与阶段7待完成 |
+| [16. 组合、成本与回测](16_backtest_costs.md) | 评分怎样变成自融资交易与日频净值？缺数据、成本与种子怎样影响证据？ | 阶段6工程及十三步06教学已合入 main；验收按版本记录，仅合成演示，真实实验与阶段7待完成 |
 
 阶段 E 的学习位置紧接阶段 4：先回顾第 7—8 章，再读[第 14 章深入讲义](14_powell_posttraining.md)并运行[08 专项 Notebook](../../notebooks/08_powell_extension.ipynb)。操作、API、恢复与排错另见[工程技术指南](../posttraining_guide.md)，范围、18 步教学清单和验收见[详细展开计划](../stage_e_development_plan.md)。四项材料分别验收，不能以机制脚本代替完整训练编排或深度讲解。
 
@@ -47,7 +47,7 @@ Notebook、知识讲义、工程技术文档和详细计划必须分别交付、
 
 阶段 4 新增 [final_fit.py](../../src/stockrank/final_fit.py)、[persistence.py](../../src/stockrank/persistence.py)、[baselines.py](../../src/stockrank/baselines.py) 和 [prediction.py](../../src/stockrank/prediction.py)。`fit-final` 在验证胜者核验后，对全部合格成熟开发行重新拟合三组预处理和六个模型；`verify-final-models` 核对保存包，`predict` 只做开发面板冻结预测、不评分。B0 为零收益 MSE 参考，B1 为未经预处理的 `ret_20` 排序参考，B2由阶段6依据完整信号资格建立等权组合。深入原理见第 13 章，命令、字段、版本恢复与排错见[最终拟合技术指南](../final_fit_guide.md)，可运行教学见[阶段 4 Notebook](../../notebooks/04_final_fit_persistence.ipynb)；这三类交付不能互相替代。
 
-历史真实 50 股快照的审计记录不代表模型训练结果；重放时需另外取得同一快照。真实 192 次开发拟合、最终重训、封存测试、真实回测和完整跨机器复现尚未完成。阶段 1—4 与 E 的历史发布记录保留；阶段 5 发布版的七本 Notebook（01—05、08 及总工作台）使用 `main`；新06在阶段6开发分支`feat/backtest-costs`检查，当前八本入口见[Notebook导航](../../notebooks/README.md)。旧 checkout 不自动更新，须核对实际 commit 是否包含对应阶段接口。Notebook、测试、CI 和版本状态分别记录在[开发记录](../experiment_log.md)；Colab 网页交互仍待实机验证。
+历史真实 50 股快照的审计记录不代表模型训练结果；重放时需另外取得同一快照。真实 192 次开发拟合、最终重训、封存测试、真实回测和完整跨机器复现尚未完成。阶段 1—6 与 E 已合入 `main`，历史开发分支及其检查证据继续保留；当前八本 Notebook（01—06、08及总工作台）的默认 ref 与 Colab 入口统一为 `main`，见[Notebook导航](../../notebooks/README.md)。旧 checkout 不自动更新，须核对实际 commit 是否包含对应阶段接口。Notebook、测试、CI 和版本状态分别记录在[开发记录](../experiment_log.md)；Colab 网页交互仍待实机验证。
 
 教材定位依据[来源索引](reference_index.md)；2026-11-24对第16章所需MLFT书页414—415/425—426及M16执行函数作限定复核。独立推导与合成演示不是官方案例收益复现。现有 [PDF 导出](../learning-pdfs/README.md) 保留导出时的内容快照；更新后的章节和新增深入讲义以本目录 Markdown 为准。专项 Notebook 导出的图表 PDF 不等于整章讲义的 PDF 版本。
 

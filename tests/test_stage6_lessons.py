@@ -161,7 +161,7 @@ def test_notebook_cells_registered_branch_and_source_dependencies():
             if "REPO_REF = " in source:
                 settings = {}
                 exec(compile(source, "parameters", "exec"), settings)
-                assert settings["REPO_REF"] == "feat/backtest-costs"
+                assert settings["REPO_REF"] == "main"
             for node in ast.walk(tree):
                 if (
                     isinstance(node, ast.Call)

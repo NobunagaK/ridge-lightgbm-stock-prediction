@@ -13,7 +13,7 @@
 | 海报与展示 | 海报列入第 14 周周五提交清单。展示可选。争取 A 须参加展示，未展示最高为 B+ | 根据同一组最终结果选取图表，解释研究问题、实验设计和结论。 |
 | 源码 | 第 14 周周日，与报告一并提交 | [研究代码](src/stockrank)、[实验 Notebook](notebooks/README.md) 和[离线测试](tests)可供复核。 |
 
-**当前开发。** 阶段 6 开发分支 `feat/backtest-costs` 已实现周度组合账本、交易成本与日频风险指标，并提供配套自学实验，范围见[阶段 6 详细计划](docs/stage_6_development_plan.md)。该分支尚未合并，实际检查结果按版本登记。
+**当前进度。** 阶段 6 已合入 `main`。周度组合账本、交易成本、日频风险指标与配套自学实验均已交付。[阶段 6 详细计划](docs/stage_6_development_plan.md)
 
 **当前证据。** 已用真实行情完成 50 只股票的开发面板审计。模型开发验证、最终拟合、阶段 E 后训练、阶段 5 统计评价和阶段 6 交易成本回测的代码均已用合成数据检验。正式的真实行情模型比较、含成本回测和 2024–2025 年封存测试仍待完成。[数据审计](docs/data_audit.md) · [实验记录](docs/experiment_log.md)
 
@@ -45,7 +45,7 @@ E 的[08 专项 Notebook](notebooks/08_powell_extension.ipynb)紧接阶段 4 学
 
 专项本末格默认只保存教学 ZIP；在 Colab 设置 `DOWNLOAD_ZIP = True` 可请求浏览器下载。下载失败时归档仍保留，可按输出路径从文件列表保存；请核对浏览器实际下载结果。
 
-打开 [notebooks/colab_workflow.ipynb](notebooks/colab_workflow.ipynb)，按顺序运行；原理和操作说明见[学习第 9 章](docs/learning/09_colab_workflow.md)。既有七本 Notebook（01—05、08 及总工作台）继续使用 `main`；新增 06 使用 `feat/backtest-costs`，与尚在开发分支的回测代码一致，直接链接见 [Notebook 导航](notebooks/README.md)。运行时记录实际 Git commit，已有 checkout 不自动切分支，复核开发功能时须使用包含对应接口的版本。私有仓库需要在 Colab 授权或通过 notebook 的隐藏输入提供只读凭据；也可复用已有本地 checkout。
+打开 [notebooks/colab_workflow.ipynb](notebooks/colab_workflow.ipynb)，按顺序运行；原理和操作说明见[学习第 9 章](docs/learning/09_colab_workflow.md)。八本 Notebook（01—06、08 及总工作台）均从 `main` 加载，直接链接见 [Notebook 导航](notebooks/README.md)。运行时记录实际 Git commit，已有 checkout 不自动切分支，复核开发功能时须使用包含对应接口的版本。私有仓库需要在 Colab 授权或通过 notebook 的隐藏输入提供只读凭据；也可复用已有本地 checkout。
 
 [在 Google Colab 打开](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb)。如私有仓库授权尚未连通，也可从 GitHub 下载 `.ipynb`，再到 Colab 上传打开。
 
@@ -139,7 +139,7 @@ finance.yahoo.com
 - [Powell 后训练研究协议](docs/powell_prediction_posttraining_research_plan.md) / [阶段 E 详细展开计划](docs/stage_e_development_plan.md) / [工程技术指南](docs/posttraining_guide.md) / [深入讲义](docs/learning/14_powell_posttraining.md)
 - [测试集接触记录](docs/holdout_access_log.md)
 
-阶段 5 已实现配对统计评价；阶段 6 当前开发成本回测及教学，阶段 7 的协议冻结、封存测试和整体复现仍待实现。E 沿用五组对照、144 条核心开发曲线、576 个登记节点、18 条消融和五个最终种子，NumPy CPU float64 不增加依赖或削减预算。`plan-validation`、`validate`、`verify-validation`、`fit-final`、`verify-final-models` 和开发期 `predict` 已实现；`freeze`、`evaluate-test`、`build-report-assets` 尚未实现。真实行情192次搜索仍等全部研究代码与离线检查完成后执行。
+阶段 5 的配对统计评价、阶段 6 的成本回测与配套教学均已合入 `main`。阶段 7 的协议冻结、封存测试和整体复现仍待实现。E 沿用五组对照、144 条核心开发曲线、576 个登记节点、18 条消融和五个最终种子，NumPy CPU float64 不增加依赖或削减预算。`plan-validation`、`validate`、`verify-validation`、`fit-final`、`verify-final-models` 和开发期 `predict` 已实现；`freeze`、`evaluate-test`、`build-report-assets` 尚未实现。真实行情192次搜索仍等全部研究代码与离线检查完成后执行。
 
 阶段 E 的核心入口为 `plan-posttraining`、`validate-posttraining`、`verify-posttraining`、`fit-final-posttraining`、`verify-final-posttraining`、`predict-posttraining` 与 `verify-predictions-posttraining`；另有独立模拟诊断 `diagnose-posttraining` 和 `verify-posttraining-diagnostics`，共九个。开发与诊断各自使用 `--resume` 恢复原包。计划命令不拟合；完整合成编排使用 `validate-posttraining --panel <合成面板包> --teaching`，保留全网格身份但预算为正式值的 1/8，不能冒充正式选择。完整命令、产物和恢复方式见[后训练技术指南](docs/posttraining_guide.md)；当前权威注册来源是 [protocol.py](src/stockrank/posttraining/protocol.py)，并无额外 YAML 配置入口。最终 E 模型包仍记录 `joint_protocol_frozen=false`，不授权访问测试期。
 

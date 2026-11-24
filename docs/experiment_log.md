@@ -398,3 +398,9 @@ GitHub 在提交 `eb034c8` 上完成锁文件、全量测试、教学机制和�
 日行情、股票池及周度面板来自同一次合成数据准备。教学面板每年预先取八周，2016—2023 共 64 周、3,200 行。两类开发期用途都要核对日快照、面板与固定预测包的来源。组合演示预留 2023 年初八个完整持有期，故开发验证演示仅覆盖 V4；全年协议的 V1–V4 各自从现金开始并独立清仓。主线样本内与开发验证的演示各产生 24 个账户。扩展方法按种子保存独立账户，再汇总各账户指标。来源包和报价可随回测产物搬移，核验时从固定评分和价格重新生成报告。
 
 四类正式 CLI 路径均已在同源合成数据上生成和重放。主线两个入口各 24 个账户，扩展样本内 51 个、开发验证 33 个；每条完整路径均在最后合法退出开盘清仓。另在正式计价函数上复算两个反例：理想排名的三周 Rank IC 均为 1，零成本收益约 +0.1225%，10 bp 后为 −0.4764%；同一持仓周中收盘回撤 40%，周末抽样回撤为 0%。本地分组执行全部 807 项测试，原有回归 707 项通过、7 项按 Ridge/LightGBM 互斥格式跳过，新增 93 项全部通过。锁文件与发行构建通过。06 在新 Jupyter 内核中从头跑完 13 步、16 个代码格，实际重新生成合成行情、拟合上游模型并导出 10 对 PNG/PDF。仓库保留空输出源码。私有仓库登录、Drive 授权和浏览器下载留待 Colab 网页验证。最终提交的完整 CI 结果见[阶段 6 分支检查](https://github.com/NobunagaK/ridge-lightgbm-stock-prediction/actions/workflows/tests.yml?query=branch%3Afeat%2Fbacktest-costs)。
+
+## 2026-11-24　阶段 6 合入主分支
+
+主分支从 `9ce37c8` 快进至通过分支 CI 的 `eab1d5d`，随后同步了 06 Notebook 的首次克隆参数、Colab 链接和对应入口测试。八本 Notebook 现在都从 `main` 加载。对照阶段 6 开发提交，126 个代码格中只有 06 的 `REPO_REF` 一处变更。总工作台导言、首页、研究与实施计划、学习目录、讲义和技术指南已同步到发布状态。[Notebook 导航](../notebooks/README.md) · [开发提交的 CI](https://github.com/NobunagaK/ridge-lightgbm-stock-prediction/actions/runs/45399008780)
+
+本次发布的 Notebook、组合会计与报告定向检查共 80 项通过，依赖锁一致。阶段 6 的合成验证证据见上节；真实行情回测仍待执行，2024–2025 测试期继续封存。[阶段 6 计划](stage_6_development_plan.md) · [主分支 CI](https://github.com/NobunagaK/ridge-lightgbm-stock-prediction/actions/workflows/tests.yml?query=branch%3Amain)
