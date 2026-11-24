@@ -129,6 +129,11 @@ def prepare_data(config: DataConfig, *, fetcher=None, reuse=None, progress=None)
     offline. A failed or suspicious download is recorded and never reported as
     a successful acquisition.
     """
+    # The native Python entry must enforce the same boundary as the YAML loader.
+    # Test acquisition has its own frozen-protocol gate and persistent journal.
+    if (config.purpose not in {"feasibility", "universe_selection", "development"}
+            or pd.Timestamp(config.end) > pd.Timestamp("2024-01-01")):
+        raise ValueError("Development acquisition cannot access holdout; use the gated holdout entry")
     acquisition_backend = "yfinance" if fetcher is None else "custom"
     fetcher = download_history if fetcher is None else fetcher
     prior = verify_snapshot(reuse) if reuse else None

@@ -1,0 +1,294 @@
+# 阶段7工程指南：冻结、测试获取、报告素材与云端/本地复现
+
+[详细计划](stage_7_development_plan.md)说明范围与验收；[第17章](learning/17_freeze_holdout_reproduction.md)解释选择偏差、哈希、时间、容差、T4追溯和迁移练习；[07 Notebook](../notebooks/07_freeze_reproduction.ipynb)用完整同源合成链逐步观察。本阶段位于 `feat/freeze-reproduction`，实际检查和合并以[开发记录](experiment_log.md)为准。当前没有真实行情训练或正式测试结果。
+
+## 1. 环境与操作边界
+
+使用Python3.12，在项目根目录执行 `uv sync --frozen --system-certs`，通过 `.venv/bin/python -m stockrank.cli` 运行。Matplotlib纳入锁定运行依赖，报告CLI在无图形桌面的环境生成PNG/PDF；Notebook自己的显示内核与工程虚拟环境仍可分开。不需要GPU；CPU、线程与底层库版本要记录，不能凭同一随机种子承诺不同机器逐位相同。
+
+新的获取/测试执行必须在已核验冻结包后检查当前完整源码映射、Git commit、锁文件、Python及实际依赖版本（含yfinance/Matplotlib），执行完成发布前再次检查，防止中途漂移。synthetic与market都受此规则；CPU、平台、线程及BLAS记录允许变化，以便实际跨机器比较。历史只读核验不套用“必须是当前开发源码”的新执行门槛，模型原生格式仍要求支持的版本。
+
+阶段7的公开入口位于 [reproduction](../src/stockrank/reproduction/)。开发期 `prepare-data`、`build-panel` 和开发预测的日期护栏仍保留。读取或获取测试价格只能通过明确的冻结/绑定入口，不通过放宽普通下载配置完成。
+
+获取日志使用Linux/macOS的`fcntl`文件锁，云端Linux、Colab和本机macOS可用；不支持该锁的平台会明确报错，不静默取消并发保护。Windows需在支持该接口的Linux环境执行获取步骤。不要删除日志来“重置”测试接触状态。
+
+## 2. 先准备哪几类包
+
+| 包 | 内容 | 是否训练 |
+| --- | --- | --- |
+| 主线开发验证 | 192任务、完整候选、六个全局赢家及输入 | 已由阶段3实际拟合产生 |
+| E开发验证 | 144核心曲线、576节点、18消融、实际预算/状态与选择 | 已由E实际拟合产生 |
+| freeze | 两开发包与`frozen_protocol.yaml` | 否 |
+| 最终模型 | 六主线规格；E五方法/最终五随机种子身份 | 按冻结规则实际重新拟合 |
+| binding | 两最终包与冻结父哈希 | 否 |
+| holdout | 固定测试快照、日历、面板和访问/重叠审计 | 否 |
+| test | 固定推理、统计与三档成本账本 | 否 |
+| report | T1–T5、F1–F4、案例、T4追溯、资源与输入副本 | 否 |
+| comparison | 两条证据链的加载或独立重训差异 | 比较本身不训练 |
+
+市场来源不能混入合成数据或教学预算；来源未知不能默认当真实。两条开发链必须绑定同一个面板和价格来源。冻结前不要生成测试成绩；最终模型尚未生成时也不要用占位哈希修改冻结文件。
+
+## 3. 从开发选择到联合冻结
+
+先完成全部约定工程与离线检查，再按研究运行安排执行真实开发实验。以下命令是操作模板，路径须替换为实际目录；不能复制示例路径后把错误包当成输入。
+
+```bash
+.venv/bin/python -m stockrank.cli verify-validation --validation artifacts/validation/main-run
+.venv/bin/python -m stockrank.cli verify-posttraining --run artifacts/posttraining/extension-run
+.venv/bin/python -m stockrank.cli freeze \
+  --mainline-validation artifacts/validation/main-run \
+  --extension-validation artifacts/posttraining/extension-run \
+  --holdout-access-status unknown \
+  --output artifacts/reproduction/freezes
+```
+
+程序打印新冻结目录。`unknown`是说明式示例，不是替研究者判断历史。三种值：
+
+- `untouched`：研究者声明未将测试信息用于设计；程序不独立证明这一声明。
+- `unknown`：既往接触无法确认，保留探索性解释。
+- `accessed_exploratory`：已接触，明确探索性解释。
+
+[历史接触记录](holdout_access_log.md)不因本次声明而删除。合成来源始终为机制演示，不因填写`untouched`变成市场确认。冻结会核对代码/依赖记录和来源，真实市场包不得以修改元数据的方法绕过漂移检查。
+
+```bash
+.venv/bin/python -m stockrank.cli verify-freeze --freeze artifacts/reproduction/freezes/FREEZE_ID
+```
+
+## 4. 最终拟合与追加模型绑定
+
+主线与E仍用已有最终拟合接口；它们各自输出完整模型包，并不单独构成全项目测试门槛。
+
+```bash
+.venv/bin/python -m stockrank.cli fit-final \
+  --validation artifacts/validation/main-run --output-dir artifacts/final-models
+.venv/bin/python -m stockrank.cli fit-final-posttraining \
+  --validation artifacts/posttraining/extension-run --output-dir artifacts/posttraining-final
+.venv/bin/python -m stockrank.cli bind-final-models \
+  --freeze artifacts/reproduction/freezes/FREEZE_ID \
+  --mainline-models artifacts/final-models/MAIN_MODELS_ID \
+  --extension-models artifacts/posttraining-final/EXT_MODELS_ID \
+  --output artifacts/reproduction/bindings
+```
+
+冻结顶层`artifact_type=joint_protocol_freeze`，绑定为`final_model_binding`，schema_version=1、status=completed。共同字段包括`origin`、`mode`、`development_panel_sha256`、`universe_sha256`、`rules_sha256`；`confirmation_eligible`只表示来源/接触声明满足前置解释条件，不是模型成功判决。YAML将规则放在`rules`、赢家放在`selected.mainline/extension`。两类来源均要求最终拟合开始不早于冻结创建；这些时间来自本地记录，不是外部可信时间认证。
+
+绑定核对模型选择、训练来源、预处理/规格及冻结规则，记录`freeze_manifest_sha256`、两最终模型清单哈希、`development_snapshot_manifest_sha256`、`origin`、`holdout_access_status`。绑定内保留 `models/mainline` 与 `models/extension`。父冻结包与绑定包一同保管；不覆盖旧包“更新权重”。
+
+```bash
+.venv/bin/python -m stockrank.cli verify-binding \
+  --freeze artifacts/reproduction/freezes/FREEZE_ID \
+  --binding artifacts/reproduction/bindings/BINDING_ID
+```
+
+主线低层模型恢复仍用Ridge JSON和LightGBM原生文本；E恢复冻结A变换、截距、尺度和参数。加载不调用fit，不重新估计截尾或标准化。
+
+## 5. 测试数据获取SOP：先登记，再读数据
+
+### 5.1 获取策略
+
+必须提供冻结时绑定的原开发快照 `--development-snapshot`。测试价格采用一个新的完整2015-01-01至2026-01-01（右开）快照，在同一调整尺度上重建预热特征和测试标签；仍使用旧开发快照训练出的固定模型。新历史不回写训练，不据测试表现选股、缩窗口、改变缩放或重新拟合。
+
+已有快照与新下载严格二选一，漏填不会自动联网：
+
+```bash
+# 已有完整且可核验的holdout_snapshot，先记访问再读取
+.venv/bin/python -m stockrank.cli build-holdout-panel \
+  --freeze artifacts/reproduction/freezes/FREEZE_ID \
+  --binding artifacts/reproduction/bindings/BINDING_ID \
+  --development-snapshot data/snapshots/DEVELOPMENT_ID \
+  --snapshot data/holdout-snapshots/SNAPSHOT_ID \
+  --output artifacts/reproduction/holdouts
+```
+
+```bash
+# 仅在正式流程到达此处时显式请求真实Yahoo行情
+.venv/bin/python -m stockrank.cli build-holdout-panel \
+  --freeze artifacts/reproduction/freezes/FREEZE_ID \
+  --binding artifacts/reproduction/bindings/BINDING_ID \
+  --development-snapshot data/snapshots/DEVELOPMENT_ID \
+  --download-holdout \
+  --output artifacts/reproduction/holdouts
+```
+
+合成来源不允许下载市场holdout。快照要求purpose=`holdout_snapshot`、同50股、同股票池文件哈希、XNYS、固定区间/请求语义与完整来源。普通CSV或手改`purpose`的旧包不符合契约。
+
+### 5.2 日志、下载失败和重试
+
+本地日志位于绑定目录父级的 `.holdout-access/<binding-manifest-hash>/journal.json`。先登记`access_started`，再读快照/请求服务；之后记录快照清单、绑定、完成或失败/中断事件。并发同一binding被锁拒绝。
+
+新下载在该目录下保存 acquisition进度、每次请求尝试和每股成功文件。重跑相同命令时复核已成功文件哈希，复用成功部分并继续失败部分；不会为了“更完整”静默重新获取成功股票。已绑定来源、原开发输入或快照哈希不能在重试时替换。完成包已原子发布而日志末步中断时，重跑先核验该包再补记完成，不重新下载。
+
+日志包含本地绝对路径，运行中断后的继续应保留原工作区布局。将完成包移动到另一机器后使用核验/重放入口；不要把复制后的日志当成新的未接触证明。Linux/macOS本地锁不提供跨机器全局锁，删除日志也不能消除已经发生的接触。
+
+### 5.3 核对面板与供应商修订
+
+输出包括 `panel.csv`、`weekly_summary.csv`、`calendar.csv`、`excluded_windows.csv`、`overlap_audit.json`、`access_receipt.json`、`snapshot/`、`inputs/development_snapshot/`及两父清单。
+
+正式和07合成演示均用104周、5200行，按入场年53/51；最后完整持有期在2025-12-29开盘退出。排除退出落入2026的末周，不读取2026价格补标签。跨2024/2025边界的完整周保留。完整注册行不等于全部有效，资格、标签和预测失败另列。
+
+`overlap_audit.json`逐股逐字段登记旧/新重叠历史：open/high/low/close/adj_close/volume/adjustment_factor/open_adj/close_adj，含比较行数、变动行数、最大绝对差、缺失变化与旧快照独有会话。`training_inputs_replaced=false`；`point_in_time_vendor_history=false`明确供应商历史不保证当时版本。不能把新快照历史修订当成旧模型训练时已见的值。
+
+重叠审计自身`schema_version=2`（holdout包schema另计），还包含`overlap_window`、两快照清单SHA、`tolerances`、逐股`tickers`与`classification_counts`。逐股内容：
+
+- `coverage`：预期XNYS会话、缺失/重复/非交易日及不可用调整收盘价，不能先删缺行再缩短收益窗口。
+- `adjusted_daily_returns`：`close_adj[t]/close_adj[前一预期会话]−1`，比较可用性、超容差变化及最大差。日收益`atol=1e-12,rtol=1e-9`。
+- `adjusted_price_scale`：新/旧调整开盘与收盘比值共同中位数和最大偏差；完整覆盖才判断稳定比例，比例`atol=1e-10,rtol=1e-8`。
+- `corporate_actions`：原有`dividends`/`stock_splits`列的事件日期/值、变化与可得性；缺列或非有限值标`unknown_missing_columns`/`partially_available`等，不能当成零事件。
+- `classification`区分`incomplete_or_ambiguous_overlap`、`corporate_action_revision`、`local_or_nonuniform_history_revision`、`unknown_action_evidence`、`stable_adjusted_price_scale_change`、`other_quote_revision`与`unchanged_within_tolerance`；`findings`保留并存问题，`source_evidence`绑定旧/新派生文件哈希。
+
+分类是描述性证据，不自动修复、筛股或给出“供应商正确”的pass/fail。即使所有调整价格看起来同倍缩放，缺公司行动证据仍保持unknown，不猜测缩放原因。真实历史修订不使原训练数据被自动替换。
+
+```bash
+.venv/bin/python -m stockrank.cli verify-holdout \
+  --freeze artifacts/reproduction/freezes/FREEZE_ID \
+  --binding artifacts/reproduction/bindings/BINDING_ID \
+  --holdout artifacts/reproduction/holdouts/HOLDOUT_ID
+```
+
+## 6. 固定测试、统计和交易账户
+
+```bash
+.venv/bin/python -m stockrank.cli evaluate-test \
+  --freeze artifacts/reproduction/freezes/FREEZE_ID \
+  --binding artifacts/reproduction/bindings/BINDING_ID \
+  --holdout artifacts/reproduction/holdouts/HOLDOUT_ID \
+  --output artifacts/reproduction/tests
+.venv/bin/python -m stockrank.cli verify-test \
+  --freeze artifacts/reproduction/freezes/FREEZE_ID \
+  --binding artifacts/reproduction/bindings/BINDING_ID \
+  --holdout artifacts/reproduction/holdouts/HOLDOUT_ID \
+  --test artifacts/reproduction/tests/TEST_ID
+```
+
+`evaluate-test`恢复固定模型，不fit；输出主线8个预测身份、E17个最终身份。`mainline/`与`extension/`各含 `predictions.csv`、`evaluation/`、`backtest/`。主线Rank IC/MSE及B0/B1政策、E归一化评分与收益单位分离沿用既定接口。
+
+测试统计完整日历为104周。主线L3−R3用4周块、2000次、95%；E H1/H2用8周块、5000次、97.5%，敏感性4/13。短段、不可估区间、覆盖缺失、全部种子及失败保留。主线与E分别使用原登记门槛，不因进入测试临时改变统计方法。
+
+市场来源且接触声明为`untouched`时，允许按登记条件解释：主线平均差值为正、95%区间下界严格大于0、两入场年均正、共同缺周不超过5%；E还需差值至少0.005、97.5%下界为正、两年均正、至少4/5种子为正与覆盖要求，MSE比值严格大于1.05单列校准代价。程序同时记录`holdout_access_status_is_self_declared=true`和`untouched_status_independently_proven=false`。其他接触状态解释为探索，合成为`synthetic_mechanism_only`；所有观察值仍保留，不能把禁用确认解释成没有计算结果。
+
+回测把两年视作一个单独账户区间，按0/10/25bp计算六模型+B1/B2及E每seed账户，末期在最后完整退出开盘清仓，不在2025年初重新入金。五本账、T5/F3与种子汇总沿用[回测指南](backtest_guide.md)。无效账户保留前缀与原因，不报告虚假的全期收益。
+
+同平台 `verify-test`不仅查SHA，还从绑定权重重新推理、计算指标和账本。跨平台比较参考侧有只核验完整性/父链的证据路径，避免用新机器浮点结果覆盖原平台参考；参考包仍须在原平台完成语义核验，不能把证据核验说成已重新计算原结果。
+
+## 7. 报告素材与T4的复核
+
+```bash
+.venv/bin/python -m stockrank.cli build-report-assets \
+  --freeze artifacts/reproduction/freezes/FREEZE_ID \
+  --binding artifacts/reproduction/bindings/BINDING_ID \
+  --holdout artifacts/reproduction/holdouts/HOLDOUT_ID \
+  --test artifacts/reproduction/tests/TEST_ID \
+  --output artifacts/reproduction/reports
+.venv/bin/python -m stockrank.cli verify-report-assets \
+  --freeze artifacts/reproduction/freezes/FREEZE_ID \
+  --binding artifacts/reproduction/bindings/BINDING_ID \
+  --holdout artifacts/reproduction/holdouts/HOLDOUT_ID \
+  --test artifacts/reproduction/tests/TEST_ID \
+  --report artifacts/reproduction/reports/REPORT_ID
+```
+
+| 文件 | 内容与复核用途 |
+| --- | --- |
+| `tables/T1.csv`与`T1_scope.json` | 开发/测试规模、资格、标签可得性与来源 |
+| `tables/T2.csv`与`trace/T2_selection.json` | 全192条trial逐行，关联48候选全局汇总及selected_globally；另存六规格赢家 |
+| `tables/T3.csv` | 测试规格和年度结果，未定义值保留 |
+| `tables/T4.csv` | 主比较L3−R3总体/年度、区间与有效支持；年度不临时加独立区间 |
+| `tables/T5.csv` | R3/L3/B1/B2三档成本主表；完整账户仍在test包 |
+| `figures/F1–F4.png`、`.pdf` | 时间轴；R3/L3周IC及13周滚动；四账户10bp净值/回撤；预定4/11/15特征增量比较 |
+| `figures/F3_cost_0bp.png/pdf`、`F3_cost_25bp.png/pdf` | 预登记0/25bp敏感性附图；数值源`trace/F3_cost_0bp_paths.csv`、`F3_cost_25bp_paths.csv`，主F3仍10bp |
+| `trace/T4_weekly.csv` | 每周两IC、差值、共同支持与状态 |
+| `trace/T4_stock_predictions.csv` | row_id、股票、时间、预测/标签、平均秩及是否进入配对 |
+| `trace/T4_bootstrap.json`、`T4_summary.json` | 重抽样参数、段、区间状态与比较汇总 |
+| `provenance.json` | 四父包精确清单哈希、各图数值来源、T4反向链 |
+| `cases/` | 固定规则选出的案例、股票例子和候选证据；无可用案例也保留原因 |
+| `extension/` | E结果、区间、seed、账户、逐周和配对表 |
+| `resources.json` | 原开发/最终/测试包中实际存在的资源字段及缺项；不倒推训练成本，报告没有拟合模型 |
+| `inputs/{freeze,binding,holdout,test}/` | 四个完整输入副本，供完成包移动后核验 |
+| `index.json`、`manifest.json` | 素材索引、策略与文件清单 |
+
+完成report内含四父包，因此也支持可移动包的独立核验：
+
+```bash
+.venv/bin/python -m stockrank.cli verify-report-assets --report artifacts/reproduction/reports/REPORT_ID
+```
+
+T4复核操作：选择总体L3−R3行 → 查T4_summary中支持周与数值 → 对T4_weekly共同有效周均值复算 → 查T4_stock_predictions对应row_id/平均秩 → 回到inputs/test的原预测与inputs/holdout面板 → 对照bootstrap支持段和冻结参数。先按机器精度计算，再按显示精度排版。
+
+正/负例按L3同号IC的中位附近选；最大模型差异按绝对周差，成本例按预定四账户0与10bp收益差；E排序更好但收益MSE更差的例子单独筛选。平局用事前登记的日期、方法、ticker顺序；无候选标 unavailable，不手挑另一规则。示例只解释已观察机制，不附加未经登记的显著性检验或投资建议。
+
+案例共七类：上述典型正周、典型负周、最大模型差异、最大账户成本损失、E排序/校准背离，加合法高换手周与毛正净负周。`cases/weekly_cost_candidates.csv`保留全部合法周signal/entry/exit、entry_fee/pre_nav/q及0bp毛收益/10bp净收益；`weekly_cost_trades.csv`保留所选周实际成交，`weekly_cost_definition.json`固定定义。周收益为退出前NAV/入场前NAV−1，包含本周入场费、不包含下一周入场费；最终退出使用清仓后的NAV，计入最终费用。0/10bp是分别运行的账户，不能把路径差直接说成某一次交易费用的因果效应。不存在毛正净负周时保留unavailable。
+
+合成图有明确水印，PDF不以生成时间元数据制造不必要差异。图像字节是否完全相同不等于科学结论是否相同；数值源和规则才是复核主体。
+
+测试引擎当前没有单独内置完整wall-time日志；冻结producer记录环境，Notebook对实际步骤计时。`resources.json`只转录上游已有字段，未记录时间保持缺项，不能把它描述成完整的测试/绘图端到端成本。
+
+## 8. 云端/本地比较描述文件
+
+两侧JSON都必须且只能含四个键；相对路径以该JSON所在目录解析，而不是当前shell目录：
+
+```json
+{
+  "freeze": "cloud/freezes/FREEZE_ID",
+  "binding": "cloud/bindings/BINDING_ID",
+  "holdout": "cloud/holdouts/HOLDOUT_ID",
+  "test": "cloud/tests/TEST_ID"
+}
+```
+
+```bash
+.venv/bin/python -m stockrank.cli compare-reproduction \
+  --reference artifacts/cloud.json --candidate artifacts/local-reload.json \
+  --mode reload --output artifacts/reproduction/comparisons
+.venv/bin/python -m stockrank.cli compare-reproduction \
+  --reference artifacts/cloud.json --candidate artifacts/local-retrain.json \
+  --mode retrain --output artifacts/reproduction/comparisons
+```
+
+`reload`使用相同保存模型；跨硬件原收益前向诊断采用冻结的`atol=1e-6, rtol=1e-4`，适用模型均按此比较，另列排序变化、top20%名单变化及变化股票间原分数间距。这个范围是本项目事先规定的跨平台诊断，**不同于**阶段4同环境Ridge双1e−12、LightGBM双1e−10/E双1e−12的保存恢复检查；也不以通过allclose掩盖近并列翻转。
+
+比较另保存`account_differences.csv`、可比较/缺失收益计数、`observed_criteria`及`confirmation_status`差异，避免只看一个整体布尔值。
+
+输出`reproduction_diff.json`集中记录两侧包身份、选择、平台、前向差异计数与结论；两族分别有`prediction_diff.csv`。重训额外输出`weekly_metric_differences.csv`、`nav_differences.csv`和`interval_differences.json`，对应观察值而非只比较文件字节。
+
+`retrain`必须实际重新产生主线/E开发包与最终模型包，保持同代码、锁定环境约定、原始快照和冻结规则。报告赢家、逐周IC/MSE/MAE、主区间、逐日NAV和结论差异；不承诺一个通用浮点阈值能判所有独立重训成功。来源/规则身份是精确条件，运行ID和时间戳应反映新运行。复制参考权重不是独立重训证据。
+
+## 9. 完整本地SOP与归档
+
+1. 保存云端完整代码commit、锁文件、开发原快照/面板、两开发选择、freeze、最终模型/binding、holdout、test及report；同时保留访问日志和运行资源。
+2. 本地检出同commit，`uv sync --frozen`，核对CPU/库/线程。复制固定快照，先verify；不要默认联网下载最新历史。
+3. 先恢复相同模型，生成本地固定预测/报告，再做reload比较，区分数值误差与排名差异。
+4. 新目录从开发原输入重新执行主线192任务、E完整登记实验及最终拟合；保留新拟合、失败和资源证据。
+5. 沿用冻结研究规则，绑定本地新模型；对同一holdout快照执行固定评价，做retrain比较。不根据比较结果挑有利平台或重新选测试参数。
+6. 保存差异说明。未运行的环节明确标未执行；同一测试的重复评价不会产生第二份独立数据。
+
+普通文件只读而目录保持可遍历，哈希是相对清单完整性检查，不是签名或永久不可变存储。完成包原子发布；失败不得留下看似完成的目录。数据/模型保存在Git忽略目录，代码push不会自动上传大型研究产物。轻量教学ZIP用于查看证据与图表，不应假定它总含所有原始行情/父包；完整复现需另外保留上述固定输入。
+
+## 10. 常见故障与恢复
+
+| 现象 | 诊断与处理 |
+| --- | --- |
+| source/lock漂移或两研究来源不一致 | 回到对应版本/快照，重新核验合法开发包；不改清单伪装一致 |
+| market冻结拒绝教学预算 | 用完整正式实验生成research包；合成教学不转成市场结果 |
+| 未知来源或缺原开发快照 | 找回原包及绑定SHA；不以同股票同日期CSV代替 |
+| 获取并发冲突 | 检查原进程，保留日志；结束后重跑同输入 |
+| 请求失败/中断 | 查看journal和acquisition尝试；同命令复用成功ticker，不删日志重新取更好版本 |
+| 已绑定快照变动 | 保留原版本，解释差异；不能重试时切换源 |
+| 104周中有缺失/无效 | 日历不缩短；按字段原因判断指标或账户状态，保留失败 |
+| 区间不可估/账户invalid | 报告原因与有效支持；不要只导出成功种子 |
+| 版本不支持 | 回保存环境恢复，或另记升级实验；不手改版本metadata |
+| compare数值近似但排名改变 | 查近并列分数间距、top-k、逐周IC和NAV；不得仅凭allclose下结论 |
+| PDF/图片与数值不符 | 从核验输入重建素材；不手工修图来改结果 |
+
+## 11. 报告、PPT和课程提交
+
+原[任务书](PA-3-courseproject.pdf)要求报告至少4页、无硬性上限而建议不超过8页；本项目建议6–8页组织：引言/问题、方法、数据与时间设计、主线结果、E和成本补充、局限/结论、贡献与引用。页数分配是规划，不是额外课程硬要求。
+
+用户提供的Canvas最新展示通知为：**5分钟录屏视频展示（PPT）、需开摄像头、标题 `Group X: Y`、Week 14周五**。本文据此安排展示，不声称直接读取Canvas。原PDF的poster/optional-presentation表述和原件保留为来源历史，实际提交类型按最新课程通知处理；不要自动生成两个相互冲突的必交清单。报告/源码原截止为Week14周日。
+
+5分钟可安排：问题与课程方法40秒，数据/向前验证与冻结60秒，主线T4及典型案例90秒，E/成本与限制70秒，结论/贡献/复现40秒。可调整表达但不能删去负结果与关键局限。组号、题目、成员姓名与实际贡献需填真实信息；生成素材不等于已经完成PPT、摄像头录制、最终论文或Canvas上传。
+
+引用包括课程任务书、scikit-learn/LightGBM、数据来源、MLFT与Powell对应方法，实际复制/改编代码另留许可。教材章节与本项目自定协议区别见[对照](learning/book_alignment.md)。
+
+## 12. 验证与证据边界
+
+本轮定向测试、全量测试、07完整kernel、图表/ZIP、CI和人工复核结果分别见[开发记录](experiment_log.md)，不预填通过数量。07会真实执行两套合成前置拟合以演示独立重训，工厂缓存命中必须核验；主线与E训练、测试重放、绘图和安装各自披露资源。Colab网页身份/Drive/下载仍需实际浏览器验证。合成验收、代码合并、真实研究实验和课程提交是四种不同状态。

@@ -18,6 +18,7 @@ dependencies = [
     "exchange-calendars==4.13.2",
     "PyYAML>=6.0.2,<7",
     "curl-cffi==0.17.0",
+    "matplotlib==3.10.8",
 ]
 
 [project.scripts]

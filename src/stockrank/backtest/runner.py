@@ -77,8 +77,8 @@ def _append_ledger(path, keys, frame):
                       float_format="%.17g", lineterminator="\n")
 
 
-def _render(family, kind, source, snapshot, output):
-    inputs, segments, opens, closes, evidence = load_inputs(family, kind, source, snapshot)
+def _render_accounts(family, inputs, segments, opens, closes, output):
+    """Shared ledger arithmetic for separately gated development/test callers."""
     active_segments = [(name, windows) for name, windows in segments.items() if not windows.empty]
     if not active_segments:
         raise ValueError("No complete holding period in the registered backtest domain")
@@ -107,6 +107,13 @@ def _render(family, kind, source, snapshot, output):
     summary = dict(accounts=accounts, seed_summary=_seed_statistics(accounts), t5=t5,
                    f3_cost_bps=10 if family == "mainline" else None)
     write_json(output / "summary.json", clean(summary))
+    return clean(summary)
+
+
+def _render(family, kind, source, snapshot, output):
+    inputs, segments, opens, closes, evidence = load_inputs(family, kind, source, snapshot)
+    summary = _render_accounts(family, inputs, segments, opens, closes, output)
+    accounts = summary["accounts"]
     return clean({
         "artifact_type": "backtest", "schema_version": 1, "family": family, "source_kind": kind,
         "purpose": inputs.purpose, "origin": inputs.origin,

@@ -404,3 +404,11 @@ GitHub 在提交 `eb034c8` 上完成锁文件、全量测试、教学机制和�
 主分支从 `9ce37c8` 快进至通过分支 CI 的 `eab1d5d`，随后同步了 06 Notebook 的首次克隆参数、Colab 链接和对应入口测试。八本 Notebook 现在都从 `main` 加载。对照阶段 6 开发提交，126 个代码格中只有 06 的 `REPO_REF` 一处变更。总工作台导言、首页、研究与实施计划、学习目录、讲义和技术指南已同步到发布状态。[Notebook 导航](../notebooks/README.md) · [开发提交的 CI](https://github.com/NobunagaK/ridge-lightgbm-stock-prediction/actions/runs/45399008780)
 
 本次发布的 Notebook、组合会计与报告定向检查共 80 项通过，依赖锁一致。阶段 6 的合成验证证据见上节；真实行情回测仍待执行，2024–2025 测试期继续封存。[阶段 6 计划](stage_6_development_plan.md) · [主分支 CI](https://github.com/NobunagaK/ridge-lightgbm-stock-prediction/actions/workflows/tests.yml?query=branch%3Amain)
+
+## 2026-11-24　阶段 7 开发与受控测试演练
+
+本阶段把主线与扩展的研究决定一起冻结，随后单独登记最终模型包。第一次合成联调在冻结与最终模型生成之间改动了源码，模型登记按设计拒绝继续。端到端验收据此改用固定版本的工作树。所有数值验收使用合成行情；本次开发没有获取或评价真实 2024–2025 测试行情。
+
+新增的命令把访问记录、冻结预测、配对统计、成本账户、课程表图与复现差异保存在可搬移的产物包中。T4 保留可回算的周差值与股票排名行；05 与 06 的开发期公开入口继续使用各自原有的日期范围。命令行报告需在干净环境生成 PNG 与 PDF，因此随锁文件加入 Matplotlib。既有环境可从同一份锁文件安装绘图库。
+
+本轮复查首页、阶段计划、两条研究路线、学习导航、第 6/17 章、操作指南与 Notebook 入口，并将课程提交材料的用途更新为书面报告和五分钟展示视频。课程原始 PDF 与后续展示通知分别注明来源。阶段 7 的正式研究与课程提交状态见[阶段验收清单](stage_7_development_plan.md)和[工程指南](reproduction_report_guide.md)。

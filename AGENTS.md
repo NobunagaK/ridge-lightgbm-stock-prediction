@@ -1,6 +1,6 @@
 # CS5487 课程项目开发约定
 
-项目首先完成课程规定的研究提案、实验与结果分析、报告、海报和源代码。采用第三方代码时保留合适的引用和许可，报告如实说明各成员的实际贡献。课程规定的交付和时间以[原始任务书](docs/PA-3-courseproject.pdf)为准，实验范围见[研究计划](docs/research_development_plan.md)。
+项目首先完成课程规定的研究提案、实验与结果分析、报告、展示和源代码。采用第三方代码时保留合适的引用和许可，报告如实说明各成员的实际贡献。课程原始交付见[任务书](docs/PA-3-courseproject.pdf)，后续通知与来源区别见[研究计划](docs/research_development_plan.md)及[报告指南](docs/reproduction_report_guide.md)。用户提供的Canvas展示更新与已直接读取的原PDF分别标识，不改写原件或把6–8页写作目标当硬性要求。
 
 ## 研究与教学
 

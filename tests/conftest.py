@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 import pandas as pd
@@ -39,3 +40,9 @@ def history():
         "Adj Close": [50., 50., 51.], "Volume": [100., 400., 420.],
         "Dividends": [0., 0., 0.], "Stock Splits": [0., 4., 0.],
     }, index=pd.to_datetime(["2020-08-28", "2020-08-31", "2020-09-01"]))
+
+@pytest.fixture(scope="session")
+def synthetic_research_root(tmp_path_factory):
+    """Share expensive, independently verified native research inputs across integration suites."""
+    supplied = os.environ.get("STOCKRANK_STAGE6_TEST_INPUTS")
+    return Path(supplied).resolve() if supplied else tmp_path_factory.mktemp("native-research")

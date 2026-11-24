@@ -40,10 +40,8 @@ def offline():
 
 
 @pytest.fixture(scope="module")
-def mainline_inputs(tmp_path_factory):
-    supplied = os.environ.get("STOCKRANK_STAGE6_TEST_INPUTS")
-    root = Path(supplied).resolve() if supplied else tmp_path_factory.mktemp("native-backtest-inputs")
-    return stage6_inputs.create_backtest_inputs(root, include_posttraining=False)
+def mainline_inputs(synthetic_research_root):
+    return stage6_inputs.create_backtest_inputs(synthetic_research_root, include_posttraining=False)
 
 
 @pytest.fixture(scope="module")

@@ -6,7 +6,7 @@
 
 研究目标、窗口、五组核心对照、网格和预算继承[扩展研究协议](powell_prediction_posttraining_research_plan.md)。本页将其展开为数据契约、算法、软件、教学、验收与阶段衔接。本轮已对齐 CPU float64 + NumPy 解析梯度、每步无放回抽 8 个完整周、信号资格 40 股与有效标签至少 2 股的双重门槛、C-SUP 完整成熟历史、独立 RNG 与完整恢复状态。复用现有依赖，不引入 PyTorch；完整研究预算和四项教学交付均不削减。规则已确认不等于代码已经验收或研究有效。
 
-本轮八项问题、附带问题、教学措辞、单位耦合及各项已执行证据见[审核清单](stage_e_review_checklist.md)。总阶段入口见[阶段交付计划](stage_delivery_plan.md)，教学要求见[教学标准](learning/teaching_standard.md)，来源边界见[参考资料索引](learning/reference_index.md)。以下列出本轮实现契约；准确命令和产物字段以同步更新的[工程指南](posttraining_guide.md)和源码为准。阶段 5 的评价接口已实现并合入 main，见[详细计划](stage_5_development_plan.md)；阶段 6 组合与成本也已实现并合入 main，见[详细计划](stage_6_development_plan.md)；阶段 7 联合冻结与测试解封门控仍待实现。
+本轮八项问题、附带问题、教学措辞、单位耦合及各项已执行证据见[审核清单](stage_e_review_checklist.md)。总阶段入口见[阶段交付计划](stage_delivery_plan.md)，教学要求见[教学标准](learning/teaching_standard.md)，来源边界见[参考资料索引](learning/reference_index.md)。以下列出本轮实现契约；准确命令和产物字段以同步更新的[工程指南](posttraining_guide.md)和源码为准。阶段 5 的评价接口已实现并合入 main，见[详细计划](stage_5_development_plan.md)；阶段 6 组合与成本也已实现并合入 main，见[详细计划](stage_6_development_plan.md)；阶段7联合冻结/测试入口在当前开发分支实现并检查，见[阶段7计划](stage_7_development_plan.md)。
 
 ## 1. 要解决什么问题，交付什么结果
 
@@ -352,7 +352,7 @@ CPU/NumPy 使用已有 SciPy 的 `rankdata` 或经严格验证的等价向量化
 
 ### 10.1 文件和可追溯链
 
-当前权威注册来源是 [protocol.py](../src/stockrank/posttraining/protocol.py)，曲线数值常数由 `CurveConfig` 核对。`plan-posttraining` 导出登记计划，运行包保存 `plan.json`；当前没有 `configs/posttraining/base.yaml`，CLI 也不读取一个额外 YAML 模板。阶段 7 的最终联合冻结配置仍待实现，不生成伪造胜者或将开发计划称为已冻结测试协议。新运行创建唯一目录，只有显式恢复才续写同一运行。
+当前权威注册来源是 [protocol.py](../src/stockrank/posttraining/protocol.py)，曲线数值常数由 `CurveConfig` 核对。`plan-posttraining` 导出登记计划，运行包保存 `plan.json`；当前没有 `configs/posttraining/base.yaml`，CLI 也不读取一个额外 YAML 模板。阶段7在产物中生成联合`frozen_protocol.yaml`，由独立模型绑定包追加权重哈希；不生成伪造胜者或将开发计划称为已冻结测试协议。新运行创建唯一目录，只有显式恢复才续写同一运行。
 
 ```text
 artifacts/posttraining/<run-id>/
@@ -440,7 +440,7 @@ E 冻结预测包使用 `stockrank.posttraining_policy_package` schema，绑定 
 
 诊断始终 synthetic/simulated，即使使用正式首节点也不是正式市场实验。独立包保存 plan、run、每场景输入、每组 membership/参考、每项 checkpoint/预测器/原 V 周表、summary 和成本清单。逐项落盘，完整结果可核验复用，中断以 `--resume` 接续，失败保留而不换 seed；三 seeds 不全有效则汇总均值缺失。完整结构、API 与排错见[工程指南第 15 节](posttraining_guide.md#15-已知关系与完整打乱训练标签的独立诊断)。
 
-命令、返回状态与异常处理详见[工程指南](posttraining_guide.md)。阶段 7 联合冻结及受控测试入口尚未实现；E 的最终包仍记录 `joint_protocol_frozen=false`。测试访问最终由阶段 7 的统一门控委派，不能为了 E 另开一条绕过 `holdout_access_log` 的通道。
+命令、返回状态与异常处理详见[工程指南](posttraining_guide.md)。阶段7联合冻结及受控测试由独立入口提供，见[指南](reproduction_report_guide.md)；E 的最终包仍记录 `joint_protocol_frozen=false`。测试访问最终由阶段 7 的统一门控委派，不能为了 E 另开一条绕过 `holdout_access_log` 的通道。
 
 ## 11. 08 专项 Notebook：完整、逐步且可解释
 

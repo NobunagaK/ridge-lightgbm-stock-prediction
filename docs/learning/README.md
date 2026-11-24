@@ -10,7 +10,7 @@
 
 Notebook、知识讲义、工程技术文档和详细计划必须分别交付、分别核对，不能相互替代。结构整理和去重须保持知识链完整，保留必要解释、例子、练习和证据；运行通过不能代替对原理的理解。
 
-原有九章保留原理、公式、算例及总工作台 EDA。第 10—12 章对应阶段 1—3 的 29 个合成机制步骤，第 13 章对应阶段 4 的十三步最终拟合/恢复，第 14 章对应 E 的 18 步后训练教学。阶段 E 合并时六本 Notebook 共 93 个代码格的证据按当时版本保留；阶段 5 新增[第 15 章](15_evaluation_uncertainty.md)及十四步 05 Notebook，并将 08 统计步骤接入公共实现，新的执行与测试证据单独登记。阶段 6 新增[第16章](16_backtest_costs.md)与十三步06回测Notebook；阶段 0、7 的专属本仍待开发，完整真实研究和人工复核分别记录；不能用空章节或只有 API 调用的 notebook 代替教学深度。
+原有九章保留原理、公式、算例及总工作台 EDA。第 10—12 章对应阶段 1—3 的 29 个合成机制步骤，第 13 章对应阶段 4 的十三步最终拟合/恢复，第 14 章对应 E 的 18 步后训练教学。阶段 E 合并时六本 Notebook 共 93 个代码格的证据按当时版本保留；阶段 5 新增[第 15 章](15_evaluation_uncertainty.md)及十四步 05 Notebook，并将 08 统计步骤接入公共实现，新的执行与测试证据单独登记。阶段 6 新增[第16章](16_backtest_costs.md)与十三步06回测Notebook；阶段7新增[第17章](17_freeze_holdout_reproduction.md)及十四步07冻结/复现Notebook，阶段0专属本仍待开发，完整真实研究和人工复核分别记录；不能用空章节或只有 API 调用的 notebook 代替教学深度。
 
 2026-11-12 的参考资料记录核对了 MLFT 第三版分卷与 Powell 2022 原书的相关章节，并对照固定版本的 MLFT 官方源码补充讲解。先看[两本书与项目的对应关系](book_alignment.md)和[原书页码/源码版本索引](reference_index.md)。已读关键页、已运行教学例子、待运行原工程分别记录；尚未完成官方案例或本项目的完整研究复现。
 
@@ -23,7 +23,7 @@ Notebook、知识讲义、工程技术文档和详细计划必须分别交付、
 | [3. 特征、标签与时间分区](03_features_labels_splits.md) | 每条训练样本是什么？怎样避免使用未来信息？ | 15 特征、共享资格、周度标签、四折分区及训练段预处理已实现 |
 | [4. Ridge 与 LightGBM](04_models.md) | 模型如何学习？哪些使用官方库，哪些需要自己写？ | 固定网格、四折验证与六规格最终拟合代码已实现；目前仅合成检查，无真实股票训练结果 |
 | [5. 评价与回测](05_evaluation_backtest.md) | 排序好是否等于收益高？怎样计算成本和不确定性？ | 周度指标已有；阶段 5 提供配对区间与可核验报告，验收证据按版本登记；阶段6新增日频账本与三成本回测 |
-| [6. 完整复现](06_reproducibility.md) | 怎样从固定代码和数据重新得到同一组表图？ | 快照、分区、预处理和模型本体保存加载可用；完整研究实验与独立重训尚未完成 |
+| [6. 完整复现](06_reproducibility.md) | 怎样从固定代码和数据重新得到同一组表图？ | 保存加载、统计与账本重放可用；阶段7补联合冻结/完整测试/比较，真实研究未执行 |
 | [7. Powell 后训练扩展](07_posttraining.md) | 为什么更换目标和训练方法可能改变排名？如何公平比较？ | 已对照原书补充推导；E 工程与完整教学已合入 main，尚未运行真实实验 |
 | [8. 教材机制实验](08_book_labs.md) | 如何用已知答案核对 SPSA、Gaussian 梯度和 KL？ | 独立 NumPy 合成例子已执行；没有股票实验结果 |
 | [9. Colab / Jupyter 操作](09_colab_workflow.md) | 怎样分步运行、核对中间产物并保存数据？ | 默认到四折预处理及四图 EDA；可查看开发任务清单，合成验证需显式开启，真实实验继续等待 |
@@ -33,7 +33,8 @@ Notebook、知识讲义、工程技术文档和详细计划必须分别交付、
 | [13. 最终拟合与持久化](13_final_fit_persistence.md) | 选好参数后为什么重新拟合？如何证明新进程恢复同一函数，哪些结论不能由哈希保证？ | 阶段 4 专属 Notebook 与十三步合成实验，实际 192 次开发拟合加 6 次最终拟合；人工审查单列 |
 | [14. Powell 后训练深入实验](14_powell_posttraining.md) | 五元素怎样落到状态、参数、梯度、预算和证据？奖励提高为何不等于泛化提高？ | E 定向检查与 18 步专项教学已通过；全量测试/对应提交 CI 单列；E 原版本已合入 main；统计交接按阶段 5 版本单独验收，无真实训练或测试结论 |
 | [15. 评价与统计不确定性](15_evaluation_uncertainty.md) | 如何解释配对、种子和相关周，怎样分清区间、覆盖与选择偏差？ | 阶段 5 实现与十四步 05 教学从 main 运行，检查证据按版本登记；不拟合真实模型、不解封测试 |
-| [16. 组合、成本与回测](16_backtest_costs.md) | 评分怎样变成自融资交易与日频净值？缺数据、成本与种子怎样影响证据？ | 阶段6工程及十三步06教学已合入 main；验收按版本记录，仅合成演示，真实实验与阶段7待完成 |
+| [16. 组合、成本与回测](16_backtest_costs.md) | 评分怎样变成自融资交易与日频净值？缺数据、成本与种子怎样影响证据？ | 阶段6工程及十三步06教学已合入 main；验收按版本记录，仅合成演示，真实实验未执行；阶段7另行开发与验收 |
+| [17. 冻结、测试与独立复现](17_freeze_holdout_reproduction.md) | 怎样隔离选择与测量、追溯T4、区分恢复与真正重训？ | 阶段7在开发分支实现，十四步07同源合成教学；真实训练/测试/跨机器研究尚未执行 |
 
 阶段 E 的学习位置紧接阶段 4：先回顾第 7—8 章，再读[第 14 章深入讲义](14_powell_posttraining.md)并运行[08 专项 Notebook](../../notebooks/08_powell_extension.ipynb)。操作、API、恢复与排错另见[工程技术指南](../posttraining_guide.md)，范围、18 步教学清单和验收见[详细展开计划](../stage_e_development_plan.md)。四项材料分别验收，不能以机制脚本代替完整训练编排或深度讲解。
 
@@ -41,13 +42,15 @@ Notebook、知识讲义、工程技术文档和详细计划必须分别交付、
 
 阶段6阅读[第16章](16_backtest_costs.md)、运行[06 Notebook](../../notebooks/06_backtest_costs.ipynb)，并结合[工程指南](../backtest_guide.md)与[展开计划](../stage_6_development_plan.md)。同源合成OHLC→实际特征/标签→正式接口生成的模型与预测→五本账/重放形成完整教学链；首次准备包含合成主线及E训练，回测本身不fit，资源分别记录。
 
+阶段7阅读[第17章](17_freeze_holdout_reproduction.md)、运行[07 Notebook](../../notebooks/07_freeze_reproduction.ipynb)，结合[工程与报告指南](../reproduction_report_guide.md)和[详细计划](../stage_7_development_plan.md)。两步固定规则与模型、先记访问再取快照、104完整持有期、T4逐周/股票反向链与reload/retrain分别呈现。合成双工厂实际拟合用于学习复现，不把合成结果写成市场确认；课程报告、PPT视频和提交仍需另外完成。
+
 后续每次提交都应复查对应章节的代码入口、例子和验收证据，按实际影响补充或修正；无需改动时记录原因。完整检查范围见[文档影响复查](../stage_delivery_plan.md#14-每次提交分支或-pr-前的文档影响复查)。文档不会因为讲到了后续阶段，就意味着该阶段已经完成。
 
 分区与预处理入口为 `prepare-folds`、`verify-folds` 和 Python `folds.load_fold`，代码见 [splits.py](../../src/stockrank/splits.py)、[preprocessing.py](../../src/stockrank/preprocessing.py) 与 [folds.py](../../src/stockrank/folds.py)。阶段 3 新增 [models.py](../../src/stockrank/models.py)、[metrics.py](../../src/stockrank/metrics.py) 与 [validation.py](../../src/stockrank/validation.py)，以及 `plan-validation`、`validate`、`verify-validation`。计划命令不拟合模型；`validate` 会实际拟合，应遵守当前只用合成输入检查的约定。
 
 阶段 4 新增 [final_fit.py](../../src/stockrank/final_fit.py)、[persistence.py](../../src/stockrank/persistence.py)、[baselines.py](../../src/stockrank/baselines.py) 和 [prediction.py](../../src/stockrank/prediction.py)。`fit-final` 在验证胜者核验后，对全部合格成熟开发行重新拟合三组预处理和六个模型；`verify-final-models` 核对保存包，`predict` 只做开发面板冻结预测、不评分。B0 为零收益 MSE 参考，B1 为未经预处理的 `ret_20` 排序参考，B2由阶段6依据完整信号资格建立等权组合。深入原理见第 13 章，命令、字段、版本恢复与排错见[最终拟合技术指南](../final_fit_guide.md)，可运行教学见[阶段 4 Notebook](../../notebooks/04_final_fit_persistence.ipynb)；这三类交付不能互相替代。
 
-历史真实 50 股快照的审计记录不代表模型训练结果；重放时需另外取得同一快照。真实 192 次开发拟合、最终重训、封存测试、真实回测和完整跨机器复现尚未完成。阶段 1—6 与 E 已合入 `main`，历史开发分支及其检查证据继续保留；当前八本 Notebook（01—06、08及总工作台）的默认 ref 与 Colab 入口统一为 `main`，见[Notebook导航](../../notebooks/README.md)。旧 checkout 不自动更新，须核对实际 commit 是否包含对应阶段接口。Notebook、测试、CI 和版本状态分别记录在[开发记录](../experiment_log.md)；Colab 网页交互仍待实机验证。
+历史真实 50 股快照的审计记录不代表模型训练结果；重放时需另外取得同一快照。真实 192 次开发拟合、最终重训、封存测试、真实回测和完整跨机器复现尚未完成。阶段 1—6 与 E 已合入 `main`，历史开发分支及其检查证据继续保留；既有八本Notebook（01—06、08及总工作台）默认main；新增07使用`feat/freeze-reproduction`，见[Notebook导航](../../notebooks/README.md)。旧 checkout 不自动更新，须核对实际 commit 是否包含对应阶段接口。Notebook、测试、CI 和版本状态分别记录在[开发记录](../experiment_log.md)；Colab 网页交互仍待实机验证。
 
 教材定位依据[来源索引](reference_index.md)；2026-11-24对第16章所需MLFT书页414—415/425—426及M16执行函数作限定复核。独立推导与合成演示不是官方案例收益复现。现有 [PDF 导出](../learning-pdfs/README.md) 保留导出时的内容快照；更新后的章节和新增深入讲义以本目录 Markdown 为准。专项 Notebook 导出的图表 PDF 不等于整章讲义的 PDF 版本。
 

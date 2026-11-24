@@ -23,6 +23,7 @@ LESSONS = {
     "stage4": "04_final_fit_persistence.ipynb",
     "stage5": "05_evaluation_uncertainty.ipynb",
     "stage6": "06_backtest_costs.ipynb",
+    "stage7": "07_freeze_reproduction.ipynb",
     "stage_e": "08_powell_extension.ipynb",
 }
 UV_VERSION = "0.13.6"
@@ -68,7 +69,7 @@ class TeachingSession:
         self.artifact_hashes = {}
 
     def prepare(self):
-        """Provision only the project environment; do not install plotting/kernel packages."""
+        """Provision locked project dependencies separately from the notebook kernel."""
         if Path(sys.prefix).resolve() == (self.repo / ".venv").resolve():
             raise RuntimeError("请使用项目 .venv 之外的独立 notebook 内核，避免 uv 同步卸载当前内核。")
         if _sha256(__file__) != _IMPORTED_SOURCE_SHA256:
@@ -96,14 +97,17 @@ class TeachingSession:
                         self.repo / "notebooks/teaching.py", self.repo / "notebooks/lesson_runner.py",
                         self.repo / "notebooks/_teaching_bootstrap.py",
                         self.repo / "notebooks/lessons" / (self.lesson + ".py")]
-        if self.lesson == "stage6":
+        if self.lesson in {"stage6", "stage7"}:
             source_paths.extend([self.repo / "notebooks/lessons/stage6_inputs.py",
                                  self.repo / "notebooks/support.py"])
+        if self.lesson == "stage7":
+            source_paths.append(self.repo / "notebooks/lessons/stage7_inputs.py")
         # Extension modules are nested; recording only top-level files misses their edits.
         source_paths.extend(sorted((self.repo / "src/stockrank").rglob("*.py")))
         self.metadata = {
             "purpose": "independent_synthetic_teaching", "lesson": self.lesson,
             "synthetic": True, "holdout_accessed": False,
+            "holdout_scope": "real_market", "synthetic_holdout_exercise": self.lesson == "stage7",
             "git_commit": self._git("rev-parse", "HEAD"),
             "git_branch": self._git("branch", "--show-current"),
             "git_worktree_dirty": bool(self._git("status", "--porcelain")),

@@ -130,7 +130,7 @@ result = paired_interval(
 
 `descriptive_criteria` 分别列出幅度、区间下界、报告年度方向、五种子条件和覆盖；三种子时 `at_least_4_of_5_seeds_positive=null`。`formal_verdict=disabled_for_development_or_in_sample`，且 `improvement_claim_authorized=false`，即使描述条件都满足也不能宣布测试确认。MSE 比率严格大于 1.05 才报告超过 5% 恶化；不存在给接近边界结果另加宽松容差的政策。滚动 IC 固定 13 个连续有效周、至少 13 个，遇缺周断开，不把缩短窗口造成的跳动当稳定趋势。
 
-当前输入全部为开发期。工具可以算描述区间，却不能据此认证未见测试成功；阶段 7 的统一门控和固定测试协议仍须独立实现。阶段 6 当前将相同冻结预测与同源日频价格接入交易账务，见[回测指南](backtest_guide.md)和[详细计划](stage_6_development_plan.md)。回测需要实际成交/估值时点及来源，不能仅用本阶段 IC 或周收益标签推断组合盈利。
+当前输入全部为开发期。工具可以算描述区间，却不能据此认证未见测试成功；阶段7在开发分支通过独立统一门控对固定测试调用相同统计协议，见[工程指南](reproduction_report_guide.md)；本阶段CLI仍只接受开发来源。阶段 6 当前将相同冻结预测与同源日频价格接入交易账务，见[回测指南](backtest_guide.md)和[详细计划](stage_6_development_plan.md)。回测需要实际成交/估值时点及来源，不能仅用本阶段 IC 或周收益标签推断组合盈利。
 
 ## 9. 四个 CLI 与包级调用
 

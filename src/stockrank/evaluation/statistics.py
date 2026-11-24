@@ -1,4 +1,4 @@
-"""Development-only weekly reports; no fitting, selection or test authorization.
+"""Shared weekly statistics; public development reports never authorize holdout.
 
 The calendar is independent of observed predictions. Missing weeks and seeds
 remain visible, and inference resamples paired weekly statistics, never stocks
@@ -51,8 +51,10 @@ def _metrics(specification):
     return ("rank_ic", "mse") if specification in MAIN_SPECIFICATIONS else ("rank_ic", "mse", "mae")
 
 
-def _inputs(family, panel, predictions, calendar, purpose):
-    if family not in {"mainline", "posttraining"} or purpose not in {"development_validation", "in_sample"}:
+def _inputs(family, panel, predictions, calendar, purpose, *, _authorized_test=False):
+    final_test = _authorized_test is True and purpose == "final_test"
+    if (family not in {"mainline", "posttraining"}
+            or purpose not in ({"final_test"} if final_test else {"development_validation", "in_sample"})):
         raise ValueError("Expected mainline/posttraining and development_validation/in_sample; holdout is not authorized")
     if (not isinstance(calendar, pd.DataFrame) or not calendar.columns.is_unique
             or not {"signal_session", "entry_year"}.issubset(calendar) or calendar.empty):
@@ -62,15 +64,17 @@ def _inputs(family, panel, predictions, calendar, purpose):
             or dates.duplicated().any()):
         raise ValueError("Calendar sessions must be unique naive dates")
     years = calendar.entry_year
+    first_year = 2024 if final_test else 2016 if purpose == "in_sample" else 2020
+    last_year = 2025 if final_test else 2023
     if (not pd.api.types.is_numeric_dtype(years) or pd.api.types.is_bool_dtype(years)
             or not np.isfinite(years).all() or not years.eq(np.floor(years)).all()
-            or not years.between(2016 if purpose == "in_sample" else 2020, 2023).all()):
-        raise ValueError("Calendar entry years must stay inside the requested development interval")
+            or not years.between(first_year, last_year).all()):
+        raise ValueError("Calendar entry years must stay inside the registered interval")
     result = pd.DataFrame({"signal_session": dates.to_numpy(), "entry_year": years.to_numpy(dtype=int)})
     legal_year = result.signal_session.dt.year.eq(result.entry_year) | (
         result.signal_session.dt.year.eq(result.entry_year - 1) & result.signal_session.dt.month.eq(12))
-    if result.signal_session.dt.year.ge(2024).any() or not legal_year.all():
-        raise ValueError("Calendar signals must precede holdout and match their entry year")
+    if result.signal_session.dt.year.gt(last_year).any() or not legal_year.all():
+        raise ValueError("Calendar signals must stay inside the registered interval and match their entry year")
     monday = result.signal_session - pd.to_timedelta(result.signal_session.dt.day_of_week, unit="D")
     result["week_ordinal"] = (monday - pd.Timestamp("1970-01-05")).dt.days // 7
     if result.week_ordinal.duplicated().any():
@@ -81,25 +85,26 @@ def _inputs(family, panel, predictions, calendar, purpose):
         raise ValueError("A complete source panel is required")
     source = panel.copy(deep=True)
     source["signal_session"] = pd.to_datetime(source.signal_session, errors="raise")
-    if source.signal_session.dt.year.ge(2024).any() or not source.signal_session.isin(result.signal_session).all():
-        raise ValueError("Source signals are outside the requested calendar or sealed development period")
+    if source.signal_session.dt.year.gt(last_year).any() or not source.signal_session.isin(result.signal_session).all():
+        raise ValueError("Source signals are outside the requested calendar or registered interval")
     for time_field in ("exit_time", "exit_session", "label_maturity_time", "label_available_time"):
         if time_field in source:
             times = pd.to_datetime(source[time_field], utc=True, errors="raise")
             available = np.isfinite(source.label.to_numpy(dtype=float))
-            cutoff = (pd.Timestamp("2024-01-01", tz="UTC") if time_field.endswith("session") else
-                      pd.Timestamp("2024-01-01", tz="America/New_York").tz_convert("UTC"))
+            cutoff_year = last_year + 1
+            cutoff = (pd.Timestamp(f"{cutoff_year}-01-01", tz="UTC") if time_field.endswith("session") else
+                      pd.Timestamp(f"{cutoff_year}-01-01", tz="America/New_York").tz_convert("UTC"))
             if (available & times.ge(cutoff).to_numpy()).any():
-                raise ValueError("Development labels cannot use sealed holdout exit prices")
+                raise ValueError("Labels cannot use exit prices beyond their registered interval")
     if "entry_time" in source:
         entry = pd.to_datetime(source.entry_time, utc=True, errors="raise").dt.tz_convert("America/New_York")
-        if entry.dt.year.ge(2024).any():
-            raise ValueError("Stage 5 cannot evaluate holdout entries")
+        if entry.dt.year.gt(last_year).any() or (final_test and entry.dt.year.lt(first_year).any()):
+            raise ValueError("Entries are outside the registered evaluation interval")
         source_years = entry.dt.year
     elif "entry_session" in source:
         source_years = pd.to_datetime(source.entry_session, errors="raise").dt.year
-        if source_years.ge(2024).any():
-            raise ValueError("Stage 5 cannot evaluate holdout entries")
+        if source_years.gt(last_year).any() or (final_test and source_years.lt(first_year).any()):
+            raise ValueError("Entries are outside the registered evaluation interval")
     else:
         source_years = None
     if source_years is not None:
@@ -354,7 +359,23 @@ def analyze(family, panel, predictions, calendar, purpose):
     rows. Development uses three registered E seeds; frozen in-sample output
     uses five. Neither purpose supports a final-test success declaration.
     """
-    source, observed, dates, roster, seeds, source_mask = _inputs(family, panel, predictions, calendar, purpose)
+    return _analyze(family, panel, predictions, calendar, purpose)
+
+
+def _analyze_test(family, panel, predictions, calendar):
+    """Internal arithmetic for the independently gated reproduction test engine.
+
+    This helper grants no provenance or contact authorization. The engine must
+    verify the freeze, model binding and holdout before calling it, then apply
+    the formal interpretation conditions to these unchanged statistics.
+    """
+    return _analyze(family, panel, predictions, calendar, "final_test", _authorized_test=True)
+
+
+def _analyze(family, panel, predictions, calendar, purpose, *, _authorized_test=False):
+    final_test = _authorized_test is True and purpose == "final_test"
+    source, observed, dates, roster, seeds, source_mask = _inputs(
+        family, panel, predictions, calendar, purpose, _authorized_test=_authorized_test)
     weekly = _rolling(_weekly(source, observed, dates, roster, source_mask))
     method_weekly = _aggregate_methods(weekly, dates, roster)
     method_index = {name: rows.sort_values("week_ordinal").reset_index(drop=True)
@@ -397,7 +418,8 @@ def analyze(family, panel, predictions, calendar, purpose):
                   "own_exclusion_causes": _cause_counts(own_causes), "shared_exclusion_causes": _cause_counts(causes),
                   "coverage_status": "unstable" if unstable else "within_registered_tolerance",
                   "by_entry_year": entry_years, "primary_block_length": blocks[0],
-                  "confirmation_status": "not_final_test", "improvement_claim_authorized": False}
+                  "confirmation_status": "pending_provenance_authorization" if final_test else "not_final_test",
+                  "improvement_claim_authorized": False}
         if family == "posttraining":
             seed_differences = [float(np.mean(identity_rows[(method, seed)].rank_ic.to_numpy()[support]
                                               - identity_rows[(reference, None)].rank_ic.to_numpy()[support]))
@@ -419,7 +441,7 @@ def analyze(family, panel, predictions, calendar, purpose):
                     if all(r["mean_difference"] is not None for r in entry_years) else None),
                 "at_least_4_of_5_seeds_positive": result["positive_seed_count"] >= 4 if len(seeds) == 5 else None,
                 "coverage_within_5_percent": not unstable,
-                "formal_verdict": "disabled_for_development_or_in_sample",
+                "formal_verdict": "pending_provenance_authorization" if final_test else "disabled_for_development_or_in_sample",
             }
             result["thresholds"] = {"practical_ic_difference": .005, "mse_ratio": 1.05,
                                     "coverage_loss_fraction": .05,
@@ -449,14 +471,15 @@ def analyze(family, panel, predictions, calendar, purpose):
                               "by_entry_year": [{"entry_year": int(year), "mean_difference":
                                   _mean(differences[dates.entry_year.eq(year).to_numpy()])}
                                   for year in sorted(dates.entry_year.unique())]})
-    summary = {"schema_version": 1, "family": family, "purpose": purpose, "holdout_accessed": False,
+    summary = {"schema_version": 1, "family": family, "purpose": purpose, "holdout_accessed": final_test,
                "expected_calendar_weeks": len(dates), "aggregation": "equal_week_weight_after_complete_seed_average",
                "specifications": _method_summary(weekly, method_weekly, dates, roster),
                "primary_comparisons": primary, "auxiliary_comparisons": auxiliary,
                "ranking_gate": "signal_eligible_count_at_least_40",
                "missing_policy": "no_stock_deletion_for_bad_predictions; all_registered_seeds_required_per_method_week",
                "rolling_window": {"weeks": 13, "minimum_valid_weeks": 13, "cross_gaps": False},
-               "inference_scope": "descriptive_development_only_not_test_confirmation",
+               "inference_scope": ("controlled_holdout_pending_provenance_authorization" if final_test else
+                                   "descriptive_development_only_not_test_confirmation"),
                "training_resource_policy": "upstream_fit_and_inference_costs_are_not_recreated_by_statistics"}
     result = {"weekly_metrics": weekly, "method_weekly_metrics": method_weekly, "summary": summary,
               "paired_differences": pd.concat(pair_frames, ignore_index=True),

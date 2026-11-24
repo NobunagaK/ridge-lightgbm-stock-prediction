@@ -264,4 +264,4 @@ Notebook 的合成运行状态保存在本次 `stage4_work`，后续单元复用
 
 当前开发预测包可交给 `evaluate-mainline --predictions <预测包> --output <评价父目录>`；只读重算用 `verify-evaluation-mainline --evaluation <评价运行目录>`。它们先核验完整八规格来源，按 2016—2023 入场年建立独立日历，合法旧预热行统一剔除并披露；模型和预处理不再次拟合。完整上游包被保留在评价目录，移动后仍可核验。详细字段、失败原因与统计设置见[评价技术指南](evaluation_guide.md)。
 
-冻结预测只表示模型参数不再变动，不等于输入未参与训练。这个来源报告标为 `in_sample`；若改用 `--validation`，报告标为 `development_validation` 且明确选优已利用验证年度。主线六学习规格只报告 IC/MSE，B0 仅 MSE，B1 仅 IC。阶段 5 不改变这些政策，也不开放 2024—2025；独立测试须等待阶段 7 联合冻结与访问门控。
+冻结预测只表示模型参数不再变动，不等于输入未参与训练。这个来源报告标为 `in_sample`；若改用 `--validation`，报告标为 `development_validation` 且明确选优已利用验证年度。主线六学习规格只报告 IC/MSE，B0 仅 MSE，B1 仅 IC。阶段 5 不改变这些政策，也不开放 2024—2025；独立测试通过阶段7的联合冻结、模型绑定与日志化访问入口执行，见[完整工程指南](reproduction_report_guide.md)。
