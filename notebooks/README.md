@@ -30,7 +30,7 @@
 
 私有仓库的页面授权与运行时 clone 是两个环节。若 Colab 无法直接打开，可从 GitHub 下载 `.ipynb` 后上传 Colab；克隆时仍需要本仓库 `Contents: Read` 的只读 token。Notebook 隐藏输入 token，通过临时 `GIT_ASKPASS` 传递，不写入 URL、配置或输出。已有 checkout 可以通过 `REPO_PATH` 指定，也会自动从当前目录向上寻找；不会自动 pull、切换分支或覆盖本地修改。`EXPECTED_COMMIT` 可固定需要复核的完整 SHA。
 
-九本 Notebook 的首次克隆和 Colab 链接均使用 `main`，包含 07 所需的冻结、测试与复现模块。05 和 08 第 17 步调用同一套阶段 5 统计接口。复现实验时，可用 `REPO_PATH` 指定已有 checkout，并用 `EXPECTED_COMMIT` 核对版本。已有 checkout 不会自动更新或切换。
+九本 Notebook 的首次克隆和 Colab 链接均使用 `main`，包含 07 所需的冻结、测试与复现模块。05 和 08 第 17 步调用同一套阶段 5 统计接口。复现实验时，可用 `REPO_PATH` 指定已有 checkout，并用 `EXPECTED_COMMIT` 核对版本。已有 checkout 不会自动更新或切换。复核未合并的修复时，先从待审分支取得 Notebook；新克隆填写对应 `REPO_REF` 与提交 SHA，已有 checkout 则用 `REPO_PATH` 和 `EXPECTED_COMMIT` 核对实际版本。默认 `main` 入口保持稳定，不能把它的结果当作未合并分支的验收。
 
 本地 Jupyter 使用项目 `.venv` **之外**的独立内核。共享启动代码检查解释器边界后，用 uv 0.13.6 和 `uv.lock` 建立项目 Python 3.12 环境；每个 `lab.run(...)` 在这个环境的独立子进程中计算。内核只负责控制、表格和 Matplotlib 绘图；首次克隆/安装可能联网，教学计算不请求行情。Colab 通常自带 Matplotlib，本地内核缺少时可在独立内核运行 `%pip install matplotlib`。阶段 7 的正式报告入口也需要绘图，因此项目锁文件另行固定了 Matplotlib；内核的显示依赖与项目的报告渲染依赖仍分别记录，不能依赖另一环境偶然装有软件包。
 

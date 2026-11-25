@@ -36,7 +36,10 @@ def bound_source(tmp_path, monkeypatch):
         histories = {}
         for number, ticker in enumerate(tickers):
             values = 30 + number + np.arange(len(sessions), dtype=float) / 10
-            frame = pd.DataFrame({"open_adj": values, "close_adj": values + .02},
+            frame = pd.DataFrame({"open": values, "close": values + .02,
+                                  "adj_close": values + .02, "open_adj": values,
+                                  "close_adj": values + .02, "high": values + .03,
+                                  "low": values - .01, "volume": 1000.},
                                  index=sessions.rename("session"))
             frame.to_csv(snapshot / "derived" / f"{ticker}.csv", float_format="%.17g")
             histories[ticker] = frame
@@ -330,3 +333,57 @@ def test_ambiguous_duplicate_quote_is_unavailable_not_arbitrarily_selected(bound
     _, _, opens, closes, metadata = state["load"]()
     assert np.isnan(opens.iloc[1, 0]) and np.isnan(closes.iloc[1, 0])
     assert metadata["price_status"]["SYN000"]["ambiguous_duplicate_rows"] == 2
+
+
+@pytest.mark.parametrize("damage,expected_reason", [
+    ("normal", None), ("new_open", None),
+    ("held_open", "missing_held_open"), ("held_close", "missing_held_close"),
+    ("unused_open", None), ("unrelated_fields", None),
+])
+def test_bound_adjustment_inconsistency_reaches_normal_accounting(bound_source, damage, expected_reason):
+    from stockrank.backtest.accounting import simulate_account
+
+    state = bound_source()
+    panel = state["inputs"].panel.copy()
+    first, second = sorted(panel.entry_session.unique())[:2]
+    path = state["snapshot"] / "derived/SYN000.csv"
+    frame = pd.read_csv(path)
+    date = second if damage == "held_open" else first
+    if damage == "unused_open":
+        date = pd.Timestamp(frame.session.iloc[1])  # No trade takes place here.
+    affected = frame.session.eq(pd.Timestamp(date).date().isoformat())
+    if damage in {"new_open", "held_open", "unused_open"}:
+        frame.loc[affected, "open_adj"] *= 2  # Still finite and positive, but inconsistent.
+        missing = panel.ticker.eq("SYN000") & (panel.entry_session.eq(date) | panel.exit_session.eq(date))
+        panel.loc[missing, "label"] = np.nan
+        panel.loc[missing, "label_available"] = False
+    elif damage == "held_close":
+        frame.loc[affected, "close_adj"] *= 2
+    elif damage == "unrelated_fields":
+        frame.loc[affected, ["high", "low", "volume"]] = [np.nan, -1., -1.]
+    frame.to_csv(path, index=False, float_format="%.17g")
+    state["inputs"] = replace(state["inputs"], panel=panel)
+    state["bind"]()
+    inputs, windows, opens, closes, _ = state["load"]()
+    signals = inputs.panel[["signal_session", "ticker", "eligible"]].copy()
+    signals["score_norm"] = -signals.ticker.str.removeprefix("SYN").astype(float)
+    result = simulate_account(windows["in_sample"], signals, opens, closes,
+                              specification="R3", seed=None, cost_bps=10)
+    assert inputs.panel.eligible.all()  # A future execution failure cannot alter the signal.
+    if expected_reason is None:
+        assert result["summary"]["status"] == "completed"
+    else:
+        assert result["summary"]["status"] == "invalid"
+        assert result["summary"]["reason"] == expected_reason
+        assert result["summary"]["final_nav"] is None
+    if damage in {"new_open", "held_open", "unused_open"}:
+        assert np.isnan(opens.loc[date, "SYN000"])
+        assert np.isfinite(closes.loc[date, "SYN000"])
+    elif damage == "held_close":
+        assert np.isfinite(opens.loc[date, "SYN000"])
+        assert np.isnan(closes.loc[date, "SYN000"])
+        assert result["trades"].session.eq(date).any()  # Valid opening fills are retained.
+    if damage == "new_open":
+        first_rebalance = result["rebalances"].iloc[0]
+        assert first_rebalance.executed_count == 9
+        assert first_rebalance.cash_after / first_rebalance.post_nav == pytest.approx(.1)

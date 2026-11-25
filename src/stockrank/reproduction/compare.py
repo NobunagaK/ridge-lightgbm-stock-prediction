@@ -1,16 +1,14 @@
 """Compare measured forwards and independently fitted runs against a fixed study."""
 
 from pathlib import Path
-import platform
-import sys
 
 import numpy as np
 import pandas as pd
 import yaml
-from threadpoolctl import threadpool_info
 
 from stockrank.posttraining.artifacts import clean, read_json, write_csv, write_json
 from .bundle import manifest_hash, publish
+from .freeze import _producer_record, require_complete_execution_identity
 
 
 PARTS = ("freeze", "binding", "holdout", "test")
@@ -18,6 +16,7 @@ FAMILIES = ("mainline", "extension")
 ROW_KEYS = ["specification", "seed", "row_id"]
 GROUP = ["specification", "seed", "signal_session"]
 RETURN_ATOL, RETURN_RTOL = 1e-6, 1e-4
+IDENTITY_FIELDS = ("source_sha256", "git_commit", "lock_sha256", "python", "dependencies")
 
 
 def load_descriptor(path):
@@ -50,10 +49,6 @@ def _compatible(left, right, mode):
             raise ValueError(f"Different frozen research inputs or rules: {key}")
     if left["holdout"]["source_snapshot_manifest_sha256"] != right["holdout"]["source_snapshot_manifest_sha256"]:
         raise ValueError("Reproduction must use the same acquired test snapshot")
-    for key in ("git_commit", "lock_sha256", "source_sha256"):
-        a, b = (run["freeze"]["producer"].get(key) for run in (left, right))
-        if a is None or b != a:
-            raise ValueError(f"Code or dependency provenance differs: {key}")
     for family in FAMILIES:
         key = family + "_models_manifest_sha256"
         same_weights_package = left["binding"][key] == right["binding"][key]
@@ -63,6 +58,75 @@ def _compatible(left, right, mode):
             name = "inputs/" + family + "_validation/manifest.json"
             if (same_weights_package or left["freeze"]["files"][name] == right["freeze"]["files"][name]):
                 raise ValueError("Independent retraining requires separately produced validation and model packages")
+
+
+def _identity_differences(left, right, *, declared_only=False):
+    """Compare version identities separately from expected hardware differences."""
+    result = []
+    for field in IDENTITY_FIELDS:
+        before, after = left.get(field), right.get(field)
+        if declared_only and field not in left:
+            continue
+        if field in {"source_sha256", "dependencies"} and isinstance(before, dict) and isinstance(after, dict):
+            names = set(before) if declared_only else set(before) | set(after)
+            for name in sorted(names):
+                if before.get(name) != after.get(name):
+                    result.append({"field": field + "." + name,
+                                   "recorded": before.get(name), "compared": after.get(name)})
+        elif before != after:
+            result.append({"field": field, "recorded": before, "compared": after})
+    return result
+
+
+def _environment_audit(left, right, receiving, *, allow_version_drift):
+    """Retain both archived identities and the machine that actually computes."""
+    if type(allow_version_drift) is not bool:
+        raise ValueError("allow_version_drift must be a boolean")
+    producers = {"reference": left["freeze"].get("producer"),
+                 "candidate": right["freeze"].get("producer"), "receiving": receiving}
+    incomplete = {}
+    for name, record in producers.items():
+        try:
+            require_complete_execution_identity(record)
+        except ValueError as error:
+            incomplete[name] = str(error)
+    # Evidence verification already rejects malformed archives. A missing
+    # legacy identity is retained as unknown, never as proof of version equality.
+    differences = {name: _identity_differences(producers[a] or {}, producers[b] or {})
+                   for name, a, b in (("reference_candidate", "reference", "candidate"),
+                                      ("reference_receiving", "reference", "receiving"),
+                                      ("candidate_receiving", "candidate", "receiving"))}
+    archived = {}
+    for side, headers in (("reference", left), ("candidate", right)):
+        archived[side] = {name: header["producer"] for name, header in headers.items()
+                          if isinstance(header.get("producer"), dict)}
+        for kind in ("binding", "test"):
+            try:
+                require_complete_execution_identity(headers[kind].get("producer"))
+            except ValueError as error:
+                incomplete[side + "_" + kind] = str(error)
+        for kind, record in archived[side].items():
+            if kind == "freeze":
+                continue
+            # Test producers may record fewer dependencies than the joint
+            # freeze. Check every identity they actually declare without
+            # pretending that absent observations were measured.
+            differences[side + "_" + kind + "_receiving"] = _identity_differences(
+                record, receiving, declared_only=True)
+    same = not incomplete and not any(differences.values())
+    if not same and not allow_version_drift:
+        fields = sorted({row["field"] for rows in differences.values() for row in rows})
+        detail = "; ".join([*(name + ": " + error for name, error in incomplete.items()), *fields])
+        raise ValueError("Same-version reproduction requires complete matching archived and receiving "
+                         "execution identities: " + detail + ". Use --allow-version-drift only for an "
+                         "explicit executable diagnostic; verify_test_evidence remains available for "
+                         "read-only archive integrity and parent-link checks.")
+    return {"policy": "version_diagnostic" if allow_version_drift else "same_version_required",
+            "identity_fields": list(IDENTITY_FIELDS), "same_version_identities": same,
+            "same_version_reproduction": same and not allow_version_drift,
+            "incomplete_identities": incomplete, "differences": differences,
+            "archived_producers": archived,
+            "hardware_observations_are_version_requirements": False}
 
 
 def _read_numeric_csv(path, numeric_columns):
@@ -196,7 +260,7 @@ def _runtime(paths, producer):
     return {"producer": producer, "elapsed_seconds": durations}
 
 
-def compare_reproduction(reference, candidate, output_dir, *, mode):
+def compare_reproduction(reference, candidate, output_dir, *, mode, allow_version_drift=False):
     """Compare the same model on a receiving machine or compare two independent research runs."""
     from .evaluate import predict_fixed, verify_test
     from .holdout import load_holdout_panel
@@ -211,14 +275,23 @@ def compare_reproduction(reference, candidate, output_dir, *, mode):
     if mode == "reload" and any(manifest_hash(ref[key]) != manifest_hash(new[key])
                                 for key in ("freeze", "binding", "holdout")):
         raise ValueError("Reload requires the original frozen study, model binding and test panel")
+    receiving = _producer_record()
+    environment = _environment_audit(a, b, receiving, allow_version_drift=allow_version_drift)
     panel = load_holdout_panel(new["holdout"])
-    if mode == "reload":
-        # Recompute on this host, even when both descriptors point to the same copied package.
-        forwards = predict_fixed(new["binding"], panel)
-    else:
-        verify_test(*(new[key] for key in PARTS))
-        forwards = {f: _read_numeric_csv(new["test"] / f / "predictions.csv", ("score_norm", "y_pred_return"))
-                    for f in FAMILIES}
+    try:
+        if mode == "reload":
+            # Recompute on this host, even when both descriptors point to the same copied package.
+            forwards = predict_fixed(new["binding"], panel)
+        else:
+            verify_test(*(new[key] for key in PARTS))
+            forwards = {f: _read_numeric_csv(new["test"] / f / "predictions.csv", ("score_norm", "y_pred_return"))
+                        for f in FAMILIES}
+    except (ValueError, RuntimeError) as error:
+        if not allow_version_drift:
+            raise
+        raise ValueError("Version diagnostic could not execute the existing model loaders or semantic "
+                         "replay; no comparison was published. Use verify_test_evidence for read-only "
+                         "archive integrity and parent-link checks. Original error: " + str(error)) from error
 
     def build(out):
         totals = {}
@@ -245,11 +318,12 @@ def compare_reproduction(reference, candidate, output_dir, *, mode):
                        candidate_contact=b["freeze"]["holdout_access_status"],
                        selections=selections, reference_runtime=_runtime(ref, a["freeze"]["producer"]),
                        candidate_runtime=_runtime(new, b["freeze"]["producer"]),
-                       receiving_environment={"platform": platform.platform(), "machine": platform.machine(),
-                            "python": sys.version.split()[0], "blas": threadpool_info()},
+                       receiving_environment=receiving, environment_comparison=environment,
+                       same_version_reproduction=environment["same_version_reproduction"],
                        forward_comparison={"atol": RETURN_ATOL, "rtol": RETURN_RTOL, "unit": "return"},
-                       interpretation="same_checkpoint_local_forward" if mode == "reload"
-                                      else "independent_retraining_on_the_same_market_history")
+                       interpretation=("cross_version_diagnostic_" if allow_version_drift else "")
+                                      + ("same_checkpoint_local_forward" if mode == "reload"
+                                         else "independent_retraining_on_the_same_market_history"))
         if mode == "retrain":
             weekly, nav = _metric_differences(ref["test"], new["test"])
             write_csv(out / "weekly_metric_differences.csv", weekly)
@@ -259,7 +333,10 @@ def compare_reproduction(reference, candidate, output_dir, *, mode):
             write_json(out / "interval_differences.json", _interval_differences(ref["test"], new["test"]))
             summary["reference_interpretation"] = a["test"].get("formal_interpretation_authorized")
             summary["candidate_interpretation"] = b["test"].get("formal_interpretation_authorized")
+        if _identity_differences(receiving, _producer_record()):
+            raise ValueError("Receiving execution identity changed during reproduction comparison")
         write_json(out / "reproduction_diff.json", clean(summary))
-        return {key: summary[key] for key in ("mode", "origin", "reference", "candidate", "interpretation")}
+        return {key: summary[key] for key in ("mode", "origin", "reference", "candidate", "interpretation",
+                                            "same_version_reproduction")}
 
     return publish(output_dir, "reproduction_comparison", build)

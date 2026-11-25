@@ -16,6 +16,7 @@ from stockrank.evaluation.adapters import EvaluationInput, load_evaluation_input
 from stockrank.evaluation.runner import _source_inventory
 from stockrank.panel import SOURCE_MANIFEST_NAME, resolve_panel_provenance
 from stockrank.persistence import _read_json
+from stockrank.prices import ADJUSTED_PRICE_COLUMNS, adjusted_prices
 
 
 _WINDOW_COLUMNS = ["signal_session", "entry_session", "exit_session"]
@@ -128,16 +129,14 @@ def _prices(root, snapshot, tickers, scope_start, scope_end):
     closes = opens.copy()
     diagnostics = {}
     for ticker, path in paths.items():
-        frame = pd.read_csv(path, usecols=["session", "open_adj", "close_adj"],
+        frame = pd.read_csv(path, usecols=["session", *ADJUSTED_PRICE_COLUMNS],
                             converters={name: lambda value: float(value or "nan")
-                                        for name in ("open_adj", "close_adj")})
+                                        for name in ADJUSTED_PRICE_COLUMNS})
         if not pd.DatetimeIndex(pd.to_datetime(frame.session)).equals(dates[ticker]):
             raise ValueError("Daily-price sessions changed while reading the snapshot")
-        frame = frame.set_index(dates[ticker])[["open_adj", "close_adj"]]
+        frame = frame.set_index(dates[ticker])
         ambiguous = frame.index.duplicated(keep=False)
-        usable = frame.loc[~ambiguous].copy()
-        valid = np.isfinite(usable) & usable.gt(0)
-        usable = usable.where(valid).reindex(sessions)
+        usable = adjusted_prices(frame).loc[~ambiguous].reindex(sessions)
         opens[ticker], closes[ticker] = usable.open_adj, usable.close_adj
         diagnostics[ticker] = {
             "source_rows": len(frame), "ambiguous_duplicate_rows": int(ambiguous.sum()),

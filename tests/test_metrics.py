@@ -204,3 +204,33 @@ def test_tiny_nonconstant_predictions_are_not_misclassified_as_constant():
     rows = week()
     result = evaluate_predictions(rows, np.arange(40) * 1e-200).iloc[0]
     assert not result.prediction_constant and result.rank_ic == pytest.approx(1)
+
+
+@pytest.mark.parametrize("errors, expected_mse, expected_mae", [
+    (np.full(40, 1e154), 1e308, 1e154),
+    (np.r_[5e154, np.zeros(39)], 6.25e307, 1.25e153),
+])
+def test_finite_mse_survives_intermediate_sum_or_square_overflow(errors, expected_mse, expected_mae):
+    rows = week()
+    # Forty equal errors have MSE e²; one nonzero error has MSE e² / 40.
+    # The first overflows only the sum, the second the individual square.
+    result = evaluate_predictions(
+        rows, rows.label.to_numpy(), return_predictions=rows.label.to_numpy() + errors,
+    ).iloc[0]
+    assert result.mse_status == "ok"
+    assert result.mse == pytest.approx(expected_mse, rel=2e-15)
+    assert result.mae == pytest.approx(expected_mae, rel=2e-15)
+    assert result.rank_ic == pytest.approx(1)
+
+
+def test_ordinary_mse_keeps_historical_float_result_exactly():
+    rows = week(labels=np.linspace(-.037, .053, 40))
+    predictions = np.sin(np.arange(40)) * .031
+    historical = float(np.mean(np.square(predictions - rows.label.to_numpy())))
+    assert evaluate_predictions(rows, predictions).iloc[0].mse == historical
+
+
+@pytest.mark.parametrize("errors", [np.full(40, 1e155), np.r_[1e156, np.zeros(39)]])
+def test_unrepresentable_mse_still_fails_after_scaled_retry(errors):
+    with pytest.raises(ValueError, match="MSE overflow"):
+        evaluate_predictions(week(), errors)

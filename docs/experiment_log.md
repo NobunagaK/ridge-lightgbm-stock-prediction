@@ -426,3 +426,16 @@ GitHub 在提交 `eb034c8` 上完成锁文件、全量测试、教学机制和�
 主分支从 `82c1d32` 快进至已复核的 `e26ec6d`，随后将 07 Notebook 的默认分支和 Colab 入口切换到 `main`。九本 Notebook 共 143 个代码单元。与复核版本逐格对比，唯一的代码差异是 07 参数格的 `REPO_REF`。33 项 Notebook 与教学运行器定向测试通过，依赖锁检查通过。[已复核提交的 CI](https://github.com/NobunagaK/ridge-lightgbm-stock-prediction/actions/runs/45428579809) · [主分支 CI 记录](https://github.com/NobunagaK/ridge-lightgbm-stock-prediction/actions/workflows/tests.yml?query=branch%3Amain)
 
 课程项目阶段 1–7 和阶段 E 的代码、学习讲义、技术指南与专项 Notebook 现可从主分支使用。此次发布复查了首页、实施与研究计划、学习导航和有关工程指南，更新了当前进度与运行入口。下一次正式实验从开发期真实行情验证开始，再依次完成联合冻结、最终拟合、登记模型与受控测试。此次合并仅发布代码与文档，真实行情的 2024–2025 留出测试仍待正式运行。[Notebook 目录](../notebooks/README.md) · [正式实验操作指南](reproduction_report_guide.md)
+
+## 2026-11-25 · 合并后自检修复
+
+从已合并提交 `fc6f17d` 创建 [fix/stage7-audit](https://github.com/NobunagaK/ridge-lightgbm-stock-prediction/tree/fix/stage7-audit)。本次调整覆盖研究访问记录、报价有效性、失败案例留档和数值复现。股票池、特征组、验证年份、模型网格、评价预算和成本档位沿用已登记协议。
+
+- 同一研究的首次访问与取得的测试快照绑定。重复登记权重、采集中断后的重试和从同一历史独立重训都需保留既往接触；操作记录可追溯到各自的模型绑定。
+- 标签、回测成交与日终估值使用统一的复权检查。用合成报价分别破坏开盘和收盘字段，检验缺新买价留现金与缺持仓价阻断。正常信号的资格依旧由信号日可见数据决定。
+- 选定案例周保留原日期。若另一模型缺失，按双方共同可用的股票重新排秩，保存缺失原因和行数；其他表图继续导出。正常样本沿用原有输出。对于中间平方或求和溢出、而实际均方误差可表示的输入，使用缩放计算。
+- 新冻结和受控执行要求 Git 提交与锁文件哈希；跨机比较核对并登记实际执行者的版本、预测和排序差异。兼容加载器可以显式执行跨版本诊断并单列解释。
+- 对照 README、研究/阶段计划、技术指南、学习讲义和 Notebook，更新了受控下载顺序、课程视频要求、05 的扩展包输入、SPSA 的 KL 梯度及旧的阶段状态。保持历史 proposal、旧版学习 PDF 与先前的运行记录可辨识。
+- 依据[历史审计](panel_audit.json)复核，仓库中的冻结股票名单哈希一致。当前工作区、可检查的压缩归档、GitHub Release 和 Actions 产物均未找到匹配登记哈希的两份原始快照。恢复相同数据和采集新的开发版本的操作分别列在[数据讲义](learning/02_data_and_cleaning.md)。
+
+先行定向验证中，报告与误差计算的 51 项、执行身份与比较等相关 84 项检查通过。完整测试与构建的状态见[本分支运行记录](https://github.com/NobunagaK/ridge-lightgbm-stock-prediction/actions/workflows/tests.yml?query=branch%3Afix%2Fstage7-audit)。本轮使用合成数据；真实训练、真实留出期评价及 M1 独立重训各自留待正式运行。

@@ -97,25 +97,27 @@ Ridge 的课程来源是**第 3 周第 19 页**，第 2 周提供回归基础。
 
 ### 4.1 数据来源及可行性门槛
 
-使用 Yahoo Finance，通过 `yfinance` 下载 2015-01-01 至 2025-12-31 的日频 OHLCV、调整后收盘价、分红及拆股信息。下载时显式设置参数，不依赖可能随版本变化的默认值。`end` 是不包含的边界，故拟设为 `2026-01-01`。
+数据来源为 Yahoo Finance，`yfinance` 是第三方访问客户端。研究需要日频 OHLCV、调整后收盘价、分红和拆股记录，但**数据不是在开发开始时一次下载到 2025 年末**。2015 年用于筛选和预热；2016—2023 年用于开发验证和最终训练；2024—2025 年是留出期（holdout），专门检验已经固定的研究方案，不能参与选特征、调参或挑选报告对象。
 
-建议参数起点如下；这是后续实现规范，不表示下载已经完成：
+| 获取阶段 | 显式请求范围（右端不含） | 实际入口及前提 |
+| --- | --- | --- |
+| 股票池筛选 | 2015-01-01 → 2016-01-01 | `prepare-data --config configs/universe_selection.yaml`；只在需要重新计算选池时另建归档 |
+| 开发数据 | 2015-01-01 → 2024-01-01 | `prepare-data --config configs/development.yaml`；优先恢复原归档，新下载必须登记为新版本 |
+| 受控测试及历史预热 | 2015-01-01 → 2026-01-01 | 先完成主线/E开发选择、`freeze`、最终拟合和`bind-final-models`，再运行 `build-holdout-panel --download-holdout` 或显式读取已有 `--snapshot` |
 
-```python
-yf.download(
-    tickers=tickers,
-    start="2015-01-01",
-    end="2026-01-01",
-    interval="1d",
-    auto_adjust=False,
-    actions=True,
-    repair=False,
-    keepna=True,
-    progress=False,
-)
-```
+完整命令和来源核验见[数据章节 §2.9](learning/02_data_and_cleaning.md#29-恢复旧快照与建立新数据版本)与[阶段 7 获取 SOP](reproduction_report_guide.md)。测试快照需要完整历史，是为了在同一供应商调整尺度内重新计算预热特征；它不能覆盖旧训练快照，也不触发模型重拟合。取得已有测试 CSV 同样属于访问留出期，必须先登记，不能以“没有下载”为由绕过冻结。
 
-2026-11-12 已完成三股 2020 年小样本的两次真实获取、快照检查与公司行动内部一致性核对，详见[数据审计](data_audit.md)。当前正式股票池和 2015—2023 开发数据已准备，2024—2025 继续封存；供应商调整价格跨请求存在微小修订，后续复用固定快照。需要修复异常时，保留原始响应和修复日志，不静默开启修复后覆盖原始数据。
+底层请求参数显式保存，不依赖客户端默认值；下面是参数说明，不是绕过受控入口直接执行供应商 SDK 的操作示例：
+
+| 参数 | 固定口径 |
+| --- | --- |
+| 日频间隔 | `1d` |
+| `start` / `end` | 由上述阶段确定，`end` 不包含；普通开发配置拒绝测试年份 |
+| `auto_adjust` / `back_adjust` | 均为 `False`，保存供应商字段后按明确公式派生调整价格 |
+| `actions` | `True`，保存公司行动证据；字段不可得时记未知 |
+| `repair` / `keepna` | `False` / `True`，不静默修复或隐藏缺失 |
+
+2026-11-12 已完成三股 2020 年小样本的两次真实获取，2026-11-13 留下正式股票池和 2015—2023 开发面板审计，见[数据审计](data_audit.md)。这些是历史证据，不表示原包仍在当前工作区：2026-11-25 自检尚未找到原选池、50 股开发快照和原面板。优先按 [panel_audit.json](panel_audit.json) 的原哈希恢复；如需新采开发数据，独立保存版本并重做两条开发选择、冻结和最终拟合，不沿用旧快照的审计数字冒充新结果。供应商历史价格可能修订；需要修复异常时保留原始响应、依据和修复日志。
 
 数据源若不可用，在任何模型结果产生前记录原因并改用学校可获取的日频数据库或可验证下载源，同时更新 proposal、数据说明和方案版本。学校是否具备 CRSP、WRDS 等权限尚未核实，不能把它们写成已经拥有的数据。
 
@@ -332,7 +334,7 @@ model = Ridge(alpha=alpha_sklearn, fit_intercept=True, solver="svd")
 
 已实现的 `predict` 仅接收经核验的 development 面板，输出六模型与 B0/B1 的共同逐行预测，不拟合、不评分、不解封测试。保留信号合格但缺未来标签的预测；不合格行保留 `NaN` 和状态。`verify_predictions` 核对来源、样本/资格与政策，重算 B0/B1 固定公式；六个学习模型若要重新推理核对，仍需要原模型包，不能由预测文件的哈希推断数值一定来自该模型。
 
-工程命令与异常处理见[最终拟合指南](final_fit_guide.md)，原理、手算、反例与练习见[第 13 章](learning/13_final_fit_persistence.md)，[阶段 4 Notebook](../notebooks/04_final_fit_persistence.ipynb)提供十三步合成教学。该本默认实际运行完整合成 192 次开发拟合加六次最终拟合，重复相应步骤核验后复用本会话产物。合成检查不属于正式行情实验；真实实验仍等主线与 E 的全部约定代码和离线检查就绪。主线和 E 的开发选择及最终模型包各自保存，阶段7提供独立的统一冻结、测试访问和报告门控，不能把某个模型包已完成等同于全项目已冻结。
+工程命令与异常处理见[最终拟合指南](final_fit_guide.md)，原理、手算、反例与练习见[第 13 章](learning/13_final_fit_persistence.md)，[阶段 4 Notebook](../notebooks/04_final_fit_persistence.ipynb)提供十三步合成教学。该本默认实际运行完整合成 192 次开发拟合加六次最终拟合，重复相应步骤核验后复用本会话产物。合成检查不属于正式行情实验；主线与 E 的约定代码已经实现，真实实验尚未执行，先按第 4.1 节恢复或登记开发输入。主线和 E 的开发选择及最终模型包各自保存，阶段7提供独立的统一冻结、测试访问和报告门控，不能把某个模型包已完成等同于全项目已冻结。
 
 ## 9. 基准与实验矩阵
 
@@ -527,7 +529,7 @@ python -m stockrank.cli predict --models artifacts/final_models/<运行目录> -
 
 `validation_plan()`、`run_validation()` 和 `verify_validation()` 对应计划、执行和产物检查。执行包保留完整 fold 输入副本、192 项任务状态、每年共同评价掩码、逐行预测、周指标、候选汇总和六个规格的选择或失败。文件哈希验证不等于实验成功；中断或失败包也应能保留并检查。阶段 3 验证包本身不保存最终模型权重，阶段 4 从它核验选择后另建最终模型包，具体契约见 §8.4。
 
-阶段7已合入main，提供`freeze`、`bind-final-models`、`build-holdout-panel`、`evaluate-test`、`build-report-assets`与`compare-reproduction`，具体契约及验证见[工程指南](reproduction_report_guide.md)。阶段 6 成本回测已实现并合入 main，命令与产物见[回测技术指南](backtest_guide.md)。阶段 5 新增 `evaluate-mainline`、`evaluate-posttraining` 及各自 `verify-evaluation-*`，只接受核验后的开发预测或开发验证包，不开放测试。输入用途、单位与完整示例见[评价技术指南](evaluation_guide.md)。真实 192 次拟合与最终重训仍等全部代码和离线检查完成；九本Notebook（01—08及总工作台）默认main，运行证据与合并状态分别登记。
+阶段7已合入main，提供`freeze`、`bind-final-models`、`build-holdout-panel`、`evaluate-test`、`build-report-assets`与`compare-reproduction`，具体契约及验证见[工程指南](reproduction_report_guide.md)。阶段 6 成本回测已实现并合入 main，命令与产物见[回测技术指南](backtest_guide.md)。阶段 5 新增 `evaluate-mainline`、`evaluate-posttraining` 及各自 `verify-evaluation-*`，只接受核验后的开发预测或开发验证包，不开放测试。输入用途、单位与完整示例见[评价技术指南](evaluation_guide.md)。真实 192 次拟合与最终重训尚未执行，需先核验开发数据与当前源码/依赖，再按联合冻结顺序运行；九本Notebook（01—08及总工作台）默认main，运行证据与合并状态分别登记。
 
 最终 README 必须给出从干净环境安装依赖的真实步骤、实际命令和数据访问条件。CI 只跑小型合成数据上的正确性测试，不在每次提交时下载完整股票数据或重复解封测试集。
 

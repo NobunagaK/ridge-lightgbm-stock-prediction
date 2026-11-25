@@ -27,6 +27,7 @@ def register(commands):
     command("verify-binding", "Verify the linked final model packages", parents)
     panel = command("build-holdout-panel", "Record access then construct the sealed test panel",
                     (*parents, "development-snapshot"), "holdouts")
+    panel.add_argument("--access-dir", help="Persistent study access registry shared by all bindings and retries")
     inputs = panel.add_mutually_exclusive_group(required=True)
     inputs.add_argument("--snapshot", help="Read an existing full-span daily snapshot")
     inputs.add_argument("--download-holdout", action="store_true", help="Acquire the registered market data")
@@ -43,6 +44,8 @@ def register(commands):
     compare = command("compare-reproduction", "Compare a reload or an independent training run",
                       ("reference", "candidate"), "comparisons")
     compare.add_argument("--mode", choices=("reload", "retrain"), required=True)
+    compare.add_argument("--allow-version-drift", action="store_true",
+                         help="Explicit cross-version diagnostic; existing model version guards still apply")
 
 
 def dispatch(args):
@@ -67,7 +70,8 @@ def dispatch(args):
 
         if name == "build-holdout-panel":
             result = prepare_holdout(args.freeze, args.binding, args.development_snapshot,
-                                     args.output, snapshot_dir=args.snapshot, download=args.download_holdout)
+                                     args.output, snapshot_dir=args.snapshot, download=args.download_holdout,
+                                     access_dir=args.access_dir)
         else:
             verify_holdout(args.freeze, args.binding, args.holdout)
             result = args.holdout
@@ -92,6 +96,6 @@ def dispatch(args):
         from .compare import compare_reproduction, load_descriptor
 
         result = compare_reproduction(load_descriptor(args.reference), load_descriptor(args.candidate),
-                                      args.output, mode=args.mode)
+                                      args.output, mode=args.mode, allow_version_drift=args.allow_version_drift)
     print(f"{name}: {result}")
     return 0

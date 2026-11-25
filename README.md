@@ -4,7 +4,7 @@
 
 ## 课程交付与进度
 
-课程按六项分别评分，提案、技术正确性、实验、结果分析、报告和海报展示各占 5/30。课程规定由 2–3 人组队，由一位组员在 Canvas 提交。报告须说明各成员的实际贡献，使用第三方代码须标明出处。原始要求及周次见[课程任务书 §1.2](docs/PA-3-courseproject.pdf)。展示另有用户提供的Canvas更新：5分钟录屏视频/PPT、需开摄像头、标题`Group X: Y`、第14周周五；这是转述的课程通知，原PDF保持不变，详见[报告指南](docs/reproduction_report_guide.md#11-报告ppt和课程提交)。
+原任务书按六项分别评分，提案、技术正确性、实验、结果分析、报告和展示各占 5/30；原文将展示写为海报，后续展示形式见下述 Canvas 通知。课程规定由 2–3 人组队，由一位组员在 Canvas 提交。报告须说明各成员的实际贡献，使用第三方代码须标明出处。原始要求及周次见[课程任务书 §1.2](docs/PA-3-courseproject.pdf)。展示另有用户提供的Canvas更新：5分钟录屏视频/PPT、需开摄像头、标题`Group X: Y`、第14周周五；这是转述的课程通知，原PDF保持不变，详见[报告指南](docs/reproduction_report_guide.md#11-报告ppt和课程提交)。
 
 | 交付物 | 课程要求 | 本项目的材料与待办 |
 | --- | --- | --- |
@@ -13,9 +13,9 @@
 | 展示 | 用户提供的Canvas更新：第14周周五，5分钟录屏/PPT，开摄像头，标题`Group X: Y` | 用固定素材解释问题、设计和结果。原PDF海报/展示文字保留为历史来源，不把项目规划冒充课程新要求。 |
 | 源码 | 第 14 周周日，与报告一并提交 | [研究代码](src/stockrank)、[实验 Notebook](notebooks/README.md) 和[离线测试](tests)可供复核。 |
 
-**当前进度。** 阶段 1–7 和阶段 E 的代码、教学 Notebook 与文档均已合入 `main`。下一步是在云端用开发期真实行情运行主线和扩展的验证，联合冻结研究决定，再最终拟合并登记模型。正式运行顺序见[工程指南](docs/reproduction_report_guide.md)。[阶段7详细计划](docs/stage_7_development_plan.md)
+**当前进度。** 阶段 1–7 和阶段 E 的代码、教学 Notebook 与文档均已合入 `main`。下一步先恢复并核验原开发数据归档；原归档不可得时，另行登记开发数据新版本并重做开发选择，不能把新下载称为原实验复现。随后在云端运行主线和扩展的验证，联合冻结研究决定，再最终拟合并登记模型。正式运行顺序见[工程指南](docs/reproduction_report_guide.md)。[阶段7详细计划](docs/stage_7_development_plan.md)
 
-**当前证据。** 已用真实行情完成 50 只股票的开发面板审计。模型开发验证、最终拟合、阶段 E 后训练、阶段 5 统计评价和阶段 6 交易成本回测的代码均已用合成数据检验。正式的真实行情模型比较、含成本回测和 2024–2025 年封存测试仍待完成。[数据审计](docs/data_audit.md) · [实验记录](docs/experiment_log.md)
+**当前证据。** 历史记录中已用真实行情完成 50 只股票的开发面板审计，但该原快照与面板尚未恢复到当前工作区；仓库保留的是名单、审计和登记哈希。模型开发验证、最终拟合、阶段 E 后训练、阶段 5 统计评价和阶段 6 交易成本回测的代码均已用合成数据检验。正式的真实行情模型比较、含成本回测和 2024–2025 年封存测试仍待完成。[数据审计](docs/data_audit.md) · [实验记录](docs/experiment_log.md)
 
 Powell 启发的后训练是本项目已纳入的探索性扩展。课程主线以 Ridge 与 LightGBM 的公平比较及对结果的解释为先。扩展将如实报告改进、无提升或失败。自学部分按阶段提供详细计划、可逐步运行的 Notebook、深入知识讲义和工程指南，方便从数据清洗一路复现到结果分析。[实施路线](docs/implementation_roadmap.md) · [学习目录](docs/learning/README.md) · [阶段交付计划](docs/stage_delivery_plan.md)
 
@@ -47,7 +47,7 @@ E 的[08 专项 Notebook](notebooks/08_powell_extension.ipynb)紧接阶段 4 学
 
 专项本末格默认只保存教学 ZIP；在 Colab 设置 `DOWNLOAD_ZIP = True` 可请求浏览器下载。下载失败时归档仍保留，可按输出路径从文件列表保存；请核对浏览器实际下载结果。
 
-打开 [notebooks/colab_workflow.ipynb](notebooks/colab_workflow.ipynb)，按顺序运行；原理和操作说明见[学习第 9 章](docs/learning/09_colab_workflow.md)。八本 Notebook（01—06、08 及总工作台）均从 `main` 加载，直接链接见 [Notebook 导航](notebooks/README.md)。运行时记录实际 Git commit，已有 checkout 不自动切分支，复核开发功能时须使用包含对应接口的版本。私有仓库需要在 Colab 授权或通过 notebook 的隐藏输入提供只读凭据；也可复用已有本地 checkout。
+打开 [notebooks/colab_workflow.ipynb](notebooks/colab_workflow.ipynb)，按顺序运行；原理和操作说明见[学习第 9 章](docs/learning/09_colab_workflow.md)。九本 Notebook（01—08 及总工作台）均从 `main` 加载，直接链接见 [Notebook 导航](notebooks/README.md)。运行时记录实际 Git commit，已有 checkout 不自动切分支，复核开发功能时须使用包含对应接口的版本。私有仓库需要在 Colab 授权或通过 notebook 的隐藏输入提供只读凭据；也可复用已有本地 checkout。
 
 [在 Google Colab 打开](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb)。如私有仓库授权尚未连通，也可从 GitHub 下载 `.ipynb`，再到 Colab 上传打开。
 
@@ -117,9 +117,9 @@ finance.yahoo.com
 
 前两个用于行情及 crumb，其他用于 Yahoo Cookie/同意流程及可能的跳转。普通公开行情下载不需要你先上传 CSV 或提供 API 密钥。保留环境提供的代理和 CA 配置；程序不关闭 TLS 证书校验。
 
-本次核对的主快照为 `data/snapshots/20261112T052523414952Z-d2f3b9c4`。两次下载的 OHLC、成交量和公司行动字段完全一致，但 AAPL/MSFT 的 `Adj Close` 在原始 Yahoo 响应中已有微小差异（最大绝对差约 `9.16e-5` 美元）。**重新下载不等于复现**：后续工作复用固定快照，不覆盖、混合或四舍五入旧数据来消除差异。实际下载记录和公司行动核对见数据审计报告。
+该次 2026-11-12 可行性审计的主快照为 `data/snapshots/20261112T052523414952Z-d2f3b9c4`。它是三股 2020 年试验，不能代替后来的 50 股开发快照。两次下载的 OHLC、成交量和公司行动字段完全一致，但 AAPL/MSFT 的 `Adj Close` 在原始 Yahoo 响应中已有微小差异（最大绝对差约 `9.16e-5` 美元）。**重新下载不等于复现**：后续工作复用固定快照，不覆盖、混合或四舍五入旧数据来消除差异。实际下载记录和公司行动核对见数据审计报告。
 
-离线测试使用合成数据、不访问 Yahoo，也不读取测试期行情。当前 `exchange-calendars` 调用 pandas 时会发出未来 API 弃用提示；时区、节假日和提前收市测试已通过，提示未被隐藏。
+离线测试使用合成数据、不访问 Yahoo，也不读取真实测试期行情；阶段 7 教学会构造覆盖 2024–2025 日历的合成行情。当前 `exchange-calendars` 调用 pandas 时会发出未来 API 弃用提示；时区、节假日和提前收市测试已通过，提示未被隐藏。
 
 详细进度见 [数据审计](docs/data_audit.md) 与 [开发记录](docs/experiment_log.md)。
 
@@ -152,17 +152,19 @@ finance.yahoo.com
 
 503 个当前 S&P 500 候选按 2015 年有效日数、预热能力、中位日成交金额及发行人去重规则冻结为 50 股。来源、版本和 SHA-256 见 [candidate_source.json](configs/candidate_source.json)，名单见 [universe.csv](configs/universe.csv)，全部入选/排除理由见 [universe_selection.csv](configs/universe_selection.csv)。这是回顾性固定样本，存在生存者偏差，不是历史成分股重建。
 
-已审计的实际开发快照包含 50 股 × 2,264 个交易日，共 113,200 行；周度面板为 417 周、20,850 行、15 个特征。各周 50 股信号资格均合格；最后一周的 50 个标签跨入 2024 年，保留为空，未请求测试期价格。20,800 个可用标签仍须通过本阶段每轮训练截止时间的过滤，不能直接整表训练。
+2026-11-13 历史审计的实际开发快照包含 50 股 × 2,264 个交易日，共 113,200 行；周度面板为 417 周、20,850 行、15 个特征。各周 50 股信号资格均合格；最后一周的 50 个标签跨入 2024 年，保留为空，未请求测试期价格。20,800 个可用标签仍须通过本阶段每轮训练截止时间的过滤，不能直接整表训练。
 
 ```bash
-# 已有本地快照：离线检查，不重新访问行情服务
-python -m stockrank.cli verify-data --snapshot data/snapshots/20261113T212108050995Z-cac9ea5d
-python -m stockrank.cli verify-panel --panel data/panels/20261113T212250221441Z-de7655c4
-# 从同一快照重新构建，生成新的只读目录
-python -m stockrank.cli build-panel --snapshot data/snapshots/20261113T212108050995Z-cac9ea5d
+# 先从原归档恢复完整目录，再把占位路径替换为实际目录；这些命令不下载
+python -m stockrank.cli verify-data --snapshot data/snapshots/<已恢复的开发快照>
+python -m stockrank.cli verify-panel --panel data/panels/<已恢复的原面板>
+# 没有原面板但有相同快照时，可重建为一个新目录，并记录生成代码版本
+python -m stockrank.cli build-panel --snapshot data/snapshots/<已恢复的开发快照>
 ```
 
-数据目录被 Git 忽略，新的 clone 不包含以上快照，需要先取得相同快照并验证哈希；`prepare-data --config configs/development.yaml` 会获取一个新版本，不等同于复现。完整获取/筛选命令和原理见[学习第 2 章](docs/learning/02_data_and_cleaning.md)，面板字段及时间边界见[学习第 3 章](docs/learning/03_features_labels_splits.md)。已合并的 [PDF 包](docs/learning-pdfs/README.md)保留其原导出版本，本阶段更新的是 Markdown 学习说明。
+**当前输入前提。** 数据目录被 Git 忽略。2026-11-25 自检时，原选池快照、50 股开发快照和原面板均未在当前工作区恢复；现存三股小样本不能替代它们。原开发快照标识为 `20261113T212108050995Z-cac9ea5d`，原面板标识为 `20261113T212250221441Z-de7655c4`；以 [panel_audit.json](docs/panel_audit.json) 登记的 manifest SHA-256 核对，而非只看目录名称。`verify-data` 检查包内完整性后，还须确认 manifest 哈希与原登记相同。完整恢复步骤和重新采集的区别见[第 2 章 §2.9](docs/learning/02_data_and_cleaning.md#29-恢复旧快照与建立新数据版本)。
+
+若原归档不可得，`prepare-data --config configs/development.yaml` 只获取 2015—2023 开发期新版本，保留冻结 50 股名单；随后重建面板、分区、主线和 E 的开发验证并重新冻结，保留历史审计而不覆盖。要精确复算原股票池筛选，另需原 2015 年选池快照；不能声称重新下载已恢复原筛选证据。2024—2025 留出期专用于冻结后的独立检验，获取或读取必须走阶段 7 的受控入口。完整获取/筛选命令和原理见[学习第 2 章](docs/learning/02_data_and_cleaning.md)，面板字段及时间边界见[学习第 3 章](docs/learning/03_features_labels_splits.md)。已合并的 [PDF 包](docs/learning-pdfs/README.md)保留其原导出版本，本阶段更新的是 Markdown 学习说明。
 
 ## 时间分区与预处理
 
@@ -201,7 +203,7 @@ python -m stockrank.cli verify-validation --validation artifacts/validation/<run
 
 ## 最终拟合、恢复与基准预测
 
-以下入口当前用于合成工程检查；真实行情训练继续遵守“全部约定代码与离线检查就绪后执行”的顺序。
+以下示例用于合成工程检查。正式研究已有完整入口，但必须先核验真实开发数据、完成主线和 E 开发选择、执行 `freeze`，再运行两条最终拟合并 `bind-final-models`；这些单模块命令不代替联合流程。
 
 ```bash
 python -m stockrank.cli fit-final --validation artifacts/validation/<synthetic-run-id>
@@ -215,4 +217,4 @@ python -m stockrank.cli predict --models artifacts/final_models/<run-id> --panel
 
 恢复输入是严格按已保存名称与顺序排列的**原始特征列**，内部执行冻结裁剪及必要标准化，不再拟合。当前拒绝记录的 NumPy、pandas、scikit-learn、LightGBM 版本不一致；应使用保存的锁定环境复核，而不是修改版本字段绕过检查。保存前后逐行容差固定为 Ridge `atol=rtol=1e-12`、LightGBM `atol=rtol=1e-10`；这不保证任意环境逐位相同，也不等于独立重训复现。产物只读指普通文件权限，不是不可变存储或身份认证；哈希也不能防止文件与清单同时被改写。模型包拒绝符号链接，核验仍需可信来源。
 
-`predict` **只接受通过核验的 development 面板、不拟合、不评分**，默认输出六模型及 B0/B1，保留统一行键、信号资格和预测状态。合格但缺未来标签的行仍有预测，标签缺失仍在留存输入中；不合格行保留 `NaN` 与 `signal_ineligible`。B0 为零收益，仅供 MSE 参考，其常数 Rank IC 无定义不算基准失败；B1 使用未经裁剪/标准化的原始 `ret_20`，仅作排序分数，默认不报 MSE。B2 等权组合留在回测阶段。本入口拒绝测试期入场及测试期退出价格，不能替代未来受控的 `evaluate-test`；底层仅接数值特征的加载对象本身无法辨认日期。
+`predict` **只接受通过核验的 development 面板、不拟合、不评分**，默认输出六模型及 B0/B1，保留统一行键、信号资格和预测状态。合格但缺未来标签的行仍有预测，标签缺失仍在留存输入中；不合格行保留 `NaN` 与 `signal_ineligible`。B0 为零收益，仅供 MSE 参考，其常数 Rank IC 无定义不算基准失败；B1 使用未经裁剪/标准化的原始 `ret_20`，仅作排序分数，默认不报 MSE。B2 等权组合由已实现的回测阶段生成。本入口拒绝测试期入场及测试期退出价格，不能替代阶段 7 已实现的受控 `evaluate-test`；底层仅接数值特征的加载对象本身无法辨认日期。

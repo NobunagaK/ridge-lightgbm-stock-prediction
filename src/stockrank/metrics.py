@@ -190,6 +190,13 @@ def evaluate_predictions(validation_rows: pd.DataFrame, predictions: np.ndarray,
                 errors = returns[labeled_positions] - labels
                 if "mse" in allowed:
                     mse = float(np.mean(np.square(errors)))
+                    if not np.isfinite(mse) and np.isfinite(errors).all():
+                        # Preserve ordinary historical results; only retry an
+                        # overflow. Scale before squaring, then multiply the
+                        # mean first so a finite MSE needs no oversized sum.
+                        magnitude = np.abs(errors).max()
+                        scaled_mean = np.mean(np.square(errors / magnitude))
+                        mse = float((scaled_mean * magnitude) * magnitude)
                 if "mae" in allowed:
                     absolute = np.abs(errors)
                     magnitude = absolute.max()

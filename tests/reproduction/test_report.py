@@ -100,6 +100,39 @@ def test_stock_examples_use_average_ranks_and_common_labels():
     assert rows.target_rank.tolist() == [1.5, 1.5, 3]
 
 
+def test_partial_reference_scores_recompute_both_ranks_on_registered_intersection():
+    panel, main, *_ = _mechanism_tables()
+    chosen = main.specification.eq("R3") & main.row_id.str.startswith("2024-01-19:")
+    main.loc[chosen, "score_norm"] = [.03, np.nan, .01, .02]
+    rows = report._stock_pair(panel, main, "2024-01-19", "L3", "R3")
+    assert rows.ticker.tolist() == ["A", "C", "D"]
+    assert rows.target_rank.tolist() == [1., 2., 3.]
+    assert rows.score_rank.tolist() == [1., 2., 3.]
+    assert rows.score_rank_reference.tolist() == [3., 1., 2.]
+    assert rows.rank_error_difference.tolist() == [-2., -1., -1.]
+    details = rows.attrs["sample_diagnostics"]
+    assert details["status"] == "available_on_common_subset"
+    assert details["common_rows"] == 3
+    assert details["missing_reference_row_ids"] == ["2024-01-19:B"]
+
+
+def test_complete_case_output_matches_historical_pair_renderer(monkeypatch):
+    data = _mechanism_tables()
+    actual = report._objective_cases(*data)
+
+    def previous_pair(panel, predictions, signal, method, reference, seed=None):
+        selected = report._ranked_stocks(panel, predictions, signal, method, seed)
+        other = report._ranked_stocks(panel, predictions, signal, reference)
+        assert set(selected.row_id) == set(other.row_id)
+        columns = ["row_id", "score_norm", "y_pred_return", "score_rank", "absolute_rank_error"]
+        merged = selected.merge(other[columns], on="row_id", validate="one_to_one", suffixes=("", "_reference"))
+        merged["rank_error_difference"] = merged.absolute_rank_error - merged.absolute_rank_error_reference
+        return merged
+
+    monkeypatch.setattr(report, "_stock_pair", previous_pair)
+    assert actual == report._objective_cases(*data)
+
+
 def test_policy_rejects_after_test_changes(tmp_path):
     rules = deepcopy(report.REPORT_POLICY)
     rules["figure_3_cost_bps"] = 25
@@ -170,9 +203,18 @@ def test_weekly_cost_cases_preserve_absent_sign_flip_and_invalid_accounts():
     assert all(row["status"] == "unavailable" for row in report._weekly_cost_cases(calendar, accounts, rebalances, trades)["cases"])
 
 
-def _manual_inputs(tmp_path):
+def _manual_inputs(tmp_path, *, missing_reference=False):
     panel, main_pred, ext_pred, weekly, ext_weekly, accounts, trades = _mechanism_tables()
     dates = panel.signal_session.drop_duplicates().tolist()
+    if missing_reference:
+        # The typical positive L3 week remains registered even when its R3
+        # comparison is unavailable. These are declared presentation fixtures.
+        missing = main_pred.specification.eq("R3") & main_pred.row_id.str.startswith(dates[2] + ":")
+        main_pred.loc[missing, ["score_norm", "y_pred_return"]] = np.nan
+        main_pred.loc[missing, "status"] = "prediction_failed"
+        missing_week = weekly.specification.eq("R3") & weekly.signal_session.eq(dates[2])
+        weekly.loc[missing_week, ["rank_ic", "mse"]] = np.nan
+        weekly.loc[missing_week, "rank_status"] = "invalid_prediction"
     summary = {"specifications": [], "inference_scope": "synthetic_mechanism_only"}
     for spec in ("R1", "R2", "R3", "L1", "L2", "L3", "B0", "B1"):
         metrics = {"mean_rank_ic": None if spec == "B0" else .1, "mean_weekly_mse": None if spec == "B1" else .001,
@@ -182,6 +224,10 @@ def _manual_inputs(tmp_path):
     pairs = pd.DataFrame({"signal_session": dates, "entry_year": 2024, "week_ordinal": np.arange(4),
                           "comparison": "L3-R3", "difference": [-1.2, -.7, .7, .6], "paired_eligible": True,
                           "exclusion_reasons": "[]"})
+    if missing_reference:
+        pairs.loc[2, "paired_eligible"] = False
+        pairs.loc[2, "difference"] = np.nan
+        pairs.loc[2, "exclusion_reasons"] = '[{"specification": "R3", "reason": "invalid_prediction"}]'
     primary = {"comparison": "L3-R3", "point_estimate": -.15, "expected_weeks": 4, "paired_weeks": 4,
                "excluded_weeks": 0, "by_entry_year": [{"entry_year": 2024, "mean_difference": -.15,
                                                         "expected_weeks": 4, "paired_weeks": 4}]}
@@ -269,6 +315,34 @@ def test_actual_png_pdf_are_deterministic_and_portable(isolated_report, tmp_path
     result = report.verify_report_assets(moved)
     assert result["origin"] == "synthetic"
     assert result["models_fitted"] is False
+
+
+def test_missing_reference_preserves_typical_week_and_remaining_assets(tmp_path, monkeypatch):
+    inputs = _manual_inputs(tmp_path, missing_reference=True)
+    def verify(*paths):
+        return {name: verify_bundle(path, "manual_report_unit_fixture") for name, path in zip(report._INPUTS, paths)}
+    monkeypatch.setattr(report, "_verify_chain", verify)
+    destination = report.build_report_assets(*inputs, tmp_path / "reports")
+    selected = json.loads((destination / "cases/selections.json").read_text())["cases"]
+    case = next(row for row in selected if row["case"] == "typical_positive")
+    assert case["status"] == "available"
+    assert case["signal_session"] == "2024-01-19"
+    assert case["stock_samples"] == [{
+        "method": "L3", "reference": "R3", "seed": None, "status": "unavailable",
+        "reason": "no_common_finite_prediction_rows", "method_finite_rows": 4,
+        "reference_finite_rows": 0, "common_rows": 0,
+        "missing_reference_row_ids": [f"2024-01-19:{ticker}" for ticker in "ABCD"],
+        "missing_method_row_ids": [],
+    }]
+    examples = pd.read_csv(destination / "cases/stock_examples.csv")
+    assert "typical_positive" not in set(examples.case)
+    assert {"typical_negative", "largest_model_difference", "largest_cost_drag"}.issubset(set(examples.case))
+    for name in report.REPORT_POLICY["tables"]:
+        assert (destination / "tables" / (name + ".csv")).is_file()
+    for name in report.REPORT_POLICY["figures"]:
+        assert (destination / "figures" / (name + ".png")).read_bytes().startswith(b"\x89PNG")
+        assert (destination / "figures" / (name + ".pdf")).read_bytes().startswith(b"%PDF")
+    assert report.verify_report_assets(destination)["status"] == "completed"
 
 
 def test_t4_backward_trace_and_resources_preserve_meaning(isolated_report):

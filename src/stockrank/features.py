@@ -3,6 +3,8 @@
 import numpy as np
 import pandas as pd
 
+from stockrank.prices import adjusted_prices
+
 RETURNS = ("ret_1", "ret_5", "ret_20", "ret_60")
 PRICE_RISK = ("ma_gap_5", "ma_gap_20", "ma_gap_60", "vol_5", "vol_20", "vol_60", "price_position_20")
 VOLUME = ("rel_volume_5", "rel_volume_20", "rel_volume_60", "volume_trend_5_20")
@@ -22,10 +24,9 @@ def quote_validity(frame: pd.DataFrame) -> pd.Series:
              & frame["low"].le(frame[["open", "close"]].min(axis=1))
              & frame["high"].ge(frame[["open", "close"]].max(axis=1))
              & frame["low"].le(frame["high"]) & ~frame.index.duplicated(keep=False))
-    # The snapshot normalizer must have applied the adjustment exactly once.
-    valid &= np.isclose(frame["close_adj"], frame["adj_close"], rtol=1e-10, atol=1e-12)
-    valid &= np.isclose(frame["open_adj"], frame["open"] * frame["adj_close"] / frame["close"],
-                        rtol=1e-10, atol=1e-12)
+    # Signal features additionally require all OHLC/volume fields above, while
+    # execution and valuation use these adjustment identities independently.
+    valid &= adjusted_prices(frame).notna().all(axis=1)
     return valid.fillna(False)
 
 

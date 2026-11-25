@@ -59,6 +59,19 @@ def _producer_record():
     return record
 
 
+def require_complete_execution_identity(record):
+    """Require usable code/lock identities for new work, not historical replay.
+
+    A pair of missing Git commits or lock digests is not evidence that two
+    executions used the same version. Older archives may still be inspected by
+    the ordinary producer verifier, which deliberately accepts missing values.
+    """
+    _verify_producer(record)
+    missing = [name for name in ("git_commit", "lock_sha256") if record[name] is None]
+    if missing:
+        raise ValueError("Incomplete execution identity: " + ", ".join(missing))
+
+
 def require_frozen_runtime(frozen_header):
     """Gate new acquisition or computation against a previously verified freeze.
 
@@ -74,8 +87,12 @@ def require_frozen_runtime(frozen_header):
             or frozen_header.get("holdout_accessed") is not False):
         raise ValueError("Execution requires a verified completed joint protocol freeze")
     recorded = frozen_header.get("producer")
-    _verify_producer(recorded)
     current = _producer_record()
+    try:
+        require_complete_execution_identity(recorded)
+        require_complete_execution_identity(current)
+    except ValueError as error:
+        raise ValueError("Execution runtime differs from frozen protocol: " + str(error)) from error
     fields = ("source_sha256", "git_commit", "lock_sha256", "python", "dependencies")
     changed = [field for field in fields if current.get(field) != recorded.get(field)]
     if changed:
@@ -368,6 +385,8 @@ def freeze_protocol(mainline_validation, extension_validation, output_dir, *, ho
     """Freeze verified development winners and full rules; never fit or inspect test data."""
     status = _status(holdout_access_status)
     _outside(output_dir, mainline_validation, extension_validation)
+    producer = _producer_record()
+    require_complete_execution_identity(producer)
     originals = [manifest_hash(path) for path in (mainline_validation, extension_validation)]
     def build(root):
         main, extension = root / "inputs/mainline_validation", root / "inputs/extension_validation"
@@ -377,7 +396,12 @@ def freeze_protocol(mainline_validation, extension_validation, output_dir, *, ho
             raise ValueError("Development source changed while retaining it")
         evidence, main_selection, extension_selection = _development(main, extension)
         protocol = _protocol(evidence, main_selection, extension_selection, status)
-        record = {"created_utc": datetime.now(timezone.utc).isoformat(), "producer": _producer_record()}
+        current = _producer_record()
+        require_complete_execution_identity(current)
+        fields = ("source_sha256", "git_commit", "lock_sha256", "python", "dependencies")
+        if any(current[name] != producer[name] for name in fields):
+            raise ValueError("Execution identity changed while freezing the protocol")
+        record = {"created_utc": datetime.now(timezone.utc).isoformat(), "producer": current}
         metadata = _freeze_header(evidence, protocol, record)
         (root / "frozen_protocol.yaml").write_text(_yaml(protocol), encoding="utf-8", newline="\n")
         write_json(root / "freeze_record.json", record)
@@ -479,6 +503,7 @@ def bind_final_models(freeze_dir, mainline_models, extension_models, output_dir)
         if [manifest_hash(p) for p in (main, extension)] != originals:
             raise ValueError("Final input changed while retaining it")
         record = {"created_utc": datetime.now(timezone.utc).isoformat(), "producer": _producer_record()}
+        require_complete_execution_identity(record["producer"])
         metadata = _binding_header(freeze, frozen_digest, main, extension, record)
         write_json(root / "binding_record.json", record)
         return metadata

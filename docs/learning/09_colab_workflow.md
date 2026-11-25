@@ -113,7 +113,7 @@ UNIVERSE_METADATA_PATH = "/path/to/unpacked/inputs/metadata/universe_metadata.js
 | `existing` 找不到文件 | `EXISTING_SNAPSHOT` 是否为完整快照目录；当前机器或 Drive 是否确实拥有该目录 |
 | 哈希不一致 | 是否复制漏文件、换行被改写或内容被覆盖；保留原证据，不通过改清单消除报错 |
 | 下载部分失败或审计不通过 | 查看原始快照的失败与审计记录，解决问题后重试；不为了凑齐 50 股换掉失败证券 |
-| 想运行 `validate` 或回测 | `validate` 已实现；真实行情实验仍需等待全部研究代码完成，回测入口见[阶段6指南](../backtest_guide.md)，只读取固定来源，不能据此提前运行真实研究 |
+| 想运行 `validate` 或回测 | `validate`、回测和阶段 7 已实现；真实运行前须恢复/登记开发快照并核验版本。回测入口见[阶段6指南](../backtest_guide.md)，完整研究按[联合冻结 SOP](../reproduction_report_guide.md)执行，不能用普通开发命令读取留出期 |
 
 ## 自检与下一步
 

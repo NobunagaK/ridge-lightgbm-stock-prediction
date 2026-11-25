@@ -136,6 +136,27 @@ def test_panel_holiday_missing_outcomes_and_threshold_are_independent():
     pd.testing.assert_series_equal(rows.loc["A", list(FEATURES)], rows.loc["B", list(FEATURES)], check_names=False)
 
 
+@pytest.mark.parametrize("field,value,available", [
+    ("open_adj", 1., False), ("close_adj", 1., True),
+    ("high", np.nan, True), ("volume", -1., True),
+])
+def test_label_adjustment_check_never_uses_future_signal_or_closing_mask(field, value, available):
+    sessions = trading_schedule("2019-01-01", "2021-01-01").index
+    frame = normalize_history(raw_history(sessions))
+    original, _ = weekly_panel({"A": frame}, "2019-01-01", "2021-01-01", min_stocks=1)
+    frame.loc[pd.Timestamp("2020-09-08"), field] = value
+    changed, _ = weekly_panel({"A": frame}, "2019-01-01", "2021-01-01", min_stocks=1)
+    signal = changed.signal_session.eq(pd.Timestamp("2020-09-04"))
+    row = changed.loc[signal].iloc[0]
+    assert row.eligible and row.ranking_eligible
+    assert row.label_available == available
+    pd.testing.assert_frame_equal(changed.loc[signal, list(FEATURES)], original.loc[signal, list(FEATURES)])
+    if available:
+        assert row.label == original.loc[signal].iloc[0].label
+    else:
+        assert row.label_reason == "missing_or_invalid_entry_open"
+
+
 def test_panel_year_boundary_and_no_cross_stock_rolling():
     sessions = trading_schedule("2015-01-01", "2024-01-01").index
     flat = normalize_history(raw_history(sessions, np.full(len(sessions), 100)))

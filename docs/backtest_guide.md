@@ -34,7 +34,7 @@ uv sync --frozen --system-certs
 
 ## 3. 为什么必须传 `--snapshot`
 
-周度预测没有日频路径。回测从快照的`derived/<ticker>.csv`读取已经统一调整的`open_adj/close_adj`，不重新下载，也不再复权一次。
+周度预测没有日频价格路径。回测从固定快照的 `derived/<ticker>.csv` 读取价格。标签和账户共用[复权报价检查](../src/stockrank/prices.py)：开盘成交价须与 `open × (adj_close / close)` 一致，日终估值价须与供应商的 `adj_close` 一致，两项各自检查有限正值。核对容差为 `rtol=1e-10, atol=1e-12`。输入文件须保留 `open, close, adj_close, open_adj, close_adj` 五列；具备合法来源、字段相符的旧快照可照常使用。
 
 适配层依次检查：
 

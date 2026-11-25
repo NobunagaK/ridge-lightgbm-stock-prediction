@@ -12,6 +12,7 @@ from stockrank.calendar import trading_schedule, weekly_windows
 from stockrank.data import _json, sha256_file, verify_snapshot
 from stockrank.features import FEATURES, FEATURE_GROUPS, daily_features, session_quotes
 from stockrank.labels import opening_returns
+from stockrank.prices import adjusted_prices
 from stockrank.universe import load_candidates, read_history
 
 
@@ -149,10 +150,7 @@ def weekly_panel(histories: dict[str, pd.DataFrame], start="2015-01-01", end="20
         features = daily_features(history, sessions)
         grid, _ = session_quotes(history, sessions)
         # Labels need an unambiguous valid adjusted open, not future volume/features.
-        prices = grid[["open", "close", "adj_close", "open_adj"]]
-        valid_open = np.isfinite(prices).all(axis=1) & prices.gt(0).all(axis=1)
-        valid_open &= np.isclose(grid["open_adj"], grid["open"] * grid["adj_close"] / grid["close"], rtol=1e-10, atol=1e-12)
-        adjusted_open = grid["open_adj"].where(valid_open)
+        adjusted_open = adjusted_prices(grid)["open_adj"]
         rows = opening_returns(adjusted_open, windows)
         signal_features = features.reindex(windows["signal_session"]).reset_index(drop=True)
         rows = pd.concat([rows, signal_features], axis=1)

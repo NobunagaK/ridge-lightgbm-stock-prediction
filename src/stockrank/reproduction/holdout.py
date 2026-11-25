@@ -6,11 +6,14 @@ service: moving/copying the whole workspace cannot prove a new untouched test.
 """
 
 from contextlib import contextmanager
+from copy import deepcopy
 from datetime import date, datetime, timezone
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
 import shutil
+from tempfile import TemporaryDirectory
 from uuid import uuid4
 
 import numpy as np
@@ -22,6 +25,7 @@ from stockrank.config import DataConfig
 from stockrank.data import _error, download_history, provider_metadata, sha256_file, verify_snapshot
 from stockrank.features import FEATURES, FEATURE_GROUPS, daily_features, session_quotes
 from stockrank.labels import opening_returns
+from stockrank.prices import adjusted_prices
 from stockrank.panel import _snapshot_kind
 from stockrank.posttraining.artifacts import read_json, write_csv, write_json
 from stockrank.splits import BOOL_COLUMNS, SESSION_COLUMNS, TIME_COLUMNS, _booleans, _timestamps
@@ -75,12 +79,15 @@ def _contract(freeze_dir, binding_dir, development_snapshot=None):
 
 
 @contextmanager
-def _access_lock(binding_dir, identity):
+def _access_lock(binding_dir, identity, *, access_dir=None):
     try:
         import fcntl
     except ImportError as exc:
         raise RuntimeError("Persistent holdout access requires Linux or macOS file locking") from exc
-    root = Path(binding_dir).resolve().parent / ".holdout-access" / identity
+    registry = Path(access_dir).resolve() if access_dir is not None else (Path(binding_dir).resolve().parent / ".holdout-access").resolve()
+    root = registry / identity
+    if root.is_symlink():
+        raise ValueError("Holdout access identity must be an ordinary local directory")
     root.mkdir(parents=True, exist_ok=True)
     lock_path = root / "lock"
     if lock_path.is_symlink() or (root / "journal.json").is_symlink():
@@ -89,7 +96,7 @@ def _access_lock(binding_dir, identity):
         try:
             fcntl.flock(stream.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         except BlockingIOError as exc:
-            raise ValueError("This frozen model binding already has an active holdout operation") from exc
+            raise ValueError("This frozen study already has an active holdout operation") from exc
         try:
             yield root
         finally:
@@ -100,6 +107,109 @@ def _event(root, journal, event, **details):
     journal.setdefault("events", []).append({"sequence": len(journal.get("events", [])) + 1,
         "utc": datetime.now(timezone.utc).isoformat(), "event": event, **details})
     write_json(root / "journal.json", journal)
+
+
+def _access_identity(frozen, development_hash):
+    """A data/rules identity survives rebinding and independent model refitting."""
+    scientific = {"rules_sha256": frozen.get("rules_sha256"),
+                  "development_snapshot_manifest_sha256": development_hash,
+                  "universe_sha256": frozen.get("universe_sha256"), "origin": frozen.get("origin")}
+    if (scientific["origin"] not in {"synthetic", "market"}
+            or any(not isinstance(value, str) or len(value) != 64 or set(value) - set("0123456789abcdef")
+                   for key, value in scientific.items() if key != "origin")):
+        raise ValueError("A complete verified study identity is required for holdout access")
+    return sha256(json.dumps(scientific, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
+def _registry_journal(root, binding_dir, contract, source, output_parent):
+    """Import available v1 logs without editing their original audit trail."""
+    frozen, binding, freeze_hash, binding_hash, development_hash = contract
+    model_hashes = {name: binding.get(name + "_models_manifest_sha256") for name in ("mainline", "extension")}
+    identity = _access_identity(frozen, development_hash)
+    path = root / "journal.json"
+    if path.exists():
+        journal = read_json(path)
+        if (journal.get("schema_version") != 2 or journal.get("access_identity") != identity
+                or journal.get("development_snapshot_manifest_sha256") != development_hash):
+            raise ValueError("Holdout access registry does not match the frozen study")
+        return journal
+    prior = []
+    legacy_registry = Path(binding_dir).resolve().parent / ".holdout-access"
+    for legacy in sorted(legacy_registry.glob("*/journal.json")):
+        if legacy == path:
+            continue
+        if legacy.is_symlink():
+            raise ValueError("Legacy access journals must be ordinary local files")
+        record = read_json(legacy)
+        if record.get("schema_version") != 1 or record.get("development_snapshot_manifest_sha256") != development_hash:
+            continue
+        same = record.get("freeze_manifest_sha256") == freeze_hash
+        known_other = False
+        if not same and record.get("artifact"):
+            original = Path(record["artifact"]) / "inputs/source_freeze_manifest.json"
+            if original.is_file() and sha256_file(original) == record.get("freeze_manifest_sha256"):
+                same = _access_identity(read_json(original), development_hash) == identity
+                known_other = not same
+        if known_other:
+            continue
+        if not same:
+            raise ValueError("Prior holdout access exists but its study identity cannot be established; retain and review the legacy log")
+        if (not record.get("events") or record["events"][0].get("event") != "access_started"
+                or record.get("binding_manifest_sha256") != legacy.parent.name):
+            raise ValueError("Malformed prior holdout access history")
+        with _access_lock(binding_dir, legacy.parent.name):
+            # Read again under the old lock, including any just-finished progress.
+            prior.append((legacy.parent, read_json(legacy), sha256_file(legacy)))
+    digests = {record.get("snapshot_manifest_sha256") for _, record, _ in prior if record.get("snapshot_manifest_sha256")}
+    if len(digests) > 1 or len({record["source"] for _, record, _ in prior if not record.get("snapshot_manifest_sha256")}) > 1:
+        raise ValueError("Conflicting prior holdout sources; access histories cannot be silently combined")
+    if prior:
+        prior.sort(key=lambda item: item[1]["events"][0].get("utc", ""))
+        journal = deepcopy(prior[0][1])
+        journal["legacy_histories"] = [{"path": str(folder / "journal.json"), "sha256": digest, "journal": record}
+                                       for folder, record, digest in prior]
+        journal["bindings"] = {record["binding_manifest_sha256"]: {
+            key: record[key] for key in ("freeze_manifest_sha256", "source", "output_parent", "status", "artifact") if key in record}
+            for _, record, _ in prior}
+        first = prior[0][1]
+        original_binding = None
+        if first.get("artifact"):
+            original_binding = Path(first["artifact"]) / "inputs/source_binding_manifest.json"
+        if original_binding is None or not original_binding.is_file():
+            original_binding = next((p for p in Path(binding_dir).resolve().parent.glob("*/manifest.json")
+                                     if sha256_file(p) == first["binding_manifest_sha256"]), None)
+        if original_binding is not None and sha256_file(original_binding) == first["binding_manifest_sha256"]:
+            original = read_json(original_binding)
+            journal["first_model_manifest_sha256"] = {name: original.get(name + "_models_manifest_sha256")
+                                                     for name in ("mainline", "extension")}
+        elif first["binding_manifest_sha256"] == binding_hash:
+            journal["first_model_manifest_sha256"] = model_hashes
+        else:
+            journal["first_model_manifest_sha256"] = None
+        if digests:
+            journal["snapshot_manifest_sha256"] = next(iter(digests))
+        incomplete = [(folder, record) for folder, record, _ in prior if (folder / "acquisition").exists()]
+        if incomplete:
+            if len(incomplete) > 1:
+                raise ValueError("Multiple legacy acquisitions require explicit audit before resuming")
+            from .bundle import copy_tree
+            folder, _ = incomplete[0]
+            with _access_lock(binding_dir, folder.name):
+                if not (root / "acquisition").exists():
+                    # A killed migration must leave the complete old cache usable.
+                    with TemporaryDirectory(dir=root, prefix=".import-acquisition-") as temporary:
+                        retained = Path(temporary) / "acquisition"
+                        copy_tree(folder / "acquisition", retained)
+                        retained.rename(root / "acquisition")
+    else:
+        journal = {"binding_manifest_sha256": binding_hash, "freeze_manifest_sha256": freeze_hash,
+                   "development_snapshot_manifest_sha256": development_hash, "source": source,
+                   "output_parent": str(output_parent), "status": "access_started", "events": [], "bindings": {},
+                   "first_model_manifest_sha256": model_hashes}
+    journal.update(schema_version=2, access_identity=identity,
+                   first_binding_manifest_sha256=journal["binding_manifest_sha256"],
+                   first_freeze_manifest_sha256=journal["freeze_manifest_sha256"])
+    return journal
 
 
 def _snapshot_contract(root, development, origin):
@@ -205,10 +315,7 @@ def _build_panel(snapshot):
         history = read_history(Path(snapshot), ticker)
         features = daily_features(history, sessions)
         grid, _ = session_quotes(history, sessions)
-        prices = grid[["open", "close", "adj_close", "open_adj"]]
-        valid_open = np.isfinite(prices).all(axis=1) & prices.gt(0).all(axis=1)
-        valid_open &= np.isclose(grid.open_adj, grid.open * grid.adj_close / grid.close, rtol=1e-10, atol=1e-12)
-        adjusted = grid.open_adj.where(valid_open)
+        adjusted = adjusted_prices(grid).open_adj
         rows = opening_returns(adjusted, calendar)
         rows = pd.concat([rows, features.reindex(calendar.signal_session).reset_index(drop=True)], axis=1)
         rows.insert(0, "ticker", ticker)
@@ -307,9 +414,9 @@ def load_holdout_prices(path):
     opens, closes = {}, {}
     for ticker in sorted(manifest["tickers"]):
         grid, _ = session_quotes(read_history(root, ticker), sessions)
+        valid_prices = adjusted_prices(grid)
         for target, name in ((opens, "open_adj"), (closes, "close_adj")):
-            values = grid[name]
-            target[ticker] = values.where(np.isfinite(values) & values.gt(0))
+            target[ticker] = valid_prices[name]
     return pd.DataFrame(opens, index=sessions), pd.DataFrame(closes, index=sessions)
 
 
@@ -350,18 +457,22 @@ def _overlap(development, snapshot):
                                       for name in sorted({item["classification"] for item in ticker_audits})}}
 
 
-def prepare_holdout(freeze_dir, binding_dir, development_snapshot, output_dir, *, snapshot_dir=None, download=False):
+def prepare_holdout(freeze_dir, binding_dir, development_snapshot, output_dir, *, snapshot_dir=None, download=False,
+                    access_dir=None):
     """First journal access, then bind one supplied or explicitly downloaded snapshot.
 
     Exactly one supplied snapshot or explicit ``download=True`` is required.
     Merely omitting the snapshot never authorizes a network request.
+    A shared persistent access directory keeps the study's first source fixed
+    across repeated bindings and independent refits. Its default is next to the
+    original development snapshot; read-only caches can use ``access_dir``.
     """
     from stockrank.reproduction.bundle import publish, copy_tree
     from stockrank.reproduction.freeze import require_frozen_runtime
     if type(download) is not bool or (snapshot_dir is None) != download:
         raise ValueError("Choose exactly one supplied snapshot or explicit download=True")
     contract = _contract(freeze_dir, binding_dir, development_snapshot)
-    frozen, _, freeze_hash, binding_hash, development_hash = contract
+    frozen, binding, freeze_hash, binding_hash, development_hash = contract
     development_root = Path(development_snapshot).resolve()
     output_parent = Path(output_dir).resolve()
     inputs = [Path(freeze_dir).resolve(), Path(binding_dir).resolve(), development_root]
@@ -369,40 +480,58 @@ def prepare_holdout(freeze_dir, binding_dir, development_snapshot, output_dir, *
         inputs.append(Path(snapshot_dir).resolve())
     if any(output_parent.is_relative_to(path) for path in inputs):
         raise ValueError("Holdout outputs must be outside their immutable input packages")
+    registry = Path(access_dir).resolve() if access_dir is not None else (development_root.parent / ".holdout-access").resolve()
+    if any(registry.is_relative_to(path) for path in inputs):
+        raise ValueError("Holdout access directory must be outside all immutable input packages")
     development = verify_snapshot(development_root)
     source = str(Path(snapshot_dir).resolve()) if snapshot_dir is not None else "download:yfinance"
     if snapshot_dir is None and frozen["origin"] != "market":
         raise ValueError("Synthetic experiments cannot acquire market holdout prices")
-    with _access_lock(binding_dir, binding_hash) as access_root:
-        journal_path = access_root / "journal.json"
-        journal = read_json(journal_path) if journal_path.exists() else {
-            "schema_version": 1, "binding_manifest_sha256": binding_hash, "freeze_manifest_sha256": freeze_hash,
-            "development_snapshot_manifest_sha256": development_hash, "source": source,
-            "output_parent": str(Path(output_dir).resolve()), "status": "access_started", "events": []}
-        if any(journal.get(key) != value for key, value in (
-                ("binding_manifest_sha256", binding_hash), ("freeze_manifest_sha256", freeze_hash),
-                ("development_snapshot_manifest_sha256", development_hash), ("source", source))):
+    identity = _access_identity(frozen, development_hash)
+    with _access_lock(development_root, identity, access_dir=access_dir) as access_root:
+        journal = _registry_journal(access_root, binding_dir, contract, source, output_parent)
+        operation = journal["bindings"].get(binding_hash)
+        if operation is None:
+            same_frozen_models = (journal["first_freeze_manifest_sha256"] == freeze_hash
+                                  and journal.get("first_model_manifest_sha256") == {
+                                      name: binding.get(name + "_models_manifest_sha256") for name in ("mainline", "extension")})
+            if journal["events"] and not same_frozen_models and frozen.get("holdout_access_status") == "untouched":
+                raise ValueError("Prior test access cannot authorize a new untouched freeze/model study; declare unknown or accessed_exploratory for fixed-snapshot reproduction")
+            if journal["events"] and (download or not journal.get("snapshot_manifest_sha256")):
+                raise ValueError("A new binding must reuse the first fixed snapshot explicitly; resume unfinished acquisition with its original binding")
+            operation = {"freeze_manifest_sha256": freeze_hash, "source": source,
+                         "output_parent": str(output_parent), "status": "access_started",
+                         "access_mode": "same_snapshot_replay" if journal["events"] else "first_access"}
+        elif operation.get("freeze_manifest_sha256") != freeze_hash or operation.get("source") != source:
             raise ValueError("A binding cannot switch its test source or frozen inputs after first access")
-        if journal.get("status") == "completed":
-            path = Path(journal["artifact"])
+        if operation.get("status") == "completed":
+            path = Path(operation["artifact"])
             _verify_holdout_payload(path, contract)
+            # Persist a migrated legacy history even when no new computation is needed.
+            if not (access_root / "journal.json").exists():
+                write_json(access_root / "journal.json", journal)
             return path
+        target = Path(operation["output_parent"]) / ("holdout-" + binding_hash[:16])
+        if target.exists():
+            # Publication may have succeeded before the last journal write.
+            # This is a historical audit, even after the runtime has changed.
+            restored = _verify_holdout_payload(target, contract)
+            if restored["source_snapshot_manifest_sha256"] != journal.get("snapshot_manifest_sha256"):
+                raise ValueError("Published holdout differs from the access journal's bound snapshot")
+            operation.update(status="completed", artifact=str(target))
+            journal["bindings"][binding_hash] = operation
+            journal["status"] = "completed"
+            _event(access_root, journal, "completed", binding_manifest_sha256=binding_hash,
+                   artifact_manifest_sha256=sha256_file(target / "manifest.json"))
+            return target
         # An unfinished operation may continue only under the code/environment
         # frozen before first access. Historical artifact audits remain separate.
         require_frozen_runtime(frozen)
-        _event(access_root, journal, "access_started", origin=frozen["origin"], supplied_snapshot=snapshot_dir is not None)
+        journal["bindings"][binding_hash] = operation
+        event = "access_started" if not journal["events"] else "replay_started" if operation.get("access_mode") == "same_snapshot_replay" else "resume_started"
+        _event(access_root, journal, event, origin=frozen["origin"], supplied_snapshot=snapshot_dir is not None,
+               binding_manifest_sha256=binding_hash, freeze_manifest_sha256=freeze_hash)
         try:
-            target = Path(journal["output_parent"]) / ("holdout-" + binding_hash[:16])
-            if target.exists():
-                # The publish rename may have succeeded before the completion
-                # receipt was written. The retained package is authoritative;
-                # recovering it must not depend on an external input still existing.
-                restored = _verify_holdout_payload(target, contract)
-                if restored["source_snapshot_manifest_sha256"] != journal.get("snapshot_manifest_sha256"):
-                    raise ValueError("Published holdout differs from the access journal's bound snapshot")
-                journal.update(status="completed", artifact=str(target))
-                _event(access_root, journal, "completed", artifact_manifest_sha256=sha256_file(target / "manifest.json"))
-                return target
             snapshot = Path(snapshot_dir).resolve() if snapshot_dir is not None else _capture_snapshot(access_root, journal, development_root, development)
             snapshot_hash = sha256_file(snapshot / "manifest.json")
             if journal.get("snapshot_manifest_sha256", snapshot_hash) != snapshot_hash:
@@ -410,7 +539,7 @@ def prepare_holdout(freeze_dir, binding_dir, development_snapshot, output_dir, *
             journal["snapshot_manifest_sha256"] = snapshot_hash
             _event(access_root, journal, "snapshot_manifest_observed", snapshot_manifest_sha256=snapshot_hash)
             snapshot_manifest = _snapshot_contract(snapshot, development, frozen["origin"])
-            journal["status"] = "snapshot_bound"
+            operation["status"] = journal["status"] = "snapshot_bound"
             _event(access_root, journal, "snapshot_bound", snapshot_manifest_sha256=snapshot_hash)
             def build(stage):
                 copy_tree(snapshot, stage / "snapshot")
@@ -428,8 +557,13 @@ def prepare_holdout(freeze_dir, binding_dir, development_snapshot, output_dir, *
                 panel, weekly, calendar, excluded = _build_panel(stage / "snapshot")
                 for name, frame in (("panel", panel), ("weekly_summary", weekly), ("calendar", calendar), ("excluded_windows", excluded)):
                     write_csv(stage / f"{name}.csv", frame)
-                write_json(stage / "overlap_audit.json", _overlap(development_root, snapshot))
-                write_json(stage / "access_receipt.json", journal)
+                write_json(stage / "overlap_audit.json", _overlap(stage / "inputs/development_snapshot", stage / "snapshot"))
+                receipt = {**journal, "binding_manifest_sha256": binding_hash, "freeze_manifest_sha256": freeze_hash,
+                           "output_parent": operation["output_parent"], "status": "snapshot_bound"}
+                write_json(stage / "access_receipt.json", receipt)
+                # Acquisition and panel construction can outlive an environment
+                # change. Recheck before atomic publication, not only before IO.
+                require_frozen_runtime(frozen)
                 return {"status": "completed", "origin": frozen["origin"],
                     "holdout_access_status": frozen.get("holdout_access_status"), "holdout_accessed": True,
                     "freeze_manifest_sha256": freeze_hash, "binding_manifest_sha256": binding_hash,
@@ -438,20 +572,25 @@ def prepare_holdout(freeze_dir, binding_dir, development_snapshot, output_dir, *
                     "feature_groups": {key: list(values) for key, values in FEATURE_GROUPS.items()},
                     "rows": len(panel), "weeks": len(calendar), "stocks": len(development["tickers"]),
                     "entry_year_weeks": {str(k): int(v) for k, v in calendar.groupby(calendar.entry_session.dt.year).size().items()},
-                    "models_fitted": False, "metrics_computed": False}
-            target = Path(journal["output_parent"]) / ("holdout-" + binding_hash[:16])
+                    "models_fitted": False, "metrics_computed": False, "access_identity": identity,
+                    "access_mode": operation.get("access_mode", "first_access")}
+            target = Path(operation["output_parent"]) / ("holdout-" + binding_hash[:16])
             if target.exists():
                 # A process can stop after atomic publication and before the
                 # journal's final write. Recheck that same artifact, never refetch.
-                _verify_holdout_payload(target, contract)
+                restored = _verify_holdout_payload(target, contract)
+                if restored["source_snapshot_manifest_sha256"] != snapshot_hash:
+                    raise ValueError("Published holdout differs from the access journal's bound snapshot")
             else:
-                target = publish(journal["output_parent"], "holdout", build, name=target.name)
-            journal.update(status="completed", artifact=str(target))
-            _event(access_root, journal, "completed", artifact_manifest_sha256=sha256_file(target / "manifest.json"))
+                target = publish(operation["output_parent"], "holdout", build, name=target.name)
+            operation.update(status="completed", artifact=str(target))
+            journal["status"] = "completed"
+            _event(access_root, journal, "completed", binding_manifest_sha256=binding_hash,
+                   artifact_manifest_sha256=sha256_file(target / "manifest.json"))
             return target
         except BaseException as exc:
-            journal["status"] = "interrupted" if isinstance(exc, (KeyboardInterrupt, SystemExit)) else "failed"
-            _event(access_root, journal, journal["status"], error=_error(exc))
+            operation["status"] = journal["status"] = "interrupted" if isinstance(exc, (KeyboardInterrupt, SystemExit)) else "failed"
+            _event(access_root, journal, journal["status"], binding_manifest_sha256=binding_hash, error=_error(exc))
             raise
 
 
@@ -488,6 +627,16 @@ def _verify_holdout_payload(holdout_dir, contract):
             or receipt.get("status") != "snapshot_bound" or not receipt.get("events")
             or receipt["events"][0].get("event") != "access_started"):
         raise ValueError("Missing pre-access journal or snapshot receipt")
+    if receipt.get("schema_version") == 2 or "access_identity" in manifest:
+        identity = _access_identity(frozen, development_hash)
+        operation = receipt.get("bindings", {}).get(binding_hash, {})
+        if (manifest.get("access_identity") != identity or receipt.get("schema_version") != 2
+                or receipt.get("access_identity") != identity
+                or operation.get("freeze_manifest_sha256") != freeze_hash
+                or operation.get("status") != "snapshot_bound"
+                or manifest.get("access_mode") != operation.get("access_mode", "first_access")
+                or not receipt.get("first_binding_manifest_sha256") or not receipt.get("first_freeze_manifest_sha256")):
+            raise ValueError("Holdout receipt does not preserve its stable study access identity")
     panel, weekly, calendar, excluded = _build_panel(root / "snapshot")
     try:
         pd.testing.assert_frame_equal(load_holdout_panel(root), panel, check_dtype=False, atol=1e-13, rtol=1e-13)

@@ -127,13 +127,42 @@ def _ranked_stocks(panel, predictions, signal, specification, seed=None):
 def _stock_pair(panel, predictions, signal, method, reference, seed=None):
     selected = _ranked_stocks(panel, predictions, signal, method, seed)
     other = _ranked_stocks(panel, predictions, signal, reference)
-    # For mainline/E controls all eligible predictions share the same outcome mask.
-    if set(selected.row_id) != set(other.row_id):
-        raise ValueError("Case comparison stocks do not share the registered common sample")
+    selected_ids, reference_ids = set(selected.row_id), set(other.row_id)
+    common = selected_ids & reference_ids
+    diagnostics = None
+    if selected_ids != reference_ids or not common:
+        # A typical L3 week is selected using L3 alone. A failed R3 prediction
+        # must neither change that registered choice nor abort unrelated assets.
+        # Stock illustrations use the policy's common finite subset, with both
+        # sets of ranks recomputed on that subset (never ranks from unequal sets).
+        diagnostics = {
+            "method": method, "reference": reference, "seed": seed,
+            "status": "available_on_common_subset" if common else "unavailable",
+            "reason": "incomplete_paired_scores" if common else "no_common_finite_prediction_rows",
+            "method_finite_rows": len(selected_ids), "reference_finite_rows": len(reference_ids),
+            "common_rows": len(common),
+            "missing_reference_row_ids": sorted(selected_ids - reference_ids),
+            "missing_method_row_ids": sorted(reference_ids - selected_ids),
+        }
+        selected = selected.loc[selected.row_id.isin(common)].copy()
+        other = other.loc[other.row_id.isin(common)].copy()
+        for part in (selected, other):
+            part["target_rank"] = part.label.rank(method="average")
+            part["score_rank"] = part.score_norm.rank(method="average")
+            part["absolute_rank_error"] = (part.score_rank - part.target_rank).abs()
     names = ["row_id", "score_norm", "y_pred_return", "score_rank", "absolute_rank_error"]
     merged = selected.merge(other[names], on="row_id", validate="one_to_one", suffixes=("", "_reference"))
     merged["rank_error_difference"] = merged.absolute_rank_error - merged.absolute_rank_error_reference
+    if diagnostics is not None:
+        merged.attrs["sample_diagnostics"] = diagnostics
     return merged
+
+
+def _record_stock_sample(case, stocks):
+    # Add availability evidence only for the previously unsupported boundary.
+    # Completed historical reports with complete pairs retain identical bytes.
+    if "sample_diagnostics" in stocks.attrs:
+        case.setdefault("stock_samples", []).append(stocks.attrs["sample_diagnostics"])
 
 
 def _objective_cases(panel, main_pred, ext_pred, weekly, ext_weekly, accounts, trades):
@@ -161,6 +190,7 @@ def _objective_cases(panel, main_pred, ext_pred, weekly, ext_weekly, accounts, t
         cases.append({"case": case, "status": "available", "signal_session": chosen.signal_session,
                       "method": "L3", "rank_ic": chosen.rank_ic, "within_sign_median": median})
         stocks = _stock_pair(panel, main_pred, chosen.signal_session, "L3", "R3")
+        _record_stock_sample(cases[-1], stocks)
         if len(stocks):
             stocks["distance"] = (stocks.absolute_rank_error - stocks.absolute_rank_error.median()).abs()
             row = stocks.sort_values(["distance", "ticker"], kind="stable").iloc[0].to_dict()
@@ -177,6 +207,7 @@ def _objective_cases(panel, main_pred, ext_pred, weekly, ext_weekly, accounts, t
         cases.append({"case": "largest_model_difference", "status": "available", "signal_session": chosen.signal_session,
                       "method": "L3", "reference": "R3", "difference": chosen.difference})
         stocks = _stock_pair(panel, main_pred, chosen.signal_session, "L3", "R3")
+        _record_stock_sample(cases[-1], stocks)
         if len(stocks):
             stocks["absolute_difference"] = stocks.rank_error_difference.abs()
             row = stocks.sort_values(["absolute_difference", "ticker"], ascending=[False, True], kind="stable").iloc[0].to_dict()
@@ -221,6 +252,7 @@ def _objective_cases(panel, main_pred, ext_pred, weekly, ext_weekly, accounts, t
         candidates.extend({"case": "ranking_calibration_disagreement", **row, "selected": row == chosen} for row in disagree)
         for seed in sorted(ext_pred.loc[ext_pred.specification.eq(chosen["method"]), "seed"].dropna().unique()):
             rows = _stock_pair(panel, ext_pred, chosen["signal_session"], chosen["method"], "C-SUP", seed)
+            _record_stock_sample(cases[-1], rows)
             if len(rows):
                 rows["absolute_difference"] = rows.rank_error_difference.abs()
                 row = rows.sort_values(["absolute_difference", "ticker"], ascending=[False, True], kind="stable").iloc[0].to_dict()

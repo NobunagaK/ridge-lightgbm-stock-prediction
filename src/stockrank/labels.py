@@ -5,7 +5,11 @@ import pandas as pd
 
 
 def opening_returns(adjusted_open: pd.Series, windows: pd.DataFrame) -> pd.DataFrame:
-    """Attach exact-session open-to-open returns without filling absent prices."""
+    """Attach exact-session returns from validated openings, without filling.
+
+    Panel builders supply ``prices.adjusted_prices(history).open_adj`` so the
+    execution quotes obey the same independent adjustment check as backtests.
+    """
     if not adjusted_open.index.is_unique:
         raise ValueError("Duplicate price sessions must be resolved before creating labels")
     result = windows.copy()
