@@ -2,6 +2,37 @@
 
 自选监督学习课题。在相同的股票、价量特征和预测时点下，LightGBM 能否比课程中的岭回归（Ridge）更准确地预测下一周股票收益的高低次序？两种模型都预测从下一交易日开盘到下一次周度调仓开盘的收益。主要比较指标为周度横截面秩相关（Rank IC），同时用均方误差（MSE）检查收益预测的数值误差。
 
+## 下载源码并运行第一个实验
+
+这个例子在 CPU 上用 240 条合成样本各训练一个 Ridge 和 LightGBM，再对另外 80 条样本预测下一周收益。它调用课程项目实际使用的模型和评价函数，无需下载股票行情。
+
+**1. 取得源码。** 如果你拿到课程提交的源码 ZIP，解压后在含 `pyproject.toml` 和 `uv.lock` 的文件夹中打开终端，直接进入第 2 步。有仓库读取权限时，也可以在 GitHub 点击 **Code → Download ZIP**，或用 Git 克隆：
+
+```bash
+git clone https://github.com/NobunagaK/ridge-lightgbm-stock-prediction.git
+cd ridge-lightgbm-stock-prediction
+```
+
+**2. 安装环境并运行。** 项目使用 Python 3.12。先按 [uv 安装说明](https://docs.astral.sh/uv/getting-started/installation/)安装 uv，然后在上述目录执行：
+
+```bash
+uv sync --frozen
+uv run --frozen python notebooks/lesson_runner.py --lesson stage3 --step official_candidates --output artifacts/quickstart.json
+```
+
+**3. 查看预测。** 用文本编辑器打开生成的 `artifacts/quickstart.json`。在 `data.rows` 中，每行的 `target` 是合成目标收益，`ridge` 和 `lightgbm` 是两个模型对同一样本的预测。`data.reports` 给出各模型的均方误差，`data.weekly_metrics` 给出按周计算的 Rank IC。再次运行时给 `--output` 换一个文件名即可保留两次记录。
+
+### 从哪里读主代码
+
+| 想核对什么 | 从哪里开始 |
+| --- | --- |
+| 两个模型怎样拟合与预测 | [models.py](src/stockrank/models.py) 的 `fit_model` 调用 scikit-learn 的 Ridge 和 LightGBM；[metrics.py](src/stockrank/metrics.py) 计算 Rank IC 和 MSE。 |
+| 15 个特征怎样生成，怎样避免未来信息进入训练 | [features.py](src/stockrank/features.py) 计算特征，[splits.py](src/stockrank/splits.py) 划分时间窗口，[preprocessing.py](src/stockrank/preprocessing.py) 用训练段拟合预处理参数。 |
+| 正式实验从哪里启动，怎样选参数和最终训练 | [cli.py](src/stockrank/cli.py) 提供命令行入口；[validation.py](src/stockrank/validation.py) 的 `run_validation` 执行四轮验证，[final_fit.py](src/stockrank/final_fit.py) 的 `fit_final_models` 重训选定规格。 |
+| Powell 扩展与含成本回测怎样实现 | [后训练模块](src/stockrank/posttraining) 保留对照组、SPSA 和策略梯度的实现，[回测模块](src/stockrank/backtest) 将排序转为交易、成本和净值。 |
+
+想逐格查看模型示例，可打开 [03 模型与验证 Notebook](notebooks/03_models_validation.ipynb)。要复现真实行情研究，请使用固定提交的 Git 克隆和对应的数据快照，按开发验证、联合冻结、最终拟合、留出测试的顺序运行。完整命令见[正式运行指南](docs/reproduction_report_guide.md)。
+
 ## 课程交付与进度
 
 原任务书按六项分别评分，提案、技术正确性、实验、结果分析、报告和展示各占 5/30；原文将展示写为海报，后续展示形式见下述 Canvas 通知。课程规定由 2–3 人组队，由一位组员在 Canvas 提交。报告须说明各成员的实际贡献，使用第三方代码须标明出处。原始要求及周次见[课程任务书 §1.2](docs/PA-3-courseproject.pdf)。展示另有用户提供的Canvas更新：5分钟录屏视频/PPT、需开摄像头、标题`Group X: Y`、第14周周五；这是转述的课程通知，原PDF保持不变，详见[报告指南](docs/reproduction_report_guide.md#11-报告ppt和课程提交)。
