@@ -1,26 +1,36 @@
-# CS5487 课程项目 · 美股周度收益预测与排序
+# CS5487 作业项目 · 美股周度收益预测与排序
 
-自选监督学习课题。在相同的股票、价量特征和预测时点下，LightGBM 能否比课程中的岭回归（Ridge）更准确地预测下一周股票收益的高低次序？两种模型都预测从下一交易日开盘到下一次周度调仓开盘的收益。主要比较指标为周度横截面秩相关（Rank IC），同时用均方误差（MSE）检查收益预测的数值误差。
+**源代码目录** [src/stockrank/](src/stockrank/)。从 [models.py](src/stockrank/models.py) 阅读 Ridge 和 LightGBM 的实现，从 [cli.py](src/stockrank/cli.py) 查看如何启动正式实验。可运行的实验笔记在 [notebooks/](notebooks/README.md)。
+
+在相同的股票、价量特征和预测时点下，LightGBM 能否比岭回归（Ridge）更准确地预测下一周股票收益的高低次序？两种模型都预测从下一交易日开盘到下一次周度调仓开盘的收益。主要比较指标为周度横截面秩相关（Rank IC），同时用均方误差（MSE）检查收益预测的数值误差。
 
 ## 下载源码并运行第一个实验
 
-这个例子在 CPU 上用 240 条合成样本各训练一个 Ridge 和 LightGBM，再对另外 80 条样本预测下一周收益。它调用课程项目实际使用的模型和评价函数，无需下载股票行情。
+这个例子在 CPU 上用 240 条合成样本各训练一个 Ridge 和 LightGBM，再对另外 80 条样本预测下一周收益。它调用本项目的模型和评价函数，无需下载股票行情。
 
-**1. 取得源码。** 如果你拿到课程提交的源码 ZIP，解压后在含 `pyproject.toml` 和 `uv.lock` 的文件夹中打开终端，直接进入第 2 步。有仓库读取权限时，也可以在 GitHub 点击 **Code → Download ZIP**，或用 Git 克隆：
+**1. 取得源码。** 如果你拿到作业源码 ZIP，解压后在含 `pyproject.toml` 和 `uv.lock` 的文件夹中打开终端，直接进入第 2 步。有仓库读取权限时，也可以在 GitHub 点击 **Code → Download ZIP**，或用 Git 克隆：
 
 ```bash
 git clone https://github.com/NobunagaK/ridge-lightgbm-stock-prediction.git
 cd ridge-lightgbm-stock-prediction
 ```
 
-**2. 安装环境并运行。** 项目使用 Python 3.12。先按 [uv 安装说明](https://docs.astral.sh/uv/getting-started/installation/)安装 uv，然后在上述目录执行：
+**2. 安装依赖。** 本地运行使用 Python 3.12、uv（已验证版本 0.13.6）和 CPU。先按系统选择 [uv 安装方法](https://docs.astral.sh/uv/getting-started/installation/)，打开终端检查 uv，再在仓库根目录执行：
 
 ```bash
+uv --version
 uv sync --frozen
+```
+
+uv 按 [.python-version](.python-version) 选择 Python 3.12、创建 `.venv` 并按照 [uv.lock](uv.lock) 安装依赖。模型使用 scikit-learn 与 LightGBM，数据和数值计算使用 pandas、NumPy 和 SciPy，行情采集使用 yfinance，图表使用 Matplotlib。完整依赖及版本约束见 [pyproject.toml](pyproject.toml)。
+
+**3. 运行两个模型。** 在同一终端执行：
+
+```bash
 uv run --frozen python notebooks/lesson_runner.py --lesson stage3 --step official_candidates --output artifacts/quickstart.json
 ```
 
-**3. 查看预测。** 用文本编辑器打开生成的 `artifacts/quickstart.json`。在 `data.rows` 中，每行的 `target` 是合成目标收益，`ridge` 和 `lightgbm` 是两个模型对同一样本的预测。`data.reports` 给出各模型的均方误差，`data.weekly_metrics` 给出按周计算的 Rank IC。再次运行时给 `--output` 换一个文件名即可保留两次记录。
+**4. 查看预测。** 用文本编辑器打开生成的 `artifacts/quickstart.json`。在 `data.rows` 中，每行的 `target` 是合成目标收益，`ridge` 和 `lightgbm` 是两个模型对同一样本的预测。`data.reports` 给出各模型的均方误差，`data.weekly_metrics` 给出按周计算的 Rank IC。再次运行时给 `--output` 换一个文件名即可保留两次记录。
 
 ### 从哪里读主代码
 
@@ -31,24 +41,41 @@ uv run --frozen python notebooks/lesson_runner.py --lesson stage3 --step officia
 | 正式实验从哪里启动，怎样选参数和最终训练 | [cli.py](src/stockrank/cli.py) 提供命令行入口；[validation.py](src/stockrank/validation.py) 的 `run_validation` 执行四轮验证，[final_fit.py](src/stockrank/final_fit.py) 的 `fit_final_models` 重训选定规格。 |
 | Powell 扩展与含成本回测怎样实现 | [后训练模块](src/stockrank/posttraining) 保留对照组、SPSA 和策略梯度的实现，[回测模块](src/stockrank/backtest) 将排序转为交易、成本和净值。 |
 
-想逐格查看模型示例，可打开 [03 模型与验证 Notebook](notebooks/03_models_validation.ipynb)。要复现真实行情研究，请使用固定提交的 Git 克隆和对应的数据快照，按开发验证、联合冻结、最终拟合、留出测试的顺序运行。完整命令见[正式运行指南](docs/reproduction_report_guide.md)。
+### 复现时运行哪个入口
 
-## 课程交付与进度
+| 想复现的内容 | 运行入口与操作 | 能看到的结果 |
+| --- | --- | --- |
+| 两个模型的拟合与验证示例 | 上面的命令可在解压的源码目录运行。如果喜欢逐格看图，在 Colab 打开 [03 模型与验证](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/03_models_validation.ipynb)，选择 **代码执行程序 → 全部运行**。 | 合成样本上的预测、误差和周度排名指标，以及 Notebook 中的手算和图解。 |
+| 从训练到报告的完整合成流程 | 在 Colab 打开 [07 冻结与复现](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/07_freeze_reproduction.ipynb)，保留默认参数，运行全部单元。该本会实际执行两轮合成实验，比 03 耗时更长。 | 冻结记录、测试评价、回测、报告表图与独立重训对照。 |
+| 真实行情实验 | 在记录的 Git 提交上打开[总工作台](notebooks/colab_workflow.ipynb)，选 `MODE="existing"` 并填入与该次实验哈希匹配的开发快照目录，依次运行第 1–10 节，记下面板、快照和四折目录。随后从项目根目录用下面的 CLI 训练。 | 主线和扩展的开发选择记录，之后按冻结协议生成 2024–2025 留出测试结果。仓库保留了真实开发行情的审计记录，正式市场模型成绩待实跑。 |
 
-原任务书按六项分别评分，提案、技术正确性、实验、结果分析、报告和展示各占 5/30；原文将展示写为海报，后续展示形式见下述 Canvas 通知。课程规定由 2–3 人组队，由一位组员在 Canvas 提交。报告须说明各成员的实际贡献，使用第三方代码须标明出处。原始要求及周次见[课程任务书 §1.2](docs/PA-3-courseproject.pdf)。展示另有用户提供的Canvas更新：5分钟录屏视频/PPT、需开摄像头、标题`Group X: Y`、第14周周五；这是转述的课程通知，原PDF保持不变，详见[报告指南](docs/reproduction_report_guide.md#11-报告ppt和课程提交)。
+Colab 可使用 CPU 运行时，Notebook 的启动单元会安装项目依赖。首次从私有仓库克隆时，在隐藏输入框中提供本仓库的只读凭据。在本地 Jupyter 运行这些 Notebook 时，使用包含 `.git` 的克隆目录和独立于项目 `.venv` 的 Notebook 内核。[Notebook 启动说明](notebooks/README.md#在-colab-或本地打开)
 
-| 交付物 | 课程要求 | 本项目的材料与待办 |
+**真实数据的训练命令。** 正式留出数据的访问日志使用 Linux/macOS 文件锁；Windows 用户可在 WSL 的 Linux 环境或 Colab 中运行完整流程。将下例中的 `FOLDS_DIR`、`PANEL_DIR`、`SNAPSHOT_DIR` 替换为总工作台打印的实际目录。第一条命令执行主线 192 次开发验证拟合，第二条在同一开发面板上运行 Powell 扩展。
+
+```bash
+uv run --frozen stockrank validate --folds "FOLDS_DIR"
+uv run --frozen stockrank validate-posttraining --panel "PANEL_DIR" --source-snapshot "SNAPSHOT_DIR"
+```
+
+保留两条命令输出的验证包路径。按照[正式运行指南第 3–7 节](docs/reproduction_report_guide.md#3-从开发选择到联合冻结)，依次运行 `freeze`、`fit-final` 和 `fit-final-posttraining`、`bind-final-models`、`build-holdout-panel`、`evaluate-test` 和 `build-report-assets`。复核报告时，从产物包中的 `tables/T4.csv` 查看两模型的配对 Rank IC，从 `tables/T5.csv` 查看含交易成本的回测结果。若原始快照无法取得，重新下载会建立新数据版本，须重新完成开发验证。[数据恢复说明](docs/learning/02_data_and_cleaning.md#29-恢复旧快照与建立新数据版本)
+
+## 作业交付与进度
+
+原任务书按六项分别评分，提案、技术正确性、实验、结果分析、报告和展示各占 5/30；原文将展示写为海报，后续展示形式见下述 Canvas 通知。作业要求由 2–3 人组队，由一位组员在 Canvas 提交。报告须说明各成员的实际贡献，使用第三方代码须标明出处。详细要求及周次见[作业任务书 §1.2](docs/PA-3-courseproject.pdf)。展示另有用户提供的Canvas更新：5分钟录屏视频/PPT、需开摄像头、标题`Group X: Y`、第14周周五；展示安排以 Canvas 最新通知为准，详见[报告指南](docs/reproduction_report_guide.md)。
+
+| 交付物 | 作业要求 | 本项目的材料与待办 |
 | --- | --- | --- |
 | 研究提案 | 第 10 周周五，至多一页，说明问题、方法、数据、评价和成功标准 | 已有[一页英文提案](docs/CS5487_Proposal.pdf)及[中文说明](docs/proposal_bilingual.md)。 |
 | 项目报告 | 第 14 周周日，至少 4 页，建议控制在 8 页以内。涵盖引言、方法、实验设置、结果与分析 | 真实行情实验完成后，比较两种模型的误差、排序、分年表现与典型成败案例，并说明局限。 |
-| 展示 | 用户提供的Canvas更新：第14周周五，5分钟录屏/PPT，开摄像头，标题`Group X: Y` | 用固定素材解释问题、设计和结果。原PDF海报/展示文字保留为历史来源，不把项目规划冒充课程新要求。 |
+| 展示 | 用户提供的Canvas更新：第14周周五，5分钟录屏/PPT，开摄像头，标题`Group X: Y` | 用固定素材解释问题、设计和结果。展示形式按 Canvas 最新通知执行。 |
 | 源码 | 第 14 周周日，与报告一并提交 | [研究代码](src/stockrank)、[实验 Notebook](notebooks/README.md) 和[离线测试](tests)可供复核。 |
 
 **当前进度。** 阶段 1–7 和阶段 E 的代码、教学 Notebook 与文档均已合入 `main`。下一步先恢复并核验原开发数据归档；原归档不可得时，另行登记开发数据新版本并重做开发选择，不能把新下载称为原实验复现。随后在云端运行主线和扩展的验证，联合冻结研究决定，再最终拟合并登记模型。正式运行顺序见[工程指南](docs/reproduction_report_guide.md)。[阶段7详细计划](docs/stage_7_development_plan.md)
 
 **当前证据。** 历史记录中已用真实行情完成 50 只股票的开发面板审计，但该原快照与面板尚未恢复到当前工作区；仓库保留的是名单、审计和登记哈希。模型开发验证、最终拟合、阶段 E 后训练、阶段 5 统计评价和阶段 6 交易成本回测的代码均已用合成数据检验。正式的真实行情模型比较、含成本回测和 2024–2025 年封存测试仍待完成。[数据审计](docs/data_audit.md) · [实验记录](docs/experiment_log.md)
 
-Powell 启发的后训练是本项目已纳入的探索性扩展。课程主线以 Ridge 与 LightGBM 的公平比较及对结果的解释为先。扩展将如实报告改进、无提升或失败。自学部分按阶段提供详细计划、可逐步运行的 Notebook、深入知识讲义和工程指南，方便从数据清洗一路复现到结果分析。[实施路线](docs/implementation_roadmap.md) · [学习目录](docs/learning/README.md) · [阶段交付计划](docs/stage_delivery_plan.md)
+Powell 启发的后训练是本项目已纳入的探索性扩展。项目主线以 Ridge 与 LightGBM 的公平比较及对结果的解释为先。扩展将如实报告改进、无提升或失败。自学部分按阶段提供详细计划、可逐步运行的 Notebook、深入知识讲义和工程指南，方便从数据清洗一路复现到结果分析。[实施路线](docs/implementation_roadmap.md) · [学习目录](docs/learning/README.md) · [阶段交付计划](docs/stage_delivery_plan.md)
 
 ## 开发环境
 
