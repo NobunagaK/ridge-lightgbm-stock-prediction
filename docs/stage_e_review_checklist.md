@@ -43,7 +43,7 @@
 | 探针、SPSA 与发布/恢复 | [trainer.py](../src/stockrank/posttraining/trainer.py)、[spsa.py](../src/stockrank/posttraining/spsa.py) | [test_trainer.py](../tests/posttraining/test_trainer.py)、[test_review_accounting.py](../tests/posttraining/test_review_accounting.py) |
 | 评价状态、全局成本与资源 | [runner.py](../src/stockrank/posttraining/runner.py)、[measurement.py](../src/stockrank/posttraining/measurement.py) | [test_runner.py](../tests/posttraining/test_runner.py)、[test_runner_interruptions.py](../tests/posttraining/test_runner_interruptions.py) |
 | 完整标签置乱重训 | [diagnostics.py](../src/stockrank/posttraining/diagnostics.py) | [test_diagnostics.py](../tests/posttraining/test_diagnostics.py) |
-| 单位与教学 | [metrics.py](../src/stockrank/metrics.py)、[stage_e.py](../notebooks/lessons/stage_e.py) | [test_stage_e_lessons.py](../tests/test_stage_e_lessons.py)、18 步独立内核执行及图/ZIP 检查 |
+| 单位与 Notebook 核验 | [metrics.py](../src/stockrank/metrics.py)、[stage_e.py](../notebooks/lessons/stage_e.py) | [test_stage_e_lessons.py](../tests/test_stage_e_lessons.py)、18 步独立内核执行及图/ZIP 检查 |
 
 1. 核对源码的公开 API、配置来源、CLI 名称、产物目录与文档逐项一致；未实现的阶段 5—7 接口明确标注未来状态。
 2. 对每项问题运行最小有意义的定向检查，保留故障条件和拒绝原因；不要只对正常路径返回值断言成功。
@@ -52,7 +52,7 @@
 5. 全仓检查文档相对链接、当前状态和计划入口。GitHub 下载链接的查询参数不属于本地文件名；代码块中的示例路径按其标注的工作目录判断。
 6. 根 README、学习索引、Notebook 导航、研究/实施/阶段计划与四类 E 交付逐项复查，更新受影响内容并记录无需改动的理由。历史提交版 proposal、旧 PDF 和有日期的既往实验记录不机械追改。
 
-文档影响已按当前接口补充：README/导航和阶段计划反映九个入口、六本已执行证据及分层验收状态；第 2、3、4、5、6、7、9、12、14 章分别修订来源、实现状态、NumPy 后端、排序/误差单位、恢复、Gaussian 范围、工作台边界、学习衔接和深层推导；工程指南与研究协议解释完整重训诊断及资源/失败语义。四类教学交付与先离线检查、后真实研究的顺序保持不变。第 1、8、10、11、13 章及来源索引已复查，本轮没有改变其工程原理/既定主线接口或新增教材核验；保留原文并由 E 讲义提供新增知识，不机械改写历史。
+文档影响已按当前接口补充：README/导航和阶段计划反映九个入口、六本已执行证据及分层验收状态；第 2、3、4、5、6、7、9、12、14 章分别修订来源、实现状态、NumPy 后端、排序/误差单位、恢复、Gaussian 范围、工作台边界、学习衔接和深层推导；工程指南与研究协议解释完整重训诊断及资源/失败语义。四类阶段交付与先离线检查、后真实研究的顺序保持不变；Notebook 按输入、实验/核验、输出核对，知识讲义保留原有深度。第 1、8、10、11、13 章及来源索引已复查，本轮没有改变其工程原理/既定主线接口或新增教材核验；保留原文并由 E 讲义提供新增知识，不机械改写历史。
 
 完整正式研究预算保持原登记：144 条核心曲线、576 个登记节点、18 条消融、三种优化方法各五个最终种子，以及完整五组对照。新增明确化的机制诊断独立记账，不从核心预算中扣除；缩减教学模式不能代替正式研究。任何性能优化都须保持这些身份、算法语义、失败披露和恢复要求。
 
@@ -135,4 +135,4 @@
 
 ### 5.6 GitHub Actions 执行环境
 
-提交 `eb034c8` 的全量 CI 通过，GitHub 同时提示旧版 checkout 和 setup-python 声明了已弃用的 Node.js 20。工作流的这两个准备步骤已更新至使用 Node.js 24 的官方 v6。Python 模型环境仍按 3.12 和原 uv 锁文件安装。此项对应的实际验收是最终分支提交上完成 checkout、解释器准备、离线测试、独立教学机制检查及打包。[CI 工作流](../.github/workflows/tests.yml)
+提交 `eb034c8` 的全量 CI 通过，GitHub 同时提示旧版 checkout 和 setup-python 声明了已弃用的 Node.js 20。工作流的这两个准备步骤已更新至使用 Node.js 24 的官方 v6。Python 模型环境仍按 3.12 和原 uv 锁文件安装。此项对应的实际验收是最终分支提交上完成 checkout、解释器准备、离线测试、独立合成机制检查及打包。[CI 工作流](../.github/workflows/tests.yml)

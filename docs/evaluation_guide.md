@@ -48,7 +48,7 @@ python -m stockrank.cli --help
 
 主线收益模型的排序分数和收益预测具有相同来源数值；E 则显式使用归一化分数和还原后的收益。`score_norm` 对主线只是统一排序列名，不施加新的归一化。B1 的 score 是原始 ret_20，收益列缺失；B0 两列为零，但指标政策限制其用途。共同列名不取消各规格的语义。
 
-真实 CLI 只能通过适配器读取合法上游包。Notebook 的人工合成固定预测可以调用纯统计层，必须明确教学来源，不捏造通过 `verify_predictions` 的模型包。这两种调用都可用于验证数学，却提供不同的来源证据。
+真实 CLI 只能通过适配器读取合法上游包。阶段 5 Notebook 的人工合成固定预测可以调用纯统计层，必须明确人工合成来源，不捏造通过 `verify_predictions` 的模型包。这两种调用都可用于验证数学，却提供不同的来源证据。
 
 纯统计接口为 `statistics.analyze(family, panel, predictions, calendar, purpose)`。返回 `weekly_metrics`、`method_weekly_metrics`、`summary`、`paired_differences`、`bootstrap_results`，E 另含 `seed_breakdown`。方法周表先检查该方法所有登记 seeds，再按周平均；CLI 的已验证来源与 Notebook 的人工分数可以复用该数学函数，但它们的来源声明必须保留。
 

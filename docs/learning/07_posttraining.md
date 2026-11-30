@@ -1,6 +1,6 @@
 # 7. Powell 框架下的预测模型后训练
 
-本章提供[扩展研究计划](../powell_prediction_posttraining_research_plan.md)的概念入口。课程主线比较 Ridge 与 LightGBM；阶段 E 在此基础上研究目标变化与后训练，开发顺序为 **4 → E → 5 → 6 → 7**。扩展采用 NumPy、CPU、float64 和解析梯度，不引入 PyTorch。完整推导、手算、反例与练习见[第 14 章](14_powell_posttraining.md)，操作、恢复和文件契约见[工程指南](../posttraining_guide.md)，逐步演示见[专项 Notebook](../../notebooks/08_powell_extension.ipynb)。小型 MLP、PPO、在线更新属于后续研究，不是当前核心实现要求。
+本章提供[扩展研究计划](../powell_prediction_posttraining_research_plan.md)的概念入口。课程主线比较 Ridge 与 LightGBM；阶段 E 在此基础上研究目标变化与后训练，开发顺序为 **4 → E → 5 → 6 → 7**。扩展采用 NumPy、CPU、float64 和解析梯度，不引入 PyTorch。完整推导、手算、反例与练习见[第 14 章](14_powell_posttraining.md)，操作、恢复和文件契约见[工程指南](../posttraining_guide.md)，分步执行见[阶段 E Notebook（08）](../../notebooks/08_powell_extension.ipynb)。小型 MLP、PPO、在线更新属于后续研究，不是当前核心实现要求。
 
 [课程 proposal](../proposal_bilingual.md)将 E 定位为探索性研究；登记方案仍完整保留工程、教学、对照、预算和实验记录。探索性指效果需要检验，不是省略公平比较的理由。要分开判断代码是否正确、优化是否稳定、样本外排序是否改善：前两项成立仍不能保证第三项。阶段 1—7 与 E 的代码和教学已合入 main，真实实验尚未运行。包括真实 pilot 在内的运行都须核验开发输入和版本并留档；主线和 E 完成开发选择、阶段 7 联合冻结、最终拟合与模型绑定后才可访问测试。失败尝试和负结果均应留档。
 
@@ -124,7 +124,7 @@ PG 与 SPSA 每条最大训练曲线都预算为 32,768 次“一个股票截面
 
 ## 7.8 机制验证与最终解释
 
-先在合成数据上核对 Ridge 参数移植、负 MSE 的解析梯度、SPSA 的已知二次目标、KL 梯度、零更新控制及断点恢复；全部研究代码与离线检查完成后，再运行真实开发实验。不能用一次好看的股票结果代替实现检查，也不能将专项 Notebook 的五组小闭环说成已经完成 144 条正式曲线。
+先在合成数据上核对 Ridge 参数移植、负 MSE 的解析梯度、SPSA 的已知二次目标、KL 梯度、零更新控制及断点恢复；全部研究代码与离线检查完成后，再运行真实开发实验。不能用一次好看的股票结果代替实现检查，也不能将阶段 E Notebook 的五组小闭环说成已经完成 144 条正式曲线。
 
 机制观察还要区分两件事：SPSA 两侧参数扰动的平均奖励不是当前 theta 的目标，当前策略由独立固定 B 探针测量；完整标签置乱检查则须将 A+B 逐周置乱，重新拟合初始化与 C-SUP 并训练 B，评价未改变的 V，不能只对已有分数乱序。推导、手算、三种关系与多 seed 的边界见[第 14 章](14_powell_posttraining.md)，实际命令、预算、状态和恢复见[工程指南](../posttraining_guide.md)。
 

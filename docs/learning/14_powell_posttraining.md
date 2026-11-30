@@ -391,7 +391,7 @@ SPSA 的正负参数扰动平均则是在 theta+cDelta 和 theta−cDelta 测得
 
 核心候选仍要求全部必要 fold/seed 的预定节点有效。诊断性消融的无效结果不重新决定核心胜者；执行审计完整也不表示消融有有效统计结论。这一分离同样适用于数值模型：成功返回系数、成功保存文件、在目标集合有可定义指标，是三项不同的证据。
 
-**教学规模。** Notebook 的五组闭环用 PG/C-RANK 8 步与 SPSA 1 步，PG/SPSA 各 512 次 reward；它验证接口与账本，不代替 144 条正式曲线。注册计划与手工选择 fixture 必须显式说明来源，不伪造完整验证已执行。
+**阶段 Notebook 的默认规模。** 五组闭环用 PG/C-RANK 8 步与 SPSA 1 步，PG/SPSA 各 512 次 reward；它验证接口与账本，不代替 144 条正式曲线。注册计划与手工选择 fixture 必须显式说明来源，不伪造完整验证已执行。
 
 另一个接口层次是 CLI `--teaching`：它仍执行完整 144 条核心曲线和 18 条消融，但各更新节点为正式值的 1/8，并且只接受明确标为 synthetic 的来源。它与 Notebook 的单折小闭环不同，结果始终保留 teaching 用途，不能成为真实研究的参数选择证据。
 
@@ -466,7 +466,7 @@ IC 提升 0.005 是协议的实际意义参照，不是金融自然常数。两�
 | `restoration` | checkpoint 与冻结预测包 | `trainer.run_curve/load_checkpoint`、`persistence.load_policy` |
 | `statistical_contract`、`resources` | 配对、完整日历、短段拒绝、成本 | 生产 `paired_interval` 对六周例子的真实不足状态；独立 L=2 机制、四类账本、白名单导出 |
 
-模块位于 [src/stockrank/posttraining](../../src/stockrank/posttraining/)，教学组织在 [stage_e.py](../../notebooks/lessons/stage_e.py)。生产函数返回实际状态与统计；讲义中的手算只验证对应关系，不能代替完整流水线验收。
+模块位于 [src/stockrank/posttraining](../../src/stockrank/posttraining/)，阶段步骤的编排在 [stage_e.py](../../notebooks/lessons/stage_e.py)。生产函数返回实际状态与统计；讲义中的手算只验证对应关系，不能代替完整流水线验收。
 
 ## 14.19 综合练习与答案线索
 

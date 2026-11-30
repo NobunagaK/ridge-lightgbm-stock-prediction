@@ -54,7 +54,7 @@ python -m stockrank.cli predict --models artifacts/final_models/<最终运行目
 
 `verify-validation` 是已有包校验入口；`fit-final` 还会调用更严格的 `verify_selection`，不能用前者的一行成功输出替代后者的完整选择核对。最终输出必须位于不可变上游输入目录之外；每次运行新建带运行标识的目录，不覆盖旧包。
 
-仅需学习流程时优先运行 [阶段 4 Notebook](../notebooks/04_final_fit_persistence.ipynb)。它从小型合成面板实际生成一次开发选择，然后执行六次最终拟合；后续步骤复用并校验会话工作目录中的包，避免为画图反复搜索。没有真实行情参数胜者，也没有解封 2024—2025 测试。
+核验最终拟合与保存加载流程时，可先运行 [阶段 4 Notebook](../notebooks/04_final_fit_persistence.ipynb)。它从小型合成面板实际生成一次开发选择，然后执行六次最终拟合；后续步骤复用并校验会话工作目录中的包，避免为画图反复搜索。没有真实行情参数胜者，也没有解封 2024—2025 测试。
 
 ## 4. Python API 与输入契约
 
@@ -165,7 +165,7 @@ assert len(prediction) == len(eligible)
 
 ## 7. 恢复检查与独立重训分别做什么
 
-`fit_final_models` 在每个规格拟合后，用训练段固定原始特征比较保存前预测和加载后预测，写入 `checks/` 与 `roundtrip.json`。这条包内检查在同进程中恢复新对象；专项 Notebook 和测试另外在新 Python 进程中恢复，证明结果不依赖旧对象或隐藏内存状态。
+`fit_final_models` 在每个规格拟合后，用训练段固定原始特征比较保存前预测和加载后预测，写入 `checks/` 与 `roundtrip.json`。这条包内检查在同进程中恢复新对象；阶段 4 Notebook 和测试另外在新 Python 进程中恢复，证明结果不依赖旧对象或隐藏内存状态。
 
 | 模型 | atol | rtol | 前置条件 |
 | --- | ---: | ---: | --- |

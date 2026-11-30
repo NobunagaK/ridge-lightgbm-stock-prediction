@@ -2,11 +2,11 @@
 
 入口是 [colab_workflow.ipynb](../../notebooks/colab_workflow.ipynb)。本章解释怎样运行、每一步在检查什么，以及怎样区分一次操作演示与真实研究复现。时间边界和预处理原理见[第 3 章](03_features_labels_splits.md)，产物与复现约定见[第 6 章](06_reproducibility.md)。
 
-**默认 notebook 执行“开发数据 → 面板 → 四折分区 → 预处理保存加载”，并展示固定192次验证搜索计划。**默认不训练预测模型。模型封装和开发验证代码已实现，可以显式开启仅针对合成输入的验证检查；最终拟合与持久化另有阶段 4 专项本，已用合成数据验证。真实行情上的开发验证与最终拟合尚未进行；阶段6回测另由06专项本展示合成交易账本。必做的 Powell 阶段 E 已有独立[08 专项 Notebook](../../notebooks/08_powell_extension.ipynb)、[深入讲义](14_powell_posttraining.md)和[技术指南](../posttraining_guide.md)；各版本的复验证据分别记录，不由总工作台提前启动真实训练。
+**默认 notebook 执行“开发数据 → 面板 → 四折分区 → 预处理保存加载”，并展示固定192次验证搜索计划。**默认不训练预测模型。模型封装和开发验证代码已实现，可以显式开启仅针对合成输入的验证检查；最终拟合与持久化另有阶段 4 Notebook，已用合成数据验证。真实行情上的开发验证与最终拟合尚未进行；阶段 6 Notebook（06）另行生成并展示合成交易账本。必做的 Powell 阶段 E 已有独立[阶段 E Notebook（08）](../../notebooks/08_powell_extension.ipynb)、[深入讲义](14_powell_posttraining.md)和[技术指南](../posttraining_guide.md)；各版本的复验证据分别记录，不由总工作台提前启动真实训练。
 
 阶段 5 另有[05 评价 Notebook](../../notebooks/05_evaluation_uncertainty.ipynb)、[第 15 章](15_evaluation_uncertainty.md)与[技术指南](../evaluation_guide.md)，默认人工固定合成预测、零模型拟合；总工作台不自动启动它或把开发报告当作最终测试。
 
-本章是项目运行说明，沿用已登记的协议和[教材来源索引](reference_index.md)；Notebook 的独立教学实验不等于 MLFT 官方原工程复现，教材引用范围以索引为准。
+本章是项目运行说明，沿用已登记的协议和[教材来源索引](reference_index.md)；阶段 Notebook 当前的合成机制与流程检查不等于 MLFT 官方原工程复现，教材引用范围以索引为准。
 
 ## 9.1 Notebook、项目环境与运行机器
 
@@ -33,7 +33,7 @@ Notebook 通过子进程调用项目虚拟环境中的 Python，避免依赖 Col
 4. 按顺序执行数据、审计、面板、四折预处理和加载展示单元格。遇到异常先停在失败步骤，不跳过后继续生成成功摘要。
 5. 第8节同时观察训练前6行和验证 ret_5 两端极值，核对它们使用相同训练阈值；第9节默认只查看搜索计划。保存 `run_summary.json` 和本次输出 ZIP。通过后，再考虑已有真实快照或显式下载模式。
 
-当前总工作台默认 `REPO_REF = "main"`，与[Colab 直达入口](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb)一致；E 来源守卫已随工程合入主干。九本Notebook（01—08及总工作台）的默认 ref 与 Colab 入口统一为 `main`，入口见 [Notebook 导航](../../notebooks/README.md)。已有 checkout 不自动更新或切换，核对实际 commit，可用 `EXPECTED_COMMIT` 锁定；运行前核对所用版本是否包含对应接口与教学单元。
+当前总工作台默认 `REPO_REF = "main"`，与[Colab 直达入口](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb)一致；E 来源守卫已随工程合入主干。九本Notebook（01—08及总工作台）的默认 ref 与 Colab 入口统一为 `main`，入口见 [Notebook 导航](../../notebooks/README.md)。已有 checkout 不自动更新或切换，核对实际 commit，可用 `EXPECTED_COMMIT` 锁定；运行前核对所用版本是否包含对应接口与阶段步骤。
 
 本地已有 checkout 时可以复用，不需要先上传整个仓库。私有仓库在 Colab 中需要自己的 GitHub 读取授权；另一开发环境中已有的认证不会自动传到 Colab。按 notebook 提示使用 Colab 授权或隐藏输入的只读 GitHub token，不把 token 写入代码单元格、仓库 URL 或文件。能够打开 notebook 页面，也不必然表示远端运行时已经获得克隆源码的权限。
 
@@ -176,19 +176,19 @@ $$
 
 合成模式的所有图标题始终标明 **SYNTHETIC**。合成年份只是模拟流程的日期范围，不能把某年曲线形状解释为疫情、政策或真实市场变化。课程报告中的市场数据分析必须使用真实快照，注明数据模式、来源、快照／面板标识和代码版本；合成图可以作为工程演示，但必须保留合成标注。无论哪种模式，这四组图都属于诊断与描述，不构成模型有效或策略盈利的证据。
 
-## 9.10 先学机制，再连接保存恢复与评价：独立专项 Notebook
+## 9.10 阶段 Notebook 的目标、输入与输出
 
-总工作台侧重完整输入/产物流程。逐步学习时，可先运行[阶段 1 数据与特征](../../notebooks/01_data_and_features.ipynb)、[阶段 2 时间分区与预处理](../../notebooks/02_splits_preprocessing.ipynb)、[阶段 3 模型与验证](../../notebooks/03_models_validation.ipynb)。它们分别配套[第 10](10_data_features_lab.md)、[第 11](11_temporal_preprocessing_lab.md)、[第 12](12_models_validation_lab.md)章深入讲义；每个实验先提问，再运行、看图、解释和练习，不要求先准备完整面板。
+总工作台侧重连贯的数据输入与产物流程。各阶段 Notebook 围绕阶段目标，依次说明输入来源、执行与检查步骤、输出文件和下一步所需条件；默认合成运行的边界保持不变。可以按阶段顺序运行[阶段 1 数据与特征](../../notebooks/01_data_and_features.ipynb)、[阶段 2 时间分区与预处理](../../notebooks/02_splits_preprocessing.ipynb)、[阶段 3 模型与验证](../../notebooks/03_models_validation.ipynb)。它们分别配套[第 10](10_data_features_lab.md)、[第 11](11_temporal_preprocessing_lab.md)、[第 12](12_models_validation_lab.md)章深入讲义；各阶段先明确问题与输入，再执行、核对中间结果、解释输出并完成相关练习，不要求先准备完整面板。
 
 共享启动复用同一份环境与控制实现；`lab.run(阶段, 步骤)` 在项目 Python 中执行固定合成实验，内核读取 JSON、画图和导出。阶段 3 的小型 Ridge、树和 LightGBM 拟合是明确的机制/接口演示，不是提前进行真实行情训练；任务计划图只列出 192 项，没有偷偷跑完整网格。数据与市场结论的边界和总工作台保持一致。
 
-[阶段 4 最终拟合与持久化](../../notebooks/04_final_fit_persistence.ipynb)在独立合成会话中进一步贯通实际的 192 次开发验证与六模型最终拟合，展示三组预处理、B0/B1、同进程与新进程恢复、错列/损坏/版本反例，以及八规格统一预测包和导出。这一专项本为验证正式交接入口而执行完整的小型合成搜索，与阶段 3 只列预算的教学方式不同；它不要求运行前三本，也不读取真实股票或测试期行情。缓存只在同一会话内复用，重复运行拟合单元会先核验产物再读取，不悄悄再次搜索。深入学习见[第 13 章](13_final_fit_persistence.md)。
+[阶段 4 最终拟合与持久化](../../notebooks/04_final_fit_persistence.ipynb)在独立合成会话中进一步贯通实际的 192 次开发验证与六模型最终拟合，展示三组预处理、B0/B1、同进程与新进程恢复、错列/损坏/版本反例，以及八规格统一预测包和导出。阶段 4 Notebook 为核对正式交接入口而执行完整的小型合成搜索；阶段 3 Notebook 的完整搜索部分只列计划。运行阶段 4 Notebook 不要求先运行前三阶段，也不读取真实股票或测试期行情。缓存只在同一会话内复用，重复运行拟合单元会先核验产物再读取，不悄悄再次搜索。深入学习见[第 13 章](13_final_fit_persistence.md)。
 
-阶段 4 在 `feat/final-fit-persistence` 开发，以 `2991bf1` 合入 main；E 随后在 `feat/powell-extension` 完成开发并合并。[05 评价 Notebook](../../notebooks/05_evaluation_uncertainty.ipynb)、接入统计接口后的08和[06回测本](../../notebooks/06_backtest_costs.ipynb)均使用 `main`；阶段7的07也已合入main；当前九本的默认值和Colab链接见[Notebook 导航](../../notebooks/README.md)。旧分支名与当时证据保留；新增教学不能借用旧版本运行结果。
+阶段 4 在 `feat/final-fit-persistence` 开发，以 `2991bf1` 合入 main；E 随后在 `feat/powell-extension` 完成开发并合并。[05 评价 Notebook](../../notebooks/05_evaluation_uncertainty.ipynb)、接入统计接口后的08和[阶段 6 Notebook（06）](../../notebooks/06_backtest_costs.ipynb)均使用 `main`；阶段7的07也已合入main；当前九本的默认值和Colab链接见[Notebook 导航](../../notebooks/README.md)。旧分支名与当时证据保留；新增阶段步骤不能借用旧版本运行结果。
 
 每次会话在 `data/teaching_runs/` 建立新目录，每步保存独立结果，`lab.figure` 保存带合成标记的 PNG/PDF，`lab.export()` 打包当次 JSON、图表、来源及文件哈希。ZIP 和 notebook 文件需要分别保存。已有 checkout 不自动更新；更换代码目录或计算源码后重新启动内核，避免混合版本。具体操作、Colab 链接与依赖说明见[Notebook 导航](../../notebooks/README.md)。
 
-专项本末格默认 `DOWNLOAD_ZIP = False`；改为 `True` 后由 `lab.export(download=True)` 在 Colab 请求浏览器下载。非 Colab 或请求失败时 ZIP 仍保存并返回路径，可手动另存；调用成功不代表浏览器一定已经落盘。字符串 `"False"` 不属于合法布尔选项。图表合成水印按已绘制的标题/轴标签/图例边界向下留 10 pt，避免固定坐标挤压外置图例。下载和绘图发生在控制内核，教学计算子进程的 socket 检查不用于限制这些浏览器操作，也不是操作系统级隔离。
+阶段 Notebook 末格默认 `DOWNLOAD_ZIP = False`；改为 `True` 后由 `lab.export(download=True)` 在 Colab 请求浏览器下载。非 Colab 或请求失败时 ZIP 仍保存并返回路径，可手动另存；调用成功不代表浏览器一定已经落盘。字符串 `"False"` 不属于合法布尔选项。图表合成水印按已绘制的标题/轴标签/图例边界向下留 10 pt，避免固定坐标挤压外置图例。下载和绘图发生在控制内核，阶段计算子进程的 socket 检查不用于限制这些浏览器操作，也不是操作系统级隔离。
 
 ## 9.11 阶段6：从同源价格到交易账本
 
@@ -199,7 +199,7 @@ $$
 预声明的教学回测窗口是2023年头八个完整持有期；不能看完缺失预测后临时缩短。低层两股实验不改变正式40股门槛。图表和ZIP保留SYNTHETIC标记、原输入、五本账和哈希，主表固定四组×三成本、图3固定10 bp，E各seed独立账户再汇总。课程中的真实收益判断仍需完整研究流程与封存测试。
 
 
-## 9.11 阶段7的独立入口与资源安排
+## 9.12 阶段7的独立入口与资源安排
 
 [07_freeze_reproduction.ipynb](../../notebooks/07_freeze_reproduction.ipynb)已合入main；01—08及工作台共九本均默认main。核对07参数与实际commit后运行，不能在旧main checkout直接假定新命令存在。
 

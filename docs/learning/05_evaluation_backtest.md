@@ -4,7 +4,7 @@
 
 周度共同评价样本、Rank IC、MSE 和开发候选选择代码已有；阶段 5 新增固定预测的配对区块 bootstrap、完整周历覆盖、分年与种子统计。阶段 6 接续实现固定评分、同源日频价格与成本回测；两阶段都只处理开发验证或开发历史上的样本内预测，最终测试门控仍属于阶段 7。当前没有真实股票模型的研究结论，工程、教学运行和真实实验分别登记。
 
-本章是评价到回测的概念入口。阶段 5 的完整推导、重采样手算、短段反例、AR(1) 模拟、练习与答案见[深入知识第 15 章](15_evaluation_uncertainty.md)，逐步教学见 [05_evaluation_uncertainty.ipynb](../../notebooks/05_evaluation_uncertainty.ipynb)，包与命令见[工程指南](../evaluation_guide.md)。阶段 6 的自融资推导、完整手算与练习见[第16章](16_backtest_costs.md)，分步教学见[06 Notebook](../../notebooks/06_backtest_costs.ipynb)，操作见[回测指南](../backtest_guide.md)。统计区间与交易账本各自回答不同问题。
+本章是评价到回测的概念入口。阶段 5 的完整推导、重采样手算、短段反例、AR(1) 模拟、练习与答案见[深入知识第 15 章](15_evaluation_uncertainty.md)，分步执行见 [阶段 5 Notebook](../../notebooks/05_evaluation_uncertainty.ipynb)，包与命令见[工程指南](../evaluation_guide.md)。阶段 6 的自融资推导、完整手算与练习见[第16章](16_backtest_costs.md)，分步执行见[阶段 6 Notebook（06）](../../notebooks/06_backtest_costs.ipynb)，操作见[回测指南](../backtest_guide.md)。统计区间与交易账本各自回答不同问题。
 
 ## 5.1 数值预测与排序是不同任务
 

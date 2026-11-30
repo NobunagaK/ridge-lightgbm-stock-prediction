@@ -2,7 +2,7 @@
 
 先验证算法机制，再用真实股票评价方法。本章的[独立 NumPy 示例](examples/powell_mechanisms.py)只使用合成输入、不联网、不读取行情、不训练正式模型；不依赖 PyTorch，也没有复制作者配套代码。
 
-本章保留最小机制例子与历史执行记录；阶段 E 的完整 18 步教学在 [08_powell_extension.ipynb](../../notebooks/08_powell_extension.ipynb)，更深入的概率、优化、对照与统计解释见[第 14 章](14_powell_posttraining.md)，正式接口和恢复说明见[工程指南](../posttraining_guide.md)。原机制脚本不能替代正式训练器，18 步教学也不能替代全部登记的真实实验。
+本章保留最小机制例子与历史执行记录；阶段 E 的 18 步执行与检查在 [08_powell_extension.ipynb](../../notebooks/08_powell_extension.ipynb)，更深入的概率、优化、对照与统计解释见[第 14 章](14_powell_posttraining.md)，正式接口和恢复说明见[工程指南](../posttraining_guide.md)。原机制脚本不能替代正式训练器，阶段 Notebook 的默认合成运行也不能替代全部登记的真实实验。
 
 来源边界：SPSA 的结构对应 Powell §12.5，印刷页 669–670 / PDF 704–705；Gaussian 完整反馈目标、LOO baseline 和平均 KL 是本项目从概率恒等式推导的机制检查。它们与 Powell §12.8 的随机策略思想有关，不是该节离散动态规划程序的复现。定位见[参考索引 P6–P8](reference_index.md)。
 
