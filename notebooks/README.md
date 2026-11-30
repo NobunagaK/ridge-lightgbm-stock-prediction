@@ -16,6 +16,8 @@
 
 按 **1 → 2 → 3 → 4 → E → 5 → 6 → 7** 查看项目各阶段，再用总工作台对照共同的数据链。`08_powell_extension.ipynb` 是保留文件名，对应阶段 E，数字 08 不表示执行顺序。八本阶段 Notebook 均可独立启动，不必先运行其他本或准备真实股票快照；其中 4、6、7 会实际执行完整合成前置训练，开销明显不同于小型机制实验，详见下文。各次运行须保留代码版本、合成来源、实际执行范围与失败记录。
 
+直接从终端运行同一模型示例可在仓库根目录执行 `uv run --frozen python main.py`；正式实验也可用该脚本的子命令逐阶段运行。[安装与运行说明](../README.md#下载源码并运行第一个实验)
+
 ## 在 Colab 或本地打开
 
 - [Colab：阶段 1](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/01_data_and_features.ipynb)

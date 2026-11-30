@@ -1,6 +1,7 @@
-"""Explicit acquisition, universe selection and offline panel commands."""
+"""Run the stock ranking project: model demo, data, training, evaluation and reproduction."""
 
 import argparse
+from pathlib import Path
 import sys
 
 from stockrank.backtest import cli as backtest_cli
@@ -8,6 +9,7 @@ from stockrank.evaluation import cli as evaluation_cli
 from stockrank.reproduction import cli as reproduction_cli
 from stockrank.config import load_config
 from stockrank.data import prepare_data, verify_snapshot
+from stockrank.demo import run_demo
 from stockrank.universe import freeze_universe
 from stockrank.panel import build_panel, verify_panel
 from stockrank.folds import prepare_folds, verify_folds
@@ -20,6 +22,8 @@ from stockrank.posttraining.cli import COMMANDS as POSTTRAINING_COMMANDS, regist
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
+    demo = commands.add_parser("demo", help="Fit Ridge and LightGBM on a small offline synthetic sample")
+    demo.add_argument("--output", type=Path, help="Save predictions and metrics to a new JSON file")
     prepare = commands.add_parser("prepare-data", help="Download and audit a new immutable snapshot")
     prepare.add_argument("--config", required=True, help="Path to acquisition YAML")
     prepare.add_argument("--reuse", help="Reuse verified successes from an identical request; retry failures")
@@ -64,6 +68,9 @@ def main(argv=None) -> int:
     reproduction_cli.register(commands)
     args = parser.parse_args(argv)
     try:
+        if args.command == "demo":
+            run_demo(args.output)
+            return 0
         if args.command in reproduction_cli.COMMANDS:
             return reproduction_cli.dispatch(args)
         if args.command in backtest_cli.COMMANDS:

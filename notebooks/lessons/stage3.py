@@ -8,10 +8,10 @@ import pandas as pd
 from sklearn.linear_model import Ridge
 from sklearn.preprocessing import StandardScaler
 
+from stockrank.demo import model_example
 from stockrank.features import FEATURE_GROUPS
 from stockrank.metrics import evaluate_predictions
-from stockrank.models import candidate_grid, fit_model
-from stockrank.preprocessing import FoldPreprocessor
+from stockrank.models import candidate_grid
 from stockrank.validation import select_candidate, validation_plan
 
 
@@ -191,52 +191,6 @@ def _boosting_step():
     }
 
 
-def _official_candidates():
-    rng = np.random.default_rng(20260303)
-    names = FEATURE_GROUPS["F1"]
-    values = rng.normal(size=(320, len(names)))
-    labels = .01 * (1.3 * values[:, 0] - .6 * values[:, 1]
-                    + .8 * (values[:, 2] > 0) + .15 * rng.normal(size=len(values)))
-    features = pd.DataFrame(values, columns=names)
-    train, valid = features.iloc[:240].copy(), features.iloc[240:].copy()
-    y = pd.Series(labels[:240], index=train.index, name="label")
-    preprocessing = FoldPreprocessor.fit(train, names)
-    predictions, reports, caught, weekly = {}, [], None, []
-    # Two assigned synthetic cross-sections demonstrate the weekly API, not a time study.
-    evaluation_rows = pd.DataFrame({
-        "row_id": [f"SYNTHETIC-V{i:03}" for i in range(len(valid))],
-        "signal_session": np.repeat(pd.to_datetime(["2020-01-03", "2020-01-10"]), 40),
-        "eligible": True, "ranking_eligible": True, "label": labels[240:],
-    })
-    for model, index in (("ridge", 5), ("lightgbm", 0)):
-        candidate = candidate_grid(model)[index]
-        fitted = fit_model(model, candidate["parameters"], preprocessing.transform(train, model=model), y)
-        x_valid = preprocessing.transform(valid, model=model)
-        predictions[model] = fitted.predict(x_valid)
-        evaluated = evaluate_predictions(evaluation_rows, predictions[model])
-        evaluated["signal_session"] = evaluated["signal_session"].dt.strftime("%Y-%m-%d")
-        weekly.extend({"model": model, **row} for row in evaluated.to_dict("records"))
-        reports.append({"model": model, "candidate_id": candidate["candidate_id"],
-                        "train_rows": fitted.n_train, "validation_rows": len(valid),
-                        "illustration_mse": np.mean((predictions[model] - labels[240:])**2),
-                        "library_version": fitted.library_version,
-                        "parameters": candidate["parameters"], "effective_params": fitted.effective_params})
-        if model == "ridge":
-            try:
-                fitted.predict(x_valid[list(reversed(names))])
-            except ValueError as exc:
-                caught = str(exc)
-    assert caught is not None
-    return {
-        "feature_names": names, "n_fits_executed": 2, "n_fits_per_model": 1,
-        "preprocessor": preprocessing.to_dict(), "reports": reports, "weekly_metrics": weekly,
-        "wrong_feature_order_error": caught,
-        "rows": [{"row": i + 240, "target": target, "ridge": r, "lightgbm": l}
-                 for i, (target, r, l) in enumerate(zip(labels[240:], predictions["ridge"], predictions["lightgbm"]))],
-        "interpretation": "Artificial feature matrix under F1 names, not an OHLCV-derived stock panel; MSE is an interface illustration",
-    }
-
-
 def _validation_budget():
     plan = validation_plan()
     counts = Counter((trial["model"], trial["feature_group"]) for trial in plan)
@@ -307,7 +261,7 @@ _STEPS = {
     "ridge_solution": _ridge_solution, "ridge_scale": _ridge_scale,
     "ridge_geometry": _ridge_geometry, "ridge_path": _ridge_path,
     "stump_split": _stump_split, "boosting_step": _boosting_step,
-    "official_candidates": _official_candidates, "validation_budget": _validation_budget,
+    "official_candidates": model_example, "validation_budget": _validation_budget,
     "selection_rules": _selection_rules,
 }
 STEPS = tuple(_STEPS)

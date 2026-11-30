@@ -6,7 +6,7 @@
 
 **留出期**是特意留到最后、用来检验已选模型的一段行情。本项目以 2016–2023 年的数据拟合与选择参数；先冻结研究决定，完成最终拟合并绑定模型，才打开 2024–2025 年行情。若看到这两年的结果后修改特征、模型或阈值，应记录这次接触，后续成绩按探索性结果解释。
 
-使用Python3.12，在项目根目录执行 `uv sync --frozen --system-certs`，通过 `.venv/bin/python -m stockrank.cli` 运行。Matplotlib纳入锁定运行依赖，报告CLI在无图形桌面的环境生成PNG/PDF；Notebook自己的显示内核与工程虚拟环境仍可分开。不需要GPU；CPU、线程与底层库版本要记录，不能凭同一随机种子承诺不同机器逐位相同。
+使用Python3.12，在项目根目录执行 `uv sync --frozen --system-certs`，从根目录的 [main.py](../main.py) 启动，运行 `uv run --frozen python main.py --help` 可查看子命令。下列命令可直接在终端执行，原有的 `stockrank` 与 `python -m stockrank.cli` 使用同一套子命令。Matplotlib纳入锁定运行依赖，报告CLI在无图形桌面的环境生成PNG/PDF；Notebook自己的显示内核与工程虚拟环境仍可分开。不需要GPU；CPU、线程与底层库版本要记录，不能凭同一随机种子承诺不同机器逐位相同。
 
 新的获取/测试执行必须在已核验冻结包后检查当前完整源码映射、Git commit、锁文件、Python及实际依赖版本（含yfinance/Matplotlib），执行完成发布前再次检查，防止中途漂移。synthetic与market都受此规则；CPU、平台、线程及BLAS记录允许变化，以便实际跨机器比较。历史只读核验不套用“必须是当前开发源码”的新执行门槛，模型原生格式仍要求支持的版本。
 
@@ -35,9 +35,9 @@
 先完成全部约定工程与离线检查，再按研究运行安排执行真实开发实验。以下命令是操作模板，路径须替换为实际目录；不能复制示例路径后把错误包当成输入。
 
 ```bash
-.venv/bin/python -m stockrank.cli verify-validation --validation artifacts/validation/main-run
-.venv/bin/python -m stockrank.cli verify-posttraining --run artifacts/posttraining/extension-run
-.venv/bin/python -m stockrank.cli freeze \
+uv run --frozen python main.py verify-validation --validation artifacts/validation/main-run
+uv run --frozen python main.py verify-posttraining --run artifacts/posttraining/extension-run
+uv run --frozen python main.py freeze \
   --mainline-validation artifacts/validation/main-run \
   --extension-validation artifacts/posttraining/extension-run \
   --holdout-access-status unknown \
@@ -53,7 +53,7 @@
 [历史接触记录](holdout_access_log.md)不因本次声明而删除。合成来源始终为机制演示，不因填写`untouched`变成市场确认。冻结会核对代码/依赖记录和来源，真实市场包不得以修改元数据的方法绕过漂移检查。
 
 ```bash
-.venv/bin/python -m stockrank.cli verify-freeze --freeze artifacts/reproduction/freezes/FREEZE_ID
+uv run --frozen python main.py verify-freeze --freeze artifacts/reproduction/freezes/FREEZE_ID
 ```
 
 ## 4. 最终拟合与追加模型绑定
@@ -61,11 +61,11 @@
 主线与E仍用已有最终拟合接口；它们各自输出完整模型包，并不单独构成全项目测试门槛。
 
 ```bash
-.venv/bin/python -m stockrank.cli fit-final \
+uv run --frozen python main.py fit-final \
   --validation artifacts/validation/main-run --output-dir artifacts/final-models
-.venv/bin/python -m stockrank.cli fit-final-posttraining \
+uv run --frozen python main.py fit-final-posttraining \
   --validation artifacts/posttraining/extension-run --output-dir artifacts/posttraining-final
-.venv/bin/python -m stockrank.cli bind-final-models \
+uv run --frozen python main.py bind-final-models \
   --freeze artifacts/reproduction/freezes/FREEZE_ID \
   --mainline-models artifacts/final-models/MAIN_MODELS_ID \
   --extension-models artifacts/posttraining-final/EXT_MODELS_ID \
@@ -77,7 +77,7 @@
 绑定核对模型选择、训练来源、预处理/规格及冻结规则，记录`freeze_manifest_sha256`、两最终模型清单哈希、`development_snapshot_manifest_sha256`、`origin`、`holdout_access_status`。绑定内保留 `models/mainline` 与 `models/extension`。父冻结包与绑定包一同保管；不覆盖旧包“更新权重”。
 
 ```bash
-.venv/bin/python -m stockrank.cli verify-binding \
+uv run --frozen python main.py verify-binding \
   --freeze artifacts/reproduction/freezes/FREEZE_ID \
   --binding artifacts/reproduction/bindings/BINDING_ID
 ```
@@ -94,7 +94,7 @@
 
 ```bash
 # 已有完整且可核验的holdout_snapshot，先记访问再读取
-.venv/bin/python -m stockrank.cli build-holdout-panel \
+uv run --frozen python main.py build-holdout-panel \
   --freeze artifacts/reproduction/freezes/FREEZE_ID \
   --binding artifacts/reproduction/bindings/BINDING_ID \
   --development-snapshot data/snapshots/DEVELOPMENT_ID \
@@ -104,7 +104,7 @@
 
 ```bash
 # 仅在正式流程到达此处时显式请求真实Yahoo行情
-.venv/bin/python -m stockrank.cli build-holdout-panel \
+uv run --frozen python main.py build-holdout-panel \
   --freeze artifacts/reproduction/freezes/FREEZE_ID \
   --binding artifacts/reproduction/bindings/BINDING_ID \
   --development-snapshot data/snapshots/DEVELOPMENT_ID \
@@ -145,7 +145,7 @@
 分类是描述性证据，不自动修复、筛股或给出“供应商正确”的pass/fail。即使所有调整价格看起来同倍缩放，缺公司行动证据仍保持unknown，不猜测缩放原因。真实历史修订不使原训练数据被自动替换。
 
 ```bash
-.venv/bin/python -m stockrank.cli verify-holdout \
+uv run --frozen python main.py verify-holdout \
   --freeze artifacts/reproduction/freezes/FREEZE_ID \
   --binding artifacts/reproduction/bindings/BINDING_ID \
   --holdout artifacts/reproduction/holdouts/HOLDOUT_ID
@@ -154,12 +154,12 @@
 ## 6. 固定测试、统计和交易账户
 
 ```bash
-.venv/bin/python -m stockrank.cli evaluate-test \
+uv run --frozen python main.py evaluate-test \
   --freeze artifacts/reproduction/freezes/FREEZE_ID \
   --binding artifacts/reproduction/bindings/BINDING_ID \
   --holdout artifacts/reproduction/holdouts/HOLDOUT_ID \
   --output artifacts/reproduction/tests
-.venv/bin/python -m stockrank.cli verify-test \
+uv run --frozen python main.py verify-test \
   --freeze artifacts/reproduction/freezes/FREEZE_ID \
   --binding artifacts/reproduction/bindings/BINDING_ID \
   --holdout artifacts/reproduction/holdouts/HOLDOUT_ID \
@@ -179,13 +179,13 @@
 ## 7. 报告素材与T4的复核
 
 ```bash
-.venv/bin/python -m stockrank.cli build-report-assets \
+uv run --frozen python main.py build-report-assets \
   --freeze artifacts/reproduction/freezes/FREEZE_ID \
   --binding artifacts/reproduction/bindings/BINDING_ID \
   --holdout artifacts/reproduction/holdouts/HOLDOUT_ID \
   --test artifacts/reproduction/tests/TEST_ID \
   --output artifacts/reproduction/reports
-.venv/bin/python -m stockrank.cli verify-report-assets \
+uv run --frozen python main.py verify-report-assets \
   --freeze artifacts/reproduction/freezes/FREEZE_ID \
   --binding artifacts/reproduction/bindings/BINDING_ID \
   --holdout artifacts/reproduction/holdouts/HOLDOUT_ID \
@@ -215,7 +215,7 @@
 完成report内含四父包，因此也支持可移动包的独立核验：
 
 ```bash
-.venv/bin/python -m stockrank.cli verify-report-assets --report artifacts/reproduction/reports/REPORT_ID
+uv run --frozen python main.py verify-report-assets --report artifacts/reproduction/reports/REPORT_ID
 ```
 
 T4复核操作：选择总体L3−R3行 → 查T4_summary中支持周与数值 → 对T4_weekly共同有效周均值复算 → 查T4_stock_predictions对应row_id/平均秩 → 回到inputs/test的原预测与inputs/holdout面板 → 对照bootstrap支持段和冻结参数。先按机器精度计算，再按显示精度排版。
@@ -244,10 +244,10 @@ T4复核操作：选择总体L3−R3行 → 查T4_summary中支持周与数值 �
 ```
 
 ```bash
-.venv/bin/python -m stockrank.cli compare-reproduction \
+uv run --frozen python main.py compare-reproduction \
   --reference artifacts/cloud.json --candidate artifacts/local-reload.json \
   --mode reload --output artifacts/reproduction/comparisons
-.venv/bin/python -m stockrank.cli compare-reproduction \
+uv run --frozen python main.py compare-reproduction \
   --reference artifacts/cloud.json --candidate artifacts/local-retrain.json \
   --mode retrain --output artifacts/reproduction/comparisons
 ```

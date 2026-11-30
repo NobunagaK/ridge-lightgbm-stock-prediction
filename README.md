@@ -1,64 +1,117 @@
 # CS5487 作业项目 · 美股周度收益预测与排序
 
-**源代码目录** [src/stockrank/](src/stockrank/)。从 [models.py](src/stockrank/models.py) 阅读 Ridge 和 LightGBM 的实现，从 [cli.py](src/stockrank/cli.py) 查看如何启动正式实验。[notebooks/](notebooks/README.md) 包含 8 个阶段 Notebook 和 1 个总工作台。阶段 Notebook 展示各自的输入、实验步骤与产物；总工作台用于准备数据和分区。
+**从根目录的 [main.py](main.py) 运行项目。** 它提供独立的 Python 入口：不带参数可运行 Ridge / LightGBM 合成示例，也可以直接调用数据、训练、评价、回测和复现子命令。模型与实验实现位于 [src/stockrank/](src/stockrank/)；[阶段 Notebook](notebooks/README.md) 是可选的逐步运行与可视化入口。
 
 在相同的股票、价量特征和预测时点下，LightGBM 能否比岭回归（Ridge）更准确地预测下一周股票收益的高低次序？两种模型都预测从下一交易日开盘到下一次周度调仓开盘的收益。主要比较指标为周度横截面秩相关（Rank IC），同时用均方误差（MSE）检查收益预测的数值误差。
 
 ## 下载源码并运行第一个实验
 
-这个例子在 CPU 上用 240 条合成样本各训练一个 Ridge 和 LightGBM，再对另外 80 条样本预测下一周收益。它调用本项目的模型和评价函数，无需下载股票行情。
+这个 CPU 示例用 240 条合成样本分别拟合 Ridge 和 LightGBM，再对另外 80 条样本预测。[demo.py](src/stockrank/demo.py) 直接调用项目的模型和评价函数，无需 Notebook 或股票行情。
 
-**1. 取得源码。** 如果你拿到作业源码 ZIP，解压后在含 `pyproject.toml` 和 `uv.lock` 的文件夹中打开终端，直接进入第 2 步。有仓库读取权限时，也可以在 GitHub 点击 **Code → Download ZIP**，或用 Git 克隆：
+**1. 取得源码。** 作业源码 ZIP 解压后，在含 `main.py`、`pyproject.toml` 和 `uv.lock` 的文件夹中打开终端，直接进入第 2 步。有仓库读取权限时，也可在 GitHub 点击 **Code → Download ZIP**，或用 Git 克隆：
 
 ```bash
 git clone https://github.com/NobunagaK/ridge-lightgbm-stock-prediction.git
 cd ridge-lightgbm-stock-prediction
 ```
 
-**2. 安装依赖。** 本地运行使用 Python 3.12、uv（已验证版本 0.13.6）和 CPU。先按系统选择 [uv 安装方法](https://docs.astral.sh/uv/getting-started/installation/)，打开终端检查 uv，再在仓库根目录执行：
+**2. 安装依赖。** 本地运行使用 Python 3.12、uv（已验证版本 0.13.6）和 CPU。先按系统选择 [uv 安装方法](https://docs.astral.sh/uv/getting-started/installation/)，再在源码根目录执行：
 
 ```bash
 uv --version
 uv sync --frozen
 ```
 
-uv 按 [.python-version](.python-version) 选择 Python 3.12、创建 `.venv` 并按照 [uv.lock](uv.lock) 安装依赖。模型使用 scikit-learn 与 LightGBM，数据和数值计算使用 pandas、NumPy 和 SciPy，行情采集使用 yfinance，图表使用 Matplotlib。完整依赖及版本约束见 [pyproject.toml](pyproject.toml)。
+uv 按 [.python-version](.python-version) 选择 Python 3.12、创建 `.venv`，按照 [uv.lock](uv.lock) 安装依赖；之后 `uv run --frozen` 会使用这个环境。模型使用 scikit-learn 与 LightGBM，数据和数值计算使用 pandas、NumPy 和 SciPy，行情采集使用 yfinance，图表使用 Matplotlib。完整依赖及版本约束见 [pyproject.toml](pyproject.toml)。
 
 **3. 运行两个模型。** 在同一终端执行：
 
 ```bash
-uv run --frozen python notebooks/lesson_runner.py --lesson stage3 --step official_candidates --output artifacts/quickstart.json
+uv run --frozen python main.py
 ```
 
-**4. 查看预测。** 用文本编辑器打开生成的 `artifacts/quickstart.json`。在 `data.rows` 中，每行的 `target` 是合成目标收益，`ridge` 和 `lightgbm` 是两个模型对同一样本的预测。`data.reports` 给出各模型的均方误差，`data.weekly_metrics` 给出按周计算的 Rank IC。再次运行时给 `--output` 换一个文件名即可保留两次记录。
+终端会显示两种模型在合成数据上的预测与评价摘要；默认不保存实验结果文件。需要保留逐行预测和指标时，显式指定输出：
+
+```bash
+uv run --frozen python main.py demo --output artifacts/quickstart.json
+```
+
+打开 `artifacts/quickstart.json`：`data.rows` 的 `target` 是合成目标收益，`ridge`、`lightgbm` 是同一样本的两个预测；`data.reports` 保存模型误差，`data.weekly_metrics` 保存逐周 Rank IC 等指标。输出路径已存在时会拒绝覆盖，再次保存请换一个文件名。这个小例子用于运行和核对模型接口，不生成正式股票池、开发选择或冻结模型包。
+
+**4. 查看正式命令与实验计划。** 下列命令不获取行情、不拟合模型：
+
+```bash
+uv run --frozen python main.py --help
+uv run --frozen python main.py validate --help
+uv run --frozen python main.py plan-validation
+uv run --frozen python main.py plan-posttraining
+```
+
+`main.py <子命令>` 转发到同一套 [stockrank CLI](src/stockrank/cli.py)，也可使用安装后的 `uv run --frozen stockrank <子命令>` 或 `uv run --frozen python -m stockrank.cli <子命令>`；参数和正式研究规则一致。
 
 ### 从哪里读主代码
 
-| 想核对什么 | 从哪里开始 |
+| 文件或目录 | 职责与阅读入口 |
 | --- | --- |
-| 两个模型怎样拟合与预测 | [models.py](src/stockrank/models.py) 的 `fit_model` 调用 scikit-learn 的 Ridge 和 LightGBM；[metrics.py](src/stockrank/metrics.py) 计算 Rank IC 和 MSE。 |
-| 15 个特征怎样生成，怎样避免未来信息进入训练 | [features.py](src/stockrank/features.py) 计算特征，[splits.py](src/stockrank/splits.py) 划分时间窗口，[preprocessing.py](src/stockrank/preprocessing.py) 用训练段拟合预处理参数。 |
-| 正式实验从哪里启动，怎样选参数和最终训练 | [cli.py](src/stockrank/cli.py) 提供命令行入口；[validation.py](src/stockrank/validation.py) 的 `run_validation` 执行四轮验证，[final_fit.py](src/stockrank/final_fit.py) 的 `fit_final_models` 重训选定规格。 |
-| Powell 扩展与含成本回测怎样实现 | [后训练模块](src/stockrank/posttraining) 保留对照组、SPSA 和策略梯度的实现，[回测模块](src/stockrank/backtest) 将排序转为交易、成本和净值。 |
+| [main.py](main.py) | 根目录执行入口：默认双模型示例，或转交正式子命令。 |
+| [configs/](configs/) | 冻结的 50 股名单、来源记录、开发期数据获取配置。使用 [development.yaml](configs/development.yaml) 时不重新筛选股票。 |
+| [src/stockrank/](src/stockrank/) | 核心研究实现。[models.py](src/stockrank/models.py) 封装官方模型，[metrics.py](src/stockrank/metrics.py) 计算指标，[validation.py](src/stockrank/validation.py) 执行固定搜索，[final_fit.py](src/stockrank/final_fit.py) 最终重训。 |
+| [features.py](src/stockrank/features.py)、[splits.py](src/stockrank/splits.py)、[preprocessing.py](src/stockrank/preprocessing.py) | 特征、时间边界与训练段预处理；解释每条训练输入从哪里来。 |
+| [posttraining/](src/stockrank/posttraining)、[backtest/](src/stockrank/backtest)、[reproduction/](src/stockrank/reproduction) | Powell 扩展、交易成本账本、联合冻结、受控测试和报告复现。 |
+| [notebooks/](notebooks/README.md) | 8 个阶段 Notebook 和 1 个总工作台，组织输入、实验/核验、图表与输出；核心算法仍调用 `src`。 |
+| [docs/](docs/) | 研究协议、工程指南、知识讲义、课程交付与实际验收记录。行情、模型和完整运行产物另存于 Git 忽略目录。 |
 
-### 复现时运行哪个入口
+源码 ZIP 可以运行上述双模型示例，但通常不包含 `.git`、原行情或模型产物。正式联合冻结、受控测试和复现需要可核验的 Git commit、干净工作树、`uv.lock` 和完整来源包，应使用保留 Git 历史的 checkout；不能用缺失的版本信息代替冻结依据。Notebook 启动同样会读取 Git 状态。Windows 用户可用 WSL；完整测试获取使用 Linux/macOS 文件锁。
 
-| 想复现的内容 | 运行入口与操作 | 能看到的结果 |
-| --- | --- | --- |
-| 两个模型的拟合与验证示例 | 上面的命令可在解压的源码目录运行。在 Colab 中逐格核验同一模型接口，可打开 [03 模型与验证](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/03_models_validation.ipynb)，选择 **代码执行程序 → 全部运行**。 | 合成样本上的预测、误差和周度排名指标，以及 Notebook 中的手算和图解。 |
-| 从训练到报告的完整合成流程 | 在 Colab 打开 [07 冻结与复现](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/07_freeze_reproduction.ipynb)，保留默认参数，运行全部单元。该本会实际执行两轮合成实验，比 03 耗时更长。 | 冻结记录、测试评价、回测、报告表图与独立重训对照。 |
-| 真实行情实验 | 在记录的 Git 提交上打开[总工作台](notebooks/colab_workflow.ipynb)，选 `MODE="existing"` 并填入与该次实验哈希匹配的开发快照目录，依次运行第 1–10 节，记下面板、快照和四折目录。随后从项目根目录用下面的 CLI 训练。 | 主线和扩展的开发选择记录，之后按冻结协议生成 2024–2025 留出测试结果。仓库保留了真实开发行情的审计记录，正式市场模型成绩待实跑。 |
+### 从固定开发数据到训练：纯代码流程
 
-Colab 可使用 CPU 运行时，Notebook 的启动单元会安装项目依赖。首次从私有仓库克隆时，在隐藏输入框中提供本仓库的只读凭据。在本地 Jupyter 运行这些 Notebook 时，使用包含 `.git` 的克隆目录和独立于项目 `.venv` 的 Notebook 内核。[Notebook 启动说明](notebooks/README.md#在-colab-或本地打开)
+以下各步均在源码根目录运行，不依赖先执行 Notebook。将 `SNAPSHOT_DIR`、`PANEL_DIR`、`FOLDS_DIR` 等占位文字替换为对应命令打印的**实际完整目录**；这些不是固定文件名，也不是父目录。每次生成的包保留独立运行编号。
 
-**真实数据的训练命令。** 正式留出数据的访问日志使用 Linux/macOS 文件锁；Windows 用户可在 WSL 的 Linux 环境或 Colab 中运行完整流程。将下例中的 `FOLDS_DIR`、`PANEL_DIR`、`SNAPSHOT_DIR` 替换为总工作台打印的实际目录。第一条命令执行主线 192 次开发验证拟合，第二条在同一开发面板上运行 Powell 扩展。
+**1. 准备并核验开发快照。** 有原归档时，恢复包含 `manifest.json` 及其登记文件的完整快照，先核对 manifest SHA-256 与历史登记，再离线核验：
 
 ```bash
-uv run --frozen stockrank validate --folds "FOLDS_DIR"
-uv run --frozen stockrank validate-posttraining --panel "PANEL_DIR" --source-snapshot "SNAPSHOT_DIR"
+uv run --frozen python main.py verify-data --snapshot "SNAPSHOT_DIR"
 ```
 
-保留两条命令输出的验证包路径。按照[正式运行指南第 3–7 节](docs/reproduction_report_guide.md#3-从开发选择到联合冻结)，依次运行 `freeze`、`fit-final` 和 `fit-final-posttraining`、`bind-final-models`、`build-holdout-panel`、`evaluate-test` 和 `build-report-assets`。复核报告时，从产物包中的 `tables/T4.csv` 查看两模型的配对 Rank IC，从 `tables/T5.csv` 查看含交易成本的回测结果。若原始快照无法取得，重新下载会建立新数据版本，须重新完成开发验证。[数据恢复说明](docs/learning/02_data_and_cleaning.md#29-恢复旧快照与建立新数据版本)
+若原归档不可得并已决定建立新数据版本，才显式执行下面的联网命令；随后对它打印的新目录运行上述 `verify-data`：
+
+```bash
+uv run --frozen python main.py prepare-data --config configs/development.yaml
+```
+
+此配置复用 `configs/universe.csv` 的 50 股，获取 2015-01-01 至 2024-01-01（右端不含）的开发行情。新下载不等于恢复原快照，也不需要先运行三股可行性配置或重新筛选股票。审计失败应检查 `audit.md` 和失败记录，不替换失败股票凑齐名单。[原归档与新版本的区别](docs/learning/02_data_and_cleaning.md#29-恢复旧快照与建立新数据版本)
+
+**2. 构建周度面板与四折输入。** 数据核验通过后依次运行；`build-panel` 默认使用仓库内匹配的股票池与 metadata：
+
+```bash
+uv run --frozen python main.py build-panel --snapshot "SNAPSHOT_DIR"
+uv run --frozen python main.py verify-panel --panel "PANEL_DIR"
+uv run --frozen python main.py prepare-folds --panel "PANEL_DIR"
+uv run --frozen python main.py verify-folds --folds "FOLDS_DIR"
+```
+
+默认输出分别位于 `data/panels/<run-id>` 与 `data/folds/<run-id>`。这些步骤计算特征、标签、分区与训练段预处理，不拟合预测模型。若恢复的是原面板，可核验其来源后直接准备 folds。
+
+**3. 执行主线与 E 开发验证。** 正式实验从相同开发数据开始：第一条拟合主线 192 项固定任务，第三条运行完整登记的 E 网格、种子与预算。用各次输出目录执行对应核验：
+
+```bash
+uv run --frozen python main.py validate --folds "FOLDS_DIR"
+uv run --frozen python main.py verify-validation --validation "MAIN_VALIDATION_DIR"
+uv run --frozen python main.py validate-posttraining --panel "PANEL_DIR" --source-snapshot "SNAPSHOT_DIR"
+uv run --frozen python main.py verify-posttraining --run "E_VALIDATION_DIR"
+```
+
+真实来源不使用 `--teaching`；该缩减预算开关仅接受明确的合成输入。主线/E 开发包必须关联同一面板与快照，完整保留候选、失败和选择依据。`demo` 的 JSON 不能作为这里的输入。
+
+**4. 联合冻结、最终拟合、测试与报告。** 保留两个验证包路径，按[正式运行指南第 3–7 节](docs/reproduction_report_guide.md#3-从开发选择到联合冻结)继续调用 `main.py` 的同名子命令：`freeze` → `fit-final` / `fit-final-posttraining` → `bind-final-models` → `build-holdout-panel` → `evaluate-test` → `build-report-assets`，再按需要执行 `compare-reproduction`。指南中的 `python -m stockrank.cli` 与根入口接收相同参数。测试快照的读取或获取必须经过冻结、绑定及访问登记，不能把开发配置日期改到 2024—2025 代替此流程。
+
+报告包中的 `tables/T4.csv` 保留两模型的配对 Rank IC，`tables/T5.csv` 保留含成本回测结果；保存加载与独立重训分别比较。完整流程仍待真实行情实跑，仓库现有合成证据不能当作市场成绩。
+
+### 可选：用 Colab / Jupyter 逐步查看
+
+需要逐格执行和图表时，可打开 [03 模型与验证](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/03_models_validation.ipynb) 核对同一模型接口，或打开 [07 冻结与复现](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/07_freeze_reproduction.ipynb) 运行两轮完整合成流程。后者包含实际合成拟合，耗时更长。各本输入范围和输出见下方 [Colab / Jupyter 分步入口](#colab--jupyter-分步入口)。
+
+总工作台可代为准备数据、面板和 folds：已有固定快照选 `MODE="existing"`，显式新下载选 `MODE="download"` 并设置 `ALLOW_DOWNLOAD=True`；打印的目录可交给上述相同 CLI。Colab 启动单元安装依赖，私有仓库克隆使用隐藏输入的只读凭据。本地 Jupyter 使用保留 `.git` 的 checkout 和独立于项目 `.venv` 的内核。[Notebook 启动说明](notebooks/README.md#在-colab-或本地打开)
 
 ## 作业交付与进度
 
@@ -130,7 +183,7 @@ Notebook 使用 uv 准备 Python 3.12 项目虚拟环境，通过子进程执行
 ## 小样本下载与审计
 
 ```bash
-python -m stockrank.cli prepare-data --config configs/base.yaml
+uv run --frozen python main.py prepare-data --config configs/base.yaml
 ```
 
 默认下载 AAPL、MSFT、TSLA 的 **2020-01-01 至 2021-01-01（不含）** 日频行情，覆盖拆股、分红场景。这三只股票仅用于数据接口检查，不是正式研究股票池；配置层拒绝把 2024–2025 封存测试期设为下载区间。yfinance 获取时区时可能另取最新日的辅助 chart 响应；该响应保留在原始记录中，不进入指定期间的数据表，详见测试集接触记录。
@@ -153,7 +206,7 @@ data/snapshots/<run-id>/
 这些文件设为只读；再次下载不会覆盖旧快照。行情和含 Cookie 的本地缓存位于已忽略的 `data/` 下，不提交 Git。可离线检查已有快照，而不重新下载：
 
 ```bash
-python -m stockrank.cli verify-data --snapshot data/snapshots/<run-id>
+uv run --frozen python main.py verify-data --snapshot data/snapshots/<run-id>
 ```
 
 退出码：`0` 表示自动检查通过；`1` 表示配置、文件或哈希错误；`2` 表示下载失败或数据需要核查。部分股票失败也会保留其他股票的成功结果，但整次获取不会被标成成功。自动检查通过不等于已独立确认全部公司行动口径。
@@ -214,10 +267,10 @@ finance.yahoo.com
 
 ```bash
 # 先从原归档恢复完整目录，再把占位路径替换为实际目录；这些命令不下载
-python -m stockrank.cli verify-data --snapshot data/snapshots/<已恢复的开发快照>
-python -m stockrank.cli verify-panel --panel data/panels/<已恢复的原面板>
+uv run --frozen python main.py verify-data --snapshot data/snapshots/<已恢复的开发快照>
+uv run --frozen python main.py verify-panel --panel data/panels/<已恢复的原面板>
 # 没有原面板但有相同快照时，可重建为一个新目录，并记录生成代码版本
-python -m stockrank.cli build-panel --snapshot data/snapshots/<已恢复的开发快照>
+uv run --frozen python main.py build-panel --snapshot data/snapshots/<已恢复的开发快照>
 ```
 
 **当前输入前提。** 数据目录被 Git 忽略。2026-11-25 自检时，原选池快照、50 股开发快照和原面板均未在当前工作区恢复；现存三股小样本不能替代它们。原开发快照标识为 `20261113T212108050995Z-cac9ea5d`，原面板标识为 `20261113T212250221441Z-de7655c4`；以 [panel_audit.json](docs/panel_audit.json) 登记的 manifest SHA-256 核对，而非只看目录名称。`verify-data` 检查包内完整性后，还须确认 manifest 哈希与原登记相同。完整恢复步骤和重新采集的区别见[第 2 章 §2.9](docs/learning/02_data_and_cleaning.md#29-恢复旧快照与建立新数据版本)。
@@ -229,8 +282,8 @@ python -m stockrank.cli build-panel --snapshot data/snapshots/<已恢复的开�
 以下命令要求已有通过审计及哈希检查的开发面板，不会下载行情或训练模型：
 
 ```bash
-python -m stockrank.cli prepare-folds --panel data/panels/<panel-id>
-python -m stockrank.cli verify-folds --folds data/folds/<run-id>
+uv run --frozen python main.py prepare-folds --panel data/panels/<panel-id>
+uv run --frozen python main.py verify-folds --folds data/folds/<run-id>
 ```
 
 每次生成新的只读目录，保留输入面板副本、来源哈希、四轮全部行的分区/排除理由，以及各特征组的截尾阈值和标准化状态。按纽约时间和入场年份分区，训练标签须在验证年开始前成熟；验证只保留完整处于该年的持有期。有合格特征但缺失标签的验证行仍可预测，缺失记录不会消失。40 股门槛继续控制排名评价，不用于删减监督训练行。
@@ -249,10 +302,10 @@ X_valid = fold.x_validation  # 对应 fold.validation；其中标签可能缺失
 
 ```bash
 # 无需数据，不拟合模型：核对固定预算
-python -m stockrank.cli plan-validation
+uv run --frozen python main.py plan-validation
 # 目前仅用明确的合成分区包检查执行流程
-python -m stockrank.cli validate --folds data/folds/<synthetic-fold-id> --output-dir artifacts/validation
-python -m stockrank.cli verify-validation --validation artifacts/validation/<run-id>
+uv run --frozen python main.py validate --folds data/folds/<synthetic-fold-id> --output-dir artifacts/validation
+uv run --frozen python main.py verify-validation --validation artifacts/validation/<run-id>
 ```
 
 每个模型 × 特征组各8个固定候选，4轮共192次拟合。Ridge使用 `alpha=n_train*lambda`；LightGBM使用固定CPU参数，无early stopping。候选用共同股票与周次评价，按四折合并后的周等权Rank IC选择；近似平局按协议优先较简单配置。任何一折失败或任一共同周预测常数会使候选不可选，每个年度都须至少有一个共同可评价周。
@@ -264,9 +317,9 @@ python -m stockrank.cli verify-validation --validation artifacts/validation/<run
 以下示例用于合成工程检查。正式研究已有完整入口，但必须先核验真实开发数据、完成主线和 E 开发选择、执行 `freeze`，再运行两条最终拟合并 `bind-final-models`；这些单模块命令不代替联合流程。
 
 ```bash
-python -m stockrank.cli fit-final --validation artifacts/validation/<synthetic-run-id>
-python -m stockrank.cli verify-final-models --models artifacts/final_models/<run-id>
-python -m stockrank.cli predict --models artifacts/final_models/<run-id> --panel data/panels/<synthetic-panel-id>
+uv run --frozen python main.py fit-final --validation artifacts/validation/<synthetic-run-id>
+uv run --frozen python main.py verify-final-models --models artifacts/final_models/<run-id>
+uv run --frozen python main.py predict --models artifacts/final_models/<run-id> --panel data/panels/<synthetic-panel-id>
 ```
 
 `fit-final` 先由 `verify_selection` 对照原始开发面板与保留预测重算周指标、48 个候选汇总和六个胜者，检查有效性及平局规则，不只信任 `selection.json` 或文件哈希。它不重新搜索参数：从同一完整面板选入场为纽约时间 2016—2023 年、退出/成熟/可用时刻均严格早于 2024-01-01 的合格监督行；内部跨年持有期可以保留，不能拼接四折训练表。跨入 2024 的空标签行留在排除记录中，40 股排名门槛不删减监督训练行。

@@ -181,7 +181,7 @@ LightGBM 还使用直方图候选、叶子优先生长、最小样本/Hessian �
 
 ## 8. 从机制例子回到正式接口
 
-`official_candidates` 创建 240 个训练、80 个验证样本，4 列仅借用 F1 名称。数值由固定随机种子直接生成，**不是从股票 OHLCV 提取的特征**，不存在真实收益或真实证券。预处理用项目的 `FoldPreprocessor`；模型拟合用 `models.fit_model`；不再手写正式 Ridge 或 LightGBM。
+运行根目录的 `uv run --frozen python main.py`，或运行阶段 3 Notebook 的 `official_candidates` 单元，两者都调用 [demo.py](../../src/stockrank/demo.py) 的 `model_example()`。这个算例创建 240 个训练、80 个验证样本，4 列仅借用 F1 名称。数值由固定随机种子直接生成，**不是从股票 OHLCV 提取的特征**，不存在真实收益或真实证券。预处理用项目的 `FoldPreprocessor`；模型拟合用 `models.fit_model`；不再手写正式 Ridge 或 LightGBM。
 
 | 环节 | 具体调用与边界 |
 | --- | --- |
