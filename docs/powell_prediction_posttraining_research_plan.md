@@ -157,11 +157,11 @@ Powell §12.1 也将参数搜索作为一个序贯问题。对应本研究：
 
 在阶段 A 上使用 Ridge：
 
-$$
+```math
 (b_0,\beta_0)=\arg\min_{b,\beta}
 \frac{1}{m_A}\sum_{j\in A}(y_j-b-x_j^\top\beta)^2
 +\lambda\|\beta\|_2^2.
-$$
+```
 
 截距不惩罚。`scikit-learn` 的求和损失对应 `alpha = m_A * lambda`。保留原计划的 8 个 lambda 候选：`1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 1e-1, 1, 10`。
 
@@ -216,12 +216,12 @@ $$
 
 参考策略是同一个初始化及同一个 sigma。定义每股票平均 KL：
 
-$$
+```math
 K_k(\theta)=\frac{1}{N_k}
 D_{\mathrm{KL}}(\pi_\theta(\cdot\mid S_k)\|\pi_{\theta_0}(\cdot\mid S_k))
 =\frac{\|\mu_\theta(X_k)-\mu_{\theta_0}(X_k)\|_2^2}
 {2N_k\sigma_a^2}.
-$$
+```
 
 除以 `N_k` 是本计划的归一化选择；这不是未经归一化的联合 KL。它约束训练状态上的评分偏移，不保证未来状态的预测必然稳定，也不等于完整贝叶斯推断。
 
@@ -289,11 +289,11 @@ $$
 
 固定方差 Gaussian 的联合 log probability 为各有效股票 log probability 的**总和**：
 
-$$
+```math
 \log\pi_\theta(a\mid S)
 =-\frac{\|a-\mu_\theta(X)\|_2^2}{2\sigma_a^2}
 -\frac{N}{2}\log(2\pi\sigma_a^2).
-$$
+```
 
 由此得到：
 

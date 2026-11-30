@@ -24,12 +24,12 @@
 
 ## 4.2 Ridge 学习什么
 
-设一行特征为 $x_j$，目标收益为 $y_j$。线性预测为 $b+x_j^T\beta$，其中 b 是截距，$\beta$ 是各特征系数。Ridge 求解：
+设一行特征为 $x_j$，目标收益为 $y_j$。线性预测为 $b+x_j^T\beta$，其中 b 是截距， $\beta$ 是各特征系数。Ridge 求解：
 
-$$
+```math
 \min_{b,\beta}\frac1n\sum_{j=1}^n(y_j-b-x_j^T\beta)^2
 +\lambda\|\beta\|_2^2.
-$$
+```
 
 第一项要求拟合收益；第二项惩罚过大的系数，减少模型为解释噪声而产生的剧烈变化。截距不惩罚。增大 lambda 通常使系数收缩，但不会保证未来表现一定更好。
 
@@ -37,7 +37,7 @@ $$
 
 ## 4.3 从最小化目标到矩阵解
 
-令 $X_c=X-\bar X$、$y_c=y-\bar y$，先中心化以分离不受惩罚的截距。对系数求导并令其为零：
+令 $X_c=X-\bar X$、 $y_c=y-\bar y$，先中心化以分离不受惩罚的截距。对系数求导并令其为零：
 
 $$
 (X_c^TX_c+n\lambda I)\hat\beta=X_c^Ty_c,
@@ -79,10 +79,10 @@ print("Ridge matrix solution matches scikit-learn")
 
 假设误差服从方差为 $\sigma^2$ 的高斯分布，系数先验为 $N(0,\tau^2I)$。最大化后验等价于最小化负对数后验，忽略与参数无关的常数后得到：
 
-$$
+```math
 \sum_j(y_j-b-x_j^T\beta)^2+
 \frac{\sigma^2}{\tau^2}\|\beta\|_2^2.
-$$
+```
 
 因此求和损失口径的 alpha 对应 $\sigma^2/\tau^2$，本项目平均损失口径的 lambda 对应 $\sigma^2/(n\tau^2)$。这是解释正则化的一组建模假设，不表示金融误差已经被证明独立且高斯；MAP 点估计也不等同于完整的后验预测分布。
 

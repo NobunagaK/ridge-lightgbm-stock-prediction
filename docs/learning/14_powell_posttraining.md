@@ -96,9 +96,9 @@ B 的 reward、联合 score、平均 KL 和 C-RANK 股票对全部使用同一�
 
 全 A 上的初始化目标为
 
-$$
+```math
 (b_0,\beta_0)=\arg\min_{b,\beta}\frac1{m_A}\|y-b\mathbf1-X\beta\|^2+\lambda\|\beta\|^2.
-$$
+```
 
 X 是 A 冻结变换后的 15 列，标签以小数收益计。官方 Ridge 使用误差和，因此 `alpha=m_A*lambda`；截距不惩罚。Ridge 的系数是预测变量，lambda 是选择的超参数，不能把两者混称为“权重”。
 
@@ -153,10 +153,10 @@ sigma 是人为固定的探索尺度，不是估计出来的市场波动率或�
 
 参考与当前策略共享方差。单股 Gaussian 的 KL 为均值差平方除以 `2 sigma²`；联合独立分布的 KL 对股票求和。项目再除以 N_k，定义每股票平均惩罚：
 
-$$
+```math
 K_k(\theta)=\frac{\|X_k(\theta-\theta_0)\|^2}{2N_k\sigma_a^2},
 \qquad \nabla K_k=\frac{X_k^TX_k(\theta-\theta_0)}{N_k\sigma_a^2}.
-$$
+```
 
 固定 b0 在两个均值相减时消去。初始 theta=theta0 时 KL 和其梯度都为零。它不是系数的普通欧氏距离：X 的方向和尺度决定哪些系数变化造成大的预测偏移；在 B 数据的零空间中，某些系数变化可能不产生 KL。
 
@@ -166,8 +166,10 @@ $$
 
 训练最大化
 
-$$J_B(\theta)=\frac1{|B_w|}\sum_k\{E[R_k(a)]-\beta_{KL}K_k(\theta)\},
-\quad\beta_{KL}\in\{0.01,0.10\}.$$
+```math
+J_B(\theta)=\frac1{|B_w|}\sum_k\{E[R_k(a)]-\beta_{KL}K_k(\theta)\},
+\quad\beta_{KL}\in\{0.01,0.10\}.
+```
 
 KL 是在训练上下文上的局部参考约束，不保证未来状态稳定，不是贝叶斯后验，也不证明政策改进。若 x 的分布发生变化，相同系数漂移可能产生完全不同的预测漂移。
 
@@ -186,7 +188,9 @@ delta_j 的倒数仍是 delta_j。平均 4 个方向后减去当前 theta 的解
 
 $$g_n=\frac14\sum_h\widehat g^{(h)}-\beta_{KL}\nabla\widehat K(\theta_n),\qquad
 \theta_{n+1}=\theta_n+\alpha_n\operatorname{clipnorm}(g_n,5),$$
-$$\alpha_n=\frac{a}{(n+10)^{0.602}},\quad c_n=\frac{0.05}{(n+1)^{0.101}},\quad a\in\{0.03,0.10\}.$$
+```math
+\alpha_n=\frac{a}{(n+10)^{0.602}},\quad c_n=\frac{0.05}{(n+1)^{0.101}},\quad a\in\{0.03,0.10\}.
+```
 
 n 从 0 开始。SPSA 不使用 Adam；恢复时重置 n 会改变下一步的 c 和 alpha。KL 使用解析梯度，不能把对当前点的惩罚又塞进奖励差分后重复扣除。
 
@@ -219,8 +223,10 @@ $$
 
 联合 log probability 为
 
-$$\log\pi_\theta(a|X)=-\frac{\|a-\mu_\theta(X)\|^2}{2\sigma_a^2}
--\frac{N}{2}\log(2\pi\sigma_a^2),$$
+```math
+\log\pi_\theta(a|X)=-\frac{\|a-\mu_\theta(X)\|^2}{2\sigma_a^2}
+-\frac{N}{2}\log(2\pi\sigma_a^2),
+```
 
 在固定已经采样的 a 下求偏导，得到
 
@@ -264,8 +270,10 @@ SE_j=\sqrt{\frac{1}{B(B-1)}\sum_b(G_{b,j}-\bar G_j)^2}.$$
 
 把教学奖励改成 `R(a)=−||a−y||²/N`，则
 
-$$J(\theta)=-\|\mu_\theta-y\|^2/N-\sigma_a^2,\qquad
-\nabla J=-2X^T(\mu_\theta-y)/N.$$
+```math
+J(\theta)=-\|\mu_\theta-y\|^2/N-\sigma_a^2,\qquad
+\nabla J=-2X^T(\mu_\theta-y)/N.
+```
 
 这个答案不依赖采样，可独立核验 score 和 LOO。它不能证明 Rank IC 优化一定成功，也不能用来声称随机更新胜过同目标的准确 Ridge 解。改变奖励的目的在于得到已知答案，正式算法仍使用登记的 Rank IC。
 
@@ -279,8 +287,10 @@ $$g_{loss}=-\widehat g_R+\beta_{KL}\nabla\widehat K.$$
 
 $$m_t=0.9m_{t-1}+0.1g_t,\quad v_t=0.999v_{t-1}+0.001g_t^2,$$
 $$\widehat m_t=m_t/(1-0.9^t),\quad\widehat v_t=v_t/(1-0.999^t),$$
-$$\theta_t=\theta_{t-1}-\eta\widehat m_t/(\sqrt{\widehat v_t}+10^{-8}),
-\qquad \eta\in\{0.001,0.003\}.$$
+```math
+\theta_t=\theta_{t-1}-\eta\widehat m_t/(\sqrt{\widehat v_t}+10^{-8}),
+\qquad \eta\in\{0.001,0.003\}.
+```
 
 平方、除法均按分量进行，epsilon 在开根号之后，weight decay 为零。Adam 的 t 从第一步的 1 开始，而 SPSA schedule 的 n 从 0 开始；两者进入恢复包时不能混用。
 
@@ -326,7 +336,9 @@ C-SUP 保存的策略以自己的监督系数为参考，因此对自身的 KL �
 
 设两只股票真实顺序为第 1 只较高，确定性均值差为正数 Delta。固定 sigma 下，动作差服从 `N(s Delta,2 sigma²)`，两股 Rank IC 只有 ±1，因此放大正数 s 后
 
-$$E[IC]=2\Phi\!\left(\frac{s\Delta}{\sqrt2\sigma}\right)-1.$$
+```math
+E[IC]=2\Phi\!\left(\frac{s\Delta}{\sqrt2\sigma}\right)-1.
+```
 
 取 Delta=0.3、sigma=0.3：
 

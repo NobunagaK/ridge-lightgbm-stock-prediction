@@ -48,7 +48,7 @@ $$
 
 ## 8.2 实验二：负 MSE 的 Gaussian 策略梯度有已知答案
 
-固定一个合成截面，$X$ 为三行两列特征，$\mu=X\theta$，动作 $a\sim N(\mu,\sigma^2I)$，奖励为负的平均平方误差：
+固定一个合成截面， $X$ 为三行两列特征， $\mu=X\theta$，动作 $a\sim N(\mu,\sigma^2I)$，奖励为负的平均平方误差：
 
 $$
 R(a)=-\frac1N\sum_i(a_i-y_i)^2.
@@ -56,10 +56,10 @@ $$
 
 由于噪声均值为 0、方差固定：
 
-$$
+```math
 J(\theta)=-\frac1N\|X\theta-y\|^2-\sigma^2,
 \qquad \nabla J=-\frac2N X^T(X\theta-y).
-$$
+```
 
 这提供不依赖 Monte Carlo 的答案。另一种估计方式用联合 Gaussian 的 score：
 
@@ -89,10 +89,10 @@ $$
 
 参考策略与当前策略具有相同的固定方差，令 $\mu_0=X\theta_0$。每股票平均 KL 为：
 
-$$
+```math
 D(\theta)=\frac{\|X\theta-X\theta_0\|^2}{2N\sigma^2},
 \qquad \nabla D=\frac{X^TX(\theta-\theta_0)}{N\sigma^2}.
-$$
+```
 
 代码检查参考点 KL 为 0，并用逐坐标中心差分核对解析梯度。最大化 `reward - beta_KL * D` 时，要从奖励梯度中**减去** KL 梯度。平均 KL 与联合 Gaussian 的总 KL 相差 N 倍，不可更名而保持同一个惩罚强度不变。
 

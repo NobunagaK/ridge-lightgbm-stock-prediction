@@ -157,8 +157,8 @@ Ridge 的课程来源是**第 3 周第 19 页**，第 2 周提供回归基础。
 
 - `signal_time = s_k`：第 k 个 ISO 周最后一个交易日的收盘时点。
 - `entry_time = e_k`：`s_k` 后首个交易日开盘。
-- `exit_time = e_{k+1}`：下一个周度信号对应的下一交易日开盘。
-- `feature_time_max <= s_k < e_k < e_{k+1}`。
+- `exit_time` $= e_{k+1}$：下一个周度信号对应的下一交易日开盘。
+- `feature_time_max` $\le s_k \lt e_k \lt e_{k+1}$。
 
 股票 i 的标签为：
 

@@ -96,10 +96,10 @@ A/B/V membership 至少记录 `row_id`、入场/退出/成熟时间、归属、�
 
 令 `x` 为按 A 冻结参数截尾和标准化后的 15 维向量，初始化求解
 
-$$
+```math
 (b_0,\beta_0)=\arg\min_{b,\beta}
 \frac{1}{m_A}\sum_{j\in A}(y_j-b-x_j^\top\beta)^2+\lambda\|\beta\|_2^2.
-$$
+```
 
 截距不惩罚；调用现有 `models.fit_model` 时对应 `alpha=m_A*lambda`，不能在样本量变化后仍机械使用旧 alpha。训练集上的最小 MSE 目标与之后的排序目标不同，不能宣称在同一数据、同一 Ridge 目标上显著优于其精确最优解。
 
@@ -139,18 +139,18 @@ $$
 
 同方差参考策略的**每股票平均 KL**及梯度为
 
-$$
+```math
 K_k(\theta)=\frac{\|X_k(\theta-\theta_0)\|^2}{2N_k\sigma_a^2},\qquad
 \nabla K_k=\frac{X_k^\top X_k(\theta-\theta_0)}{N_k\sigma_a^2}.
-$$
+```
 
 KL 的 `1/N_k` 是登记的归一化选择。它约束训练状态的评分偏移，不保证未来排名稳定，也不是完整贝叶斯后验推断。PG/SPSA 共同最大化
 
-$$
+```math
 J_B(\theta)=\frac{1}{|B_w|}\sum_{k\in B_w}
 \left[\mathbb E R_k(a,y)-\beta_{KL}K_k(\theta)\right],
 \quad \beta_{KL}\in\{0.01,0.10\}.
-$$
+```
 
 监督 Ridge 对股票—周行等权，E 对周等权；股票数量不同的周因此有不同的相对行权重，应明确解释。正式评价使用确定性 `mu`，MSE/MAE 使用 `y_hat`，禁止最终测试加采样噪声或重估缩放/截距。
 
@@ -181,11 +181,11 @@ $$
 
 先平均方向并加入当前参数处解析 KL 梯度，再对**整个更新方向**做 L2 范数上限 5 的裁剪；使用梯度上升
 
-$$
+```math
 \theta_{n+1}=\theta_n+\alpha_n\operatorname{clipnorm}(g_n,5),\quad
 \alpha_n=\frac{a}{(n+10)^{0.602}},\quad
 c_n=\frac{0.05}{(n+1)^{0.101}},\quad a\in\{0.03,0.10\}.
-$$
+```
 
 `n` 从 0 开始，恢复不能重置。SPSA 不使用 Adam。有限扰动梯度有近似偏差；若正负动作几乎从不改变排名，记录非零差分比例、梯度和系数变化，不能用“代码没有报错”解释为有效优化。
 

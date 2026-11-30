@@ -64,8 +64,10 @@ MAE_k=\frac1{N_k}\sum_i|\hat y_i-y_i|.$$
 
 E 使用两列：
 
-$$score\_norm=\mu_\theta=b_0/d_0+X\theta,\qquad
-y\_pred\_return=d_0\mu_\theta.$$
+```math
+score\_norm=\mu_\theta=b_0/d_0+X\theta,\qquad
+y\_pred\_return=d_0\mu_\theta.
+```
 
 Rank IC 使用 `score_norm`；MSE/MAE 使用 `y_pred_return`。d0>0 在精确数学中不改变排序，但浮点表示可能因大共同截距而产生并列，不能擅自换评分列。共享指标接口通过 `return_predictions` 单独接收收益预测，不先计算错误单位 MSE 再覆盖。
 
@@ -222,7 +224,9 @@ L=1 退化为逐周抽样，无法保留相邻周的共同变化；L 增大能�
 
 得到 B 个均值 `d_bar*` 后，置信水平 `1−alpha` 的百分位区间为
 
-$$[Q_{\alpha/2}(\bar d^*),Q_{1-\alpha/2}(\bar d^*)].$$
+```math
+[Q_{\alpha/2}(\bar d^*),Q_{1-\alpha/2}(\bar d^*)].
+```
 
 实现固定使用 `np.quantile(..., method="linear")`。例如已排序的五个教学重采样均值为 `[-0.02,0,0.01,0.03,0.08]`。为方便手算，取 80% 区间：10% 分位的位置是 `(5−1)×0.1=0.4`，在前两项之间插值得 −0.012；90% 位置是 3.6，在 0.03 与 0.08 之间插值得 0.06。区间为 `[-0.012,0.06]`。
 

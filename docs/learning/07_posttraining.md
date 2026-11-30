@@ -47,14 +47,14 @@ $$
 
 ## 7.4 为什么要对评分采样
 
-E-PG 和 E-SPSA 的训练阶段使用 Gaussian 动作：$a_k=\mu_\theta(X_k)+\sigma_a\epsilon_k$，其中固定 $\sigma_a=0.30$。一次奖励为当周评分与真实收益的 Rank IC。C-RANK 使用确定性成对损失，不采样 Gaussian 动作；C-FROZEN/C-SUP 也不执行这一步。
+E-PG 和 E-SPSA 的训练阶段使用 Gaussian 动作： $a_k=\mu_\theta(X_k)+\sigma_a\epsilon_k$，其中固定 $\sigma_a=0.30$。一次奖励为当周评分与真实收益的 Rank IC。C-RANK 使用确定性成对损失，不采样 Gaussian 动作；C-FROZEN/C-SUP 也不执行这一步。
 
 噪声给离散排序目标带来可优化的期望形式，但噪声尺度不是市场收益不确定性的估计。目标还包括相对于初始化策略的、按股票平均的 KL 惩罚：
 
-$$
+```math
 J_B(\theta)=\frac1{|B_w|}\sum_k\left[
 \mathbb E[R_k]-\beta_{KL}\frac{\|\mu_\theta(X_k)-\mu_{\theta_0}(X_k)\|^2}{2N_k\sigma_a^2}\right].
-$$
+```
 
 最终评价使用不加噪声的均值评分。把评分整体放大，可能提高带固定噪声动作的奖励，却不改变确定性排序；因此不能只看训练 reward 上升，还要看无噪声 Rank IC、尺度、KL 和 MSE。
 
@@ -78,7 +78,7 @@ g_{\mathrm{ascent}}=\widehat g_R-\beta_{KL}\nabla K(\theta),\qquad
 \nabla K(\theta)=\frac1{|B_w|}\sum_k\frac{X_k^TX_k(\theta-\theta_0)}{N_k\sigma_a^2}.
 $$
 
-代码采用等价的损失下降写法 `loss_gradient = -ascent + beta_kl * kl_gradient`，整体裁剪后按衰减步长更新；SPSA 不使用 Adam。如果已将 KL 放进两侧差分，再减一次解析 KL，就会重复惩罚。手算：某一坐标奖励上升梯度为 0.8、KL 梯度为 0.3、$\beta_{KL}=2$，合成上升方向是 $0.8-2\times0.3=0.2$，损失梯度为 −0.2；不是再次减 0.6 得到 −0.4。完整推导、四方向平均和预算对应见[第 14 章](14_powell_posttraining.md)。
+代码采用等价的损失下降写法 `loss_gradient = -ascent + beta_kl * kl_gradient`，整体裁剪后按衰减步长更新；SPSA 不使用 Adam。如果已将 KL 放进两侧差分，再减一次解析 KL，就会重复惩罚。手算：某一坐标奖励上升梯度为 0.8、KL 梯度为 0.3、 $\beta_{KL}=2$，合成上升方向是 $0.8-2\times0.3=0.2$，损失梯度为 −0.2；不是再次减 0.6 得到 −0.4。完整推导、四方向平均和预算对应见[第 14 章](14_powell_posttraining.md)。
 
 Powell §12.8 主要讨论离散动态规划及下游回报；本项目的评分不改变行情和标签可见性，因此可以固定周度上下文，直接推导单步完整反馈目标。设奖励没有额外的显式参数依赖，在允许交换积分与求导的条件下，由 $\nabla\pi=\pi\nabla\log\pi$ 得到似然比恒等式：
 
