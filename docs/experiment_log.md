@@ -439,3 +439,7 @@ GitHub 在提交 `eb034c8` 上完成锁文件、全量测试、教学机制和�
 - 依据[历史审计](panel_audit.json)复核，仓库中的冻结股票名单哈希一致。当前工作区、可检查的压缩归档、GitHub Release 和 Actions 产物均未找到匹配登记哈希的两份原始快照。恢复相同数据和采集新的开发版本的操作分别列在[数据讲义](learning/02_data_and_cleaning.md)。
 
 先行定向验证中，报告与误差计算的 51 项、执行身份与比较等相关 84 项检查通过。完整测试与构建的状态见[本分支运行记录](https://github.com/NobunagaK/ridge-lightgbm-stock-prediction/actions/workflows/tests.yml?query=branch%3Afix%2Fstage7-audit)。本轮使用合成数据；真实训练、真实留出期评价及 M1 独立重训各自留待正式运行。
+
+## 2026-11-30 · 第 17 章公式排版
+
+[第 17 章](learning/17_freeze_holdout_reproduction.md)的四处独立公式改用 GitHub 支持的数学块，五处行内手算表达式改用行内数学排版。逐一比对四个公式块的 LaTeX 正文与原版本一致，GitHub Markdown 接口识别出四个块级和五个行内数学元素。已复查 README、阶段计划、工程指南与 Notebook 导航，原入口仍指向同一章。
