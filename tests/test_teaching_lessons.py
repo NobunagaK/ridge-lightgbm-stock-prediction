@@ -34,8 +34,8 @@ def test_synthetic_steps_execute_their_mathematical_checks_offline(lesson, step,
 
 
 def test_budget_and_selection_demonstrations_do_not_fit_models(monkeypatch):
-    monkeypatch.setattr(stage3, "fit_model", forbidden)
-    monkeypatch.setattr(stage3.Ridge, "fit", forbidden)
+    monkeypatch.setattr("sklearn.linear_model.Ridge.fit", forbidden)
+    monkeypatch.setattr("lightgbm.LGBMRegressor.fit", forbidden)
     plan = stage3.run_step("validation_budget")
     assert plan["planned_fits"] == 192 and plan["executed_fits"] == 0
     assert plan["candidate_count"] == 48
