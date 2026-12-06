@@ -111,7 +111,7 @@ uv run --frozen python main.py verify-posttraining --run "E_VALIDATION_DIR"
 
 需要逐格执行和图表时，可打开 [03 模型与验证](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/03_models_validation.ipynb) 核对同一模型接口，或打开 [07 冻结与复现](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/07_freeze_reproduction.ipynb) 运行两轮完整合成流程。后者包含实际合成拟合，耗时更长。各本输入范围和输出见下方 [Colab / Jupyter 分步入口](#colab--jupyter-分步入口)。
 
-总工作台可代为准备数据、面板和 folds：已有固定快照选 `MODE="existing"`，显式新下载选 `MODE="download"` 并设置 `ALLOW_DOWNLOAD=True`；打印的目录可交给上述相同 CLI。Colab 启动单元安装依赖，私有仓库克隆使用隐藏输入的只读凭据。本地 Jupyter 使用保留 `.git` 的 checkout 和独立于项目 `.venv` 的内核。[Notebook 启动说明](notebooks/README.md#在-colab-或本地打开)
+总工作台可代为准备数据、面板和 folds。Colab 参数表单中，已有完整快照选 `MODE = "existing"` 并填写 `EXISTING_SNAPSHOT`；首次处理真实行情而没有旧快照时，选 `download` 并勾选 `ALLOW_DOWNLOAD`，无需自行下载再上传。打印的目录可交给上述相同 CLI。Colab 启动单元安装依赖，私有仓库克隆使用隐藏输入的只读凭据。本地 Jupyter 使用保留 `.git` 的 checkout 和独立于项目 `.venv` 的内核，直接编辑 Python 参数值。[Notebook 启动说明](notebooks/README.md#在-colab-或本地打开)
 
 ## 作业交付与进度
 
@@ -164,11 +164,15 @@ python -m pytest -q
 
 | 参数 | 默认值与用途 |
 | --- | --- |
-| `MODE` | `"synthetic"`：55 个虚构候选通过实际筛选代码选出 50 股，贯通审计、面板和四折预处理 |
-| `EXISTING_SNAPSHOT` | `""`：选择 `MODE = "existing"` 时，填写包含 manifest 和完整文件的正式 development 快照目录 |
-| `ALLOW_DOWNLOAD` | `False`：选择 `MODE = "download"` 且设为 `True`，才按 `configs/development.yaml` 获取新数据版本 |
+| `MODE` | Colab 下拉框：`synthetic` / `existing` / `download`；默认 `synthetic` 生成虚构候选并贯通审计、面板和四折预处理 |
+| `EXISTING_SNAPSHOT` | 文本框，默认空：选择 `existing` 时填写包含 manifest 和完整文件的 development 快照目录 |
+| `ALLOW_DOWNLOAD` | 复选框，默认不勾选：选择 `download` 且勾选后，才按 `configs/development.yaml` 获取新数据版本 |
 | `RUN_SYNTHETIC_VALIDATION` | `False`：默认只查看192次搜索计划；开启后仅允许明确的合成输入 |
-| `MOUNT_DRIVE` | `False`：需要在 Colab 交互授权并备份产物时再开启 |
+| `MOUNT_DRIVE` | 复选框，默认不勾选：需要读取 Drive 或备份产物时开启，并完成 Colab 交互授权 |
+
+选择后先运行参数单元格，再顺序执行后续步骤；表单选择不会自动启动计算。`REPO_REF` 仍为 `main`。本地 Jupyter 直接编辑原变量，例如 `MODE = "download"`、`ALLOW_DOWNLOAD = True`，布尔值不加引号。
+
+**没有旧的 50 股开发快照时，首次真实运行使用 `download`，勾选 `ALLOW_DOWNLOAD`，`EXISTING_SNAPSHOT` 留空；无需先上传行情。**保持股票池配置及 `RUN_SYNTHETIC_VALIDATION = False`，运行到第 10 节，核对并保存打印出的工程 ZIP 和运行摘要；ZIP 内含 `run/run_summary.json`。`MOUNT_DRIVE` 可选，未挂载也可以从 Colab 文件列表下载 ZIP。此步骤只处理 2015—2023 开发行情，不训练真实预测模型或打开留出期。
 
 Notebook 使用 uv 准备 Python 3.12 项目虚拟环境，通过子进程执行核心代码；无需把工程依赖装进 notebook 内核，也不需要 GPU。默认合成数据路径不访问 Yahoo，首次安装依赖和克隆仓库仍可能联网。真实模式使用冻结的 `configs/universe.csv`，不自动重选正式股票池；重新下载不等于复现已有快照。
 

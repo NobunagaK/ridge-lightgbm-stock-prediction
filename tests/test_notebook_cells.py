@@ -1,12 +1,15 @@
 """Execute notebook guards directly, without provisioning or network access."""
 
 import ast
+from datetime import datetime, timezone
 import json
 import os
 from pathlib import Path
+import re
 import sys
 import tempfile
 from types import SimpleNamespace
+from uuid import uuid4
 
 import pytest
 
@@ -24,6 +27,79 @@ def cell_source(marker):
 
 def forbidden(*args, **kwargs):
     pytest.fail("A notebook guard must stop before installation, downloads or acquisition")
+
+
+def parameter_cell():
+    document = json.loads(NOTEBOOK.read_text(encoding="utf-8"))
+    return next(cell for cell in document["cells"] if cell["cell_type"] == "code")
+
+
+def parameter_values():
+    namespace = {}
+    source = "".join(parameter_cell()["source"])
+    # Colab annotations must remain comments: an ordinary Jupyter kernel uses
+    # these exact assignments, without a form renderer or widget dependency.
+    exec(compile(source, str(NOTEBOOK) + ":parameters", "exec"), namespace)
+    return namespace
+
+
+def test_parameter_form_exposes_typed_controls_with_safe_defaults():
+    cell = parameter_cell()
+    assert cell.get("metadata", {}).get("cellView") == "form"
+    source = "".join(cell["source"])
+    annotations = dict(re.findall(
+        r"^\s*(\w+)\s*=.*?#\s*@param\s+(.+)$", source, flags=re.MULTILINE))
+    defaults = parameter_values()
+
+    assert json.loads(annotations["MODE"]) == ["synthetic", "existing", "download"]
+    assert defaults["MODE"] == "synthetic"
+    flags = ("ALLOW_DOWNLOAD", "MOUNT_DRIVE", "RUN_OFFLINE_TESTS", "DOWNLOAD_ZIP",
+             "RUN_SYNTHETIC_VALIDATION")
+    for name in flags:
+        assert re.search(r'\btype\s*:\s*[\"\']boolean[\"\']', annotations[name])
+        assert defaults[name] is False
+    assert re.search(r'\btype\s*:\s*[\"\']string[\"\']', annotations["EXISTING_SNAPSHOT"])
+    assert type(defaults["EXISTING_SNAPSHOT"]) is str
+    assert defaults["EXISTING_SNAPSHOT"] == ""
+
+
+def execute_run_settings(tmp_path, **overrides):
+    namespace = {
+        **parameter_values(), **overrides,
+        "Path": Path, "REPO": tmp_path, "IN_COLAB": False,
+        "datetime": datetime, "timezone": timezone, "uuid4": uuid4,
+        "json": json, "CODE_COMMIT": "synthetic-test-commit",
+        "CODE_BRANCH": "synthetic-test-branch", "WORKTREE_DIRTY": False,
+        "subprocess": SimpleNamespace(run=forbidden),
+    }
+    exec(compile(cell_source("RUN_DIR ="), str(NOTEBOOK) + ":run-directory", "exec"), namespace)
+    return namespace
+
+
+@pytest.mark.parametrize("mode,allow_download", [
+    ("synthetic", False), ("existing", False), ("download", True),
+])
+def test_form_mode_choices_preserve_runtime_settings(tmp_path, mode, allow_download):
+    snapshot = str(tmp_path / "已有快照") if mode == "existing" else ""
+    # The synthetic case uses the real first-run defaults without overrides.
+    overrides = {} if mode == "synthetic" else {
+        "MODE": mode, "ALLOW_DOWNLOAD": allow_download, "EXISTING_SNAPSHOT": snapshot,
+    }
+    namespace = execute_run_settings(tmp_path, **overrides)
+    settings = json.loads((namespace["RUN_DIR"] / "settings.json").read_text(encoding="utf-8"))
+    assert settings["mode"] == mode
+    assert settings["allow_download"] is allow_download
+    assert settings["run_synthetic_validation"] is False
+    assert settings["existing_snapshot"] == snapshot
+
+
+@pytest.mark.parametrize("mode,message", [
+    ("download", "ALLOW_DOWNLOAD=True"), ("unsupported", "MODE"),
+])
+def test_form_selection_still_requires_runtime_guards(tmp_path, mode, message):
+    with pytest.raises(ValueError, match=message):
+        execute_run_settings(tmp_path, MODE=mode)
+    assert not (tmp_path / "data").exists()
 
 
 def project_script(marker):

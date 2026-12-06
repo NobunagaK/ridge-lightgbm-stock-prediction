@@ -30,6 +30,10 @@
 - [Colab：阶段 7](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/07_freeze_reproduction.ipynb)
 - [Colab：总工作台](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb)
 
+总工作台第 1 节在 Colab 显示原生参数表单：`MODE` 下拉框提供 `synthetic` / `existing` / `download`，`ALLOW_DOWNLOAD` 和 `MOUNT_DRIVE` 是复选框，`EXISTING_SNAPSHOT` 是快照目录文本框。选好后先运行参数单元格；本地 Jupyter 则直接编辑相同的 Python 变量，布尔值写 `True` / `False`，不加引号。`REPO_REF` 保持 `main`。
+
+首次处理真实行情且没有旧的 50 股开发快照时，选 `download`、勾选 `ALLOW_DOWNLOAD`、将 `EXISTING_SNAPSHOT` 留空；程序使用已冻结股票池获取 2015—2023 行情，不需要先自行下载上传。保留 `RUN_SYNTHETIC_VALIDATION = False`，按顺序运行到第 10 节，审计通过后核对并保存工程 ZIP 和运行摘要（包内为 `run/run_summary.json`）。`MOUNT_DRIVE` 只在需要读取或备份 Drive 时开启，未挂载也能从 Colab 文件列表保存 ZIP；真实训练和留出期测试不在这一步执行。[工作台完整操作](../docs/learning/09_colab_workflow.md)
+
 私有仓库的页面授权与运行时 clone 是两个环节。若 Colab 无法直接打开，可从 GitHub 下载 `.ipynb` 后上传 Colab；克隆时仍需要本仓库 `Contents: Read` 的只读 token。Notebook 隐藏输入 token，通过临时 `GIT_ASKPASS` 传递，不写入 URL、配置或输出。已有 checkout 可以通过 `REPO_PATH` 指定，也会自动从当前目录向上寻找；不会自动 pull、切换分支或覆盖本地修改。`EXPECTED_COMMIT` 可固定需要复核的完整 SHA。
 
 九本 Notebook 的首次克隆和 Colab 链接均使用 `main`，包含 07 所需的冻结、测试与复现模块。05 和 08 第 17 步调用同一套阶段 5 统计接口。复现实验时，可用 `REPO_PATH` 指定已有 checkout，并用 `EXPECTED_COMMIT` 核对版本。已有 checkout 不会自动更新或切换。复核未合并的修复时，先从待审分支取得 Notebook；新克隆填写对应 `REPO_REF` 与提交 SHA，已有 checkout 则用 `REPO_PATH` 和 `EXPECTED_COMMIT` 核对实际版本。默认 `main` 入口保持稳定，不能把它的结果当作未合并分支的验收。

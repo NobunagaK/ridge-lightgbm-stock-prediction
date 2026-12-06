@@ -27,11 +27,17 @@ Notebook 通过子进程调用项目虚拟环境中的 Python，避免依赖 Col
 
 ## 9.2 第一次建议怎样运行
 
+在 Colab 中，第 1 节参数单元格使用原生表单：`MODE` 下拉选择 `synthetic`、`existing` 或 `download`，`ALLOW_DOWNLOAD` 与 `MOUNT_DRIVE` 用复选框设置，`EXISTING_SNAPSHOT` 用文本框填写。选好后运行参数单元格，再按顺序执行后续步骤；修改表单本身不会下载或计算。本地 Jupyter 仍直接编辑同一单元格里的 Python 变量值，没有 Colab 表单也可以运行。
+
 1. 从 `main` 打开或下载 [notebook](../../notebooks/colab_workflow.ipynb)，在 Colab 或已有的本地 Jupyter 中打开。
-2. 先读参数单元格，保留 `MODE = "synthetic"`、`ALLOW_DOWNLOAD = False`、`MOUNT_DRIVE = False`。
+2. 先读参数单元格，保留 `MODE = "synthetic"`，不勾选 `ALLOW_DOWNLOAD` 和 `MOUNT_DRIVE`。
 3. 执行仓库与 Python 环境准备。核对实际 checkout、Git commit、Python 版本及依赖检查输出。
 4. 按顺序执行数据、审计、面板、四折预处理和加载展示单元格。遇到异常先停在失败步骤，不跳过后继续生成成功摘要。
 5. 第8节同时观察训练前6行和验证 ret_5 两端极值，核对它们使用相同训练阈值；第9节默认只查看搜索计划。保存 `run_summary.json` 和本次输出 ZIP。通过后，再考虑已有真实快照或显式下载模式。
+
+**首次处理真实行情、手中没有旧的 50 股开发快照时：**选择 `MODE = "download"`，勾选 `ALLOW_DOWNLOAD`，将 `EXISTING_SNAPSHOT` 留空；`MOUNT_DRIVE` 只在需要读取 Drive 或备份产物时勾选。保持仓库的股票池路径及 `RUN_SYNTHETIC_VALIDATION = False`，按顶部顺序运行至第 10 节。程序按冻结的 50 股名单下载 2015—2023 开发行情，不需要自行下载再上传，也不需要先准备旧快照；这会建立一个新数据版本。
+
+审计及处理通过后，第 10 节会打印 ZIP 路径和 `run_summary.json` 路径；检查摘要中的 `synthetic = false`、`models_trained = false`、`holdout_accessed = false`，再保存 ZIP（其中包含 `run/run_summary.json`）。默认不自动触发浏览器下载，可从 Colab 文件列表保存，或设置 `DOWNLOAD_ZIP = True`。下载失败或审计未通过时，先检查该步骤的记录，不跳过错误生成成功摘要。
 
 当前总工作台默认 `REPO_REF = "main"`，与[Colab 直达入口](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb)一致；E 来源守卫已随工程合入主干。九本Notebook（01—08及总工作台）的默认 ref 与 Colab 入口统一为 `main`，入口见 [Notebook 导航](../../notebooks/README.md)。已有 checkout 不自动更新或切换，核对实际 commit，可用 `EXPECTED_COMMIT` 锁定；运行前核对所用版本是否包含对应接口与阶段步骤。
 
@@ -47,7 +53,7 @@ Notebook 通过子进程调用项目虚拟环境中的 Python，避免依赖 Col
 
 `EXISTING_SNAPSHOT` 默认是空字符串。使用 `existing` 时应填**包含 `manifest.json` 的快照目录**，目录内还需要清单列出的全部文件。随意准备一份 OHLCV CSV 不能替代已记录来源与哈希的完整快照；复制时也不能只拿走派生 CSV，遗漏审计和原始记录。
 
-开关使用 Python 布尔值，例如 `ALLOW_DOWNLOAD = True`，不能写成带引号的 `"True"` 或 `"False"`。Notebook 会拒绝字符串开关，防止把非空字符串误当成下载许可。需要运行完整离线测试时设置 `RUN_OFFLINE_TESTS = True`；测试会拟合小型合成模型以核对代码，不进行真实行情实验。
+Colab 复选框对应 Python 布尔值；在 Jupyter 直接编辑时，例如写 `ALLOW_DOWNLOAD = True`，不能写成带引号的 `"True"` 或 `"False"`。Notebook 会拒绝字符串开关，防止把非空字符串误当成下载许可。需要运行完整离线测试时设置 `RUN_OFFLINE_TESTS = True`；测试会拟合小型合成模型以核对代码，不进行真实行情实验。
 
 真实数据模式复用仓库已经冻结的 `configs/universe.csv`，不会在 Colab 中悄悄重选股票。若确需重新准备股票池，按[第 2 章](02_data_and_cleaning.md)的候选来源、2015 年筛选和名单冻结流程另行执行，并产生新来源记录。
 
