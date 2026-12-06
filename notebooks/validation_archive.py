@@ -55,7 +55,13 @@ def _source_inventory(root, purpose):
                 or not isinstance(checksum, str) or len(checksum) != 64
                 or any(c not in "0123456789abcdef" for c in checksum)):
             raise ValueError("Invalid validation manifest file registration")
-    if actual != {"manifest.json", *files}:
+    registered = {"manifest.json", *files}
+    if purpose == _PURPOSES["posttraining"]:
+        # E's native manifest excludes interrupted atomic-write temporaries.
+        # Only unregistered ordinary files qualify; links were rejected above.
+        actual = {relative for relative in actual
+                  if relative in registered or not PurePosixPath(relative).name.endswith(".tmp")}
+    if actual != registered:
         raise ValueError("Validation directory contains missing or unregistered files")
     expected = {**files, "manifest.json": hashlib.sha256(raw).hexdigest()}
     for relative, checksum in expected.items():

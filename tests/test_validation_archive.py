@@ -152,3 +152,53 @@ def test_another_publishers_lock_is_preserved(tmp_path):
     with pytest.raises(FileExistsError, match="active"):
         archive.backup_validation("mainline", root, directory)
     assert lock.is_dir() and output.read_bytes() == original
+
+
+def test_native_extension_manifest_excludes_unregistered_atomic_write_temporaries(tmp_path):
+    from stockrank.posttraining.artifacts import finish_manifest, verify_manifest
+
+    root = _package(tmp_path, "posttraining")
+    leftovers = [root / "selection.interrupted.tmp", root / "inputs" / "state.interrupted.tmp"]
+    for path in leftovers:
+        path.write_text("uncommitted partial content")
+    header = finish_manifest(root, "posttraining_development", "completed", mode="teaching")
+    assert verify_manifest(root, "posttraining_development") == header
+    output = archive.backup_validation("posttraining", root, tmp_path / "archives")
+    original = output.read_bytes()
+    with zipfile.ZipFile(output) as package:
+        assert set(package.namelist()) == {
+            f"posttraining_validation/{root.name}/{relative}" for relative in ["manifest.json", *header["files"]]
+        }
+        assert all(not name.endswith(".tmp") for name in package.namelist())
+    leftovers[0].write_text("ignored temporary content may differ")
+    leftovers[1].unlink()
+    assert archive.backup_validation("posttraining", root, output.parent) == output
+    assert output.read_bytes() == original
+    assert leftovers[0].exists()  # Archive creation does not alter the source package.
+
+
+def test_mainline_unregistered_tmp_remains_an_inventory_error(tmp_path):
+    root = _package(tmp_path)
+    (root / "interrupted.tmp").write_text("not allowed for mainline")
+    with pytest.raises(ValueError, match="unregistered"):
+        archive.backup_validation("mainline", root, tmp_path / "archives")
+
+
+@pytest.mark.parametrize("kind", ["file", "directory", "dangling"])
+def test_extension_tmp_symlinks_are_never_skipped(tmp_path, kind):
+    root = _package(tmp_path, "posttraining")
+    target = {"file": root / "selection.json", "directory": root / "inputs",
+              "dangling": root / "not-present"}[kind]
+    (root / "unregistered.tmp").symlink_to(target, target_is_directory=kind == "directory")
+    with pytest.raises(ValueError, match="ordinary|symbolic"):
+        archive.backup_validation("posttraining", root, tmp_path / "archives")
+
+
+@pytest.mark.parametrize("relative", ["state.tmp.json", "state.TMP", "directory.tmp/unregistered.json"])
+def test_extension_tmp_exception_matches_only_the_exact_file_suffix(tmp_path, relative):
+    root = _package(tmp_path, "posttraining")
+    extra = root / relative
+    extra.parent.mkdir(exist_ok=True)
+    extra.write_text("not an ignored atomic-write temporary")
+    with pytest.raises(ValueError, match="unregistered"):
+        archive.backup_validation("posttraining", root, tmp_path / "archives")
