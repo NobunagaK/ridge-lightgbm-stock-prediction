@@ -1,6 +1,6 @@
 # 阶段7工程指南：冻结、测试获取、报告素材与云端/本地复现
 
-[详细计划](stage_7_development_plan.md)说明范围与验收；[第17章](learning/17_freeze_holdout_reproduction.md)解释选择偏差、哈希、时间、容差、T4追溯和迁移练习；[阶段 7 Notebook](../notebooks/07_freeze_reproduction.ipynb)用完整同源合成链执行冻结、最终拟合、受控测试和复现验证。阶段7已合入main，原开发分支`feat/freeze-reproduction`及实际检查、合并记录见[开发记录](experiment_log.md)。当前没有真实行情训练或正式测试结果。
+[详细计划](stage_7_development_plan.md)说明范围与验收；[第17章](learning/17_freeze_holdout_reproduction.md)解释选择偏差、哈希、时间、容差、T4追溯和迁移练习；[阶段 7 Notebook](../notebooks/07_freeze_reproduction.ipynb)用完整同源合成链执行冻结、最终拟合、受控测试和复现验证。阶段7已合入main，原开发分支`feat/freeze-reproduction`及实际检查、合并记录见[开发记录](experiment_log.md)。真实开发期主线/E训练已有[Colab保存输出记录](https://github.com/NobunagaK/ridge-lightgbm-stock-prediction/blob/feat/colab-run-cells/notebooks/colab_workflow.ipynb)；本轮没有独立重算该记录中的指标，正式冻结、最终拟合与留出期评价仍须逐包核验，不能从记录分支推定已经完成。
 
 ## 1. 环境与操作边界
 
@@ -29,6 +29,14 @@
 | comparison | 两条证据链的加载或独立重训差异 | 比较本身不训练 |
 
 市场来源不能混入合成数据或教学预算；来源未知不能默认当真实。两条开发链必须绑定同一个面板和价格来源。冻结前不要生成测试成绩；最终模型尚未生成时也不要用占位哈希修改冻结文件。
+
+### Colab 工作台交接的开发包
+
+总工作台新增第 12 节（输入核验与主线验证）和第 13 节（E 验证与独立备份）可调用同一套生产接口；其 `main` 入口、`off/run/reuse` 参数与恢复方式见[工作台指南 §9.13](learning/09_colab_workflow.md#913-可选真实开发验证第-1213-节)。`main` 运行模板与保留真实输出的记录分支分别使用，不把某次单元输出当成完整输入包。
+
+从该入口交接时，保存三类原包：含 `snapshot/`、`panel/`、`folds/` 的工程 ZIP，含 `mainline_validation/<run-id>/` 的主线 ZIP，以及含 `posttraining_validation/<run-id>/` 的 E ZIP。先解压到各自目录，核对原输入及结果清单，再把直接含 `manifest.json` 的两类结果目录传给下面的核验/冻结命令。主线选择摘要、E 配置/预算和各自归档回执独立于较早的第 10 节 `run_summary.json`；第 10 节当时的 `models_trained=false` 不会被后续训练自动改写。
+
+E 运行中的本地检查点用于同一输入、源码和环境下的恢复；验证完成并核验后生成的 ZIP 才是完整开发交接包。Drive 挂载只决定已生成归档的备份位置，不代表训练期间持续同步。恢复包或重放验证不能替代新的联合冻结与后续时序要求；以上步骤均在开发期，未打开留出数据。
 
 ## 3. 从开发选择到联合冻结
 

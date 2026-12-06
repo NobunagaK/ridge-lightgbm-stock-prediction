@@ -105,13 +105,13 @@ uv run --frozen python main.py verify-posttraining --run "E_VALIDATION_DIR"
 
 **4. 联合冻结、最终拟合、测试与报告。** 保留两个验证包路径，按[正式运行指南第 3–7 节](docs/reproduction_report_guide.md#3-从开发选择到联合冻结)继续调用 `main.py` 的同名子命令：`freeze` → `fit-final` / `fit-final-posttraining` → `bind-final-models` → `build-holdout-panel` → `evaluate-test` → `build-report-assets`，再按需要执行 `compare-reproduction`。指南中的 `python -m stockrank.cli` 与根入口接收相同参数。测试快照的读取或获取必须经过冻结、绑定及访问登记，不能把开发配置日期改到 2024—2025 代替此流程。
 
-报告包中的 `tables/T4.csv` 保留两模型的配对 Rank IC，`tables/T5.csv` 保留含成本回测结果；保存加载与独立重训分别比较。完整流程仍待真实行情实跑，仓库现有合成证据不能当作市场成绩。
+报告包中的 `tables/T4.csv` 保留两模型的配对 Rank IC，`tables/T5.csv` 保留含成本回测结果；保存加载与独立重训分别比较。真实开发运行已有单独记录，完整研究的冻结、最终拟合与测试状态仍须由各阶段产物核验；仓库合成证据不能当作市场成绩。
 
 ### 可选：用 Colab / Jupyter 逐步查看
 
 需要逐格执行和图表时，可打开 [03 模型与验证](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/03_models_validation.ipynb) 核对同一模型接口，或打开 [07 冻结与复现](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/07_freeze_reproduction.ipynb) 运行两轮完整合成流程。后者包含实际合成拟合，耗时更长。各本输入范围和输出见下方 [Colab / Jupyter 分步入口](#colab--jupyter-分步入口)。
 
-总工作台可代为准备数据、面板和 folds。Colab 参数表单中，已有完整快照选 `MODE = "existing"` 并填写 `EXISTING_SNAPSHOT`；首次处理真实行情而没有旧快照时，选 `download` 并勾选 `ALLOW_DOWNLOAD`，无需自行下载再上传。打印的目录可交给上述相同 CLI。Colab 启动单元安装依赖；当前公开仓库匿名克隆，不需要 GitHub token。本地 Jupyter 使用保留 `.git` 的 checkout 和独立于项目 `.venv` 的内核，直接编辑 Python 参数值。[Notebook 启动说明](notebooks/README.md#在-colab-或本地打开)
+总工作台可代为准备数据、面板和 folds。Colab 参数表单中，已有完整快照选 `MODE = "existing"` 并填写 `EXISTING_SNAPSHOT`；首次处理真实行情而没有旧快照时，选 `download` 并勾选 `ALLOW_DOWNLOAD`，无需自行下载再上传。打印的目录可交给上述相同 CLI。Colab 启动单元安装依赖；公开仓库匿名克隆；私有仓库需要对应的读取权限。本地 Jupyter 使用保留 `.git` 的 checkout 和独立于项目 `.venv` 的内核，直接编辑 Python 参数值。[Notebook 启动说明](notebooks/README.md#在-colab-或本地打开)
 
 ## 作业交付与进度
 
@@ -124,9 +124,9 @@ uv run --frozen python main.py verify-posttraining --run "E_VALIDATION_DIR"
 | 展示 | 用户提供的Canvas更新：第14周周五，5分钟录屏/PPT，开摄像头，标题`Group X: Y` | 用固定素材解释问题、设计和结果。展示形式按 Canvas 最新通知执行。 |
 | 源码 | 第 14 周周日，与报告一并提交 | [研究代码](src/stockrank)、[阶段 Notebook](notebooks/README.md) 和[离线测试](tests)可供复核。 |
 
-**当前进度。** 阶段 1–7 和阶段 E 的代码、阶段 Notebook 与文档均已合入 `main`。下一步先恢复并核验原开发数据归档；原归档不可得时，另行登记开发数据新版本并重做开发选择，不能把新下载称为原实验复现。随后在云端运行主线和扩展的验证，联合冻结研究决定，再最终拟合并登记模型。正式运行顺序见[工程指南](docs/reproduction_report_guide.md)。[阶段7详细计划](docs/stage_7_development_plan.md)
+**当前进度。** 阶段 1–7 和阶段 E 的工程已合入 `main`。已有真实开发行情上的主线验证和 E 验证运行记录，见[保留执行输出的 Colab Notebook](https://github.com/NobunagaK/ridge-lightgbm-stock-prediction/blob/feat/colab-run-cells/notebooks/colab_workflow.ipynb)；本轮没有独立重算其中的模型指标。下一步应保存并核验该次原始工程 ZIP、两类完整验证包及对应代码版本，再按[联合冻结与正式运行指南](docs/reproduction_report_guide.md)衔接最终拟合、模型绑定和受控测试。总工作台第 12–13 节从 `main` 入口使用，模板源码与既有运行记录分别保管。
 
-**当前证据。** 历史记录中已用真实行情完成 50 只股票的开发面板审计，但该原快照与面板尚未恢复到当前工作区；仓库保留的是名单、审计和登记哈希。模型开发验证、最终拟合、阶段 E 后训练、阶段 5 统计评价和阶段 6 交易成本回测的代码均已用合成数据检验。正式的真实行情模型比较、含成本回测和 2024–2025 年封存测试仍待完成。[数据审计](docs/data_audit.md) · [实验记录](docs/experiment_log.md)
+**当前证据。** 仓库保留 2026-11-13 的 50 股开发面板审计及登记哈希；该历史原包与后续 Colab 新下载的数据是不同版本。保留输出的 Colab 记录显示 `market` / `synthetic=False`，并记录主线、E 开发验证及其 ZIP 备份。保存的单元输出不能代替恢复完整包后重算选择与核对数值，也不表示联合冻结、真实最终拟合、含成本留出评价或跨机器复现已经完成。[数据审计](docs/data_audit.md) · [实验记录](docs/experiment_log.md)
 
 Powell 启发的后训练是本项目已纳入的探索性扩展。项目主线以 Ridge 与 LightGBM 的公平比较及对结果的解释为先。扩展将如实报告改进、无提升或失败。每个阶段交付计划、可运行的阶段 Notebook、工程指南和原理讲义。Notebook 记录如何从阶段输入得到可核对的结果，讲义解释方法的假设、推导和局限。[实施路线](docs/implementation_roadmap.md) · [知识讲义目录](docs/learning/README.md) · [阶段交付计划](docs/stage_delivery_plan.md)
 
@@ -154,11 +154,11 @@ python -m pytest -q
 
 [阶段 6 Notebook：组合与成本回测](notebooks/06_backtest_costs.ipynb)从两股手算、资金守恒和执行反例进入完整合成账本，配套[第 16 章](docs/learning/16_backtest_costs.md)、[技术指南](docs/backtest_guide.md)和[详细计划](docs/stage_6_development_plan.md)。默认会实际生成合法合成快照、面板及模型/预测包，因此包含合成拟合；随后回测和只读核验不再训练。合成资源与验收另行记录，不把人工标签拼接价格表作为正式来源。
 
-[阶段 7 Notebook：冻结与复现](notebooks/07_freeze_reproduction.ipynb)连接[第17章](docs/learning/17_freeze_holdout_reproduction.md)、[工程与报告指南](docs/reproduction_report_guide.md)和[详细计划](docs/stage_7_development_plan.md)。其 14 个实验步骤使用同源合成行情，实际执行两套开发/最终拟合以区分恢复与独立重训，测试域均为104周；前置训练资源单列，不能把合成结果写成股票研究成绩。包括 07 在内的九本 Notebook 均默认从 `main` 加载。
+[阶段 7 Notebook：冻结与复现](notebooks/07_freeze_reproduction.ipynb)连接[第17章](docs/learning/17_freeze_holdout_reproduction.md)、[工程与报告指南](docs/reproduction_report_guide.md)和[详细计划](docs/stage_7_development_plan.md)。其 14 个实验步骤使用同源合成行情，实际执行两套开发/最终拟合以区分恢复与独立重训，测试域均为104周；前置训练资源单列，不能把合成结果写成股票研究成绩。九本 Notebook 及总工作台第 12–13 节均使用 `main` 入口。
 
 各阶段 Notebook 的最后一个单元格默认保存该次合成实验的 ZIP；在 Colab 设置 `DOWNLOAD_ZIP = True` 可请求浏览器下载。下载失败时归档仍保留，可按输出路径从文件列表保存；请核对浏览器实际下载结果。
 
-打开 [notebooks/colab_workflow.ipynb](notebooks/colab_workflow.ipynb)，按顺序运行；原理和操作说明见[讲义第 9 章](docs/learning/09_colab_workflow.md)。九本 Notebook（01—08 及总工作台）均从 `main` 加载，直接链接见 [Notebook 导航](notebooks/README.md)。运行时记录实际 Git commit，已有 checkout 不自动切分支，复核开发功能时须使用包含对应接口的版本。当前仓库公开，先匿名克隆；只有识别到认证失败时才保留隐藏输入只读凭据的后备路径，用于需要权限的仓库。网络、TLS 或分支错误直接报告，不要求 token。已有 checkout 可直接复用。
+打开 [notebooks/colab_workflow.ipynb](notebooks/colab_workflow.ipynb)，按顺序运行；原理和操作说明见[讲义第 9 章](docs/learning/09_colab_workflow.md)。九本 Notebook 使用 `main`，直接链接见 [Notebook 导航](notebooks/README.md)；总工作台包含第 12–13 节的显式开发验证入口。运行时记录实际 Git commit，已有 checkout 不自动切分支，复核开发功能时须使用包含对应接口的版本。公开仓库先匿名克隆；私有仓库需要读取权限，识别到认证失败时通过隐藏输入提供只读凭据。网络、TLS 或分支错误直接报告，不要求 token。已有 checkout 可直接复用。
 
 [在 Google Colab 打开](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb)。也可从 GitHub 下载 `.ipynb`，再到 Colab 上传打开。旧版本仍先询问 token 时，可按[手动匿名克隆办法](docs/learning/09_colab_workflow.md#旧-notebook-仍要求-token-时)取得源码后重跑代码准备单元。
 
@@ -169,16 +169,29 @@ python -m pytest -q
 | `ALLOW_DOWNLOAD` | 复选框，默认不勾选：选择 `download` 且勾选后，才按 `configs/development.yaml` 获取新数据版本 |
 | `RUN_SYNTHETIC_VALIDATION` | `False`：默认只查看192次搜索计划；开启后仅允许明确的合成输入 |
 | `MOUNT_DRIVE` | 复选框，默认不勾选：需要读取 Drive 或备份产物时开启，并完成 Colab 交互授权 |
+| `MAINLINE_ACTION` / `POSTTRAINING_ACTION` | 第 12 / 13 节的 `off`、`run`、`reuse`，默认均 `off`；显式执行或核验复用真实开发验证包 |
+| `VALIDATION_INPUT_ROOT` | 可选：原工程 ZIP 解压后包含 `snapshot/`、`panel/`、`folds/` 的共同父目录；仅覆盖第 12–13 节输入 |
+| `MAINLINE_RESULT_PATH` / `POSTTRAINING_RESULT_PATH` | 选 `reuse` 时填写对应验证包中直接含 `manifest.json` 的目录，不填 ZIP 文件或外层父目录 |
 
-选择后先运行参数单元格，再顺序执行后续步骤；表单选择不会自动启动计算。`REPO_REF` 仍为 `main`。本地 Jupyter 直接编辑原变量，例如 `MODE = "download"`、`ALLOW_DOWNLOAD = True`，布尔值不加引号。
+选择后先运行参数单元格，再执行对应步骤；表单选择不会自动启动计算。`REPO_REF` 保持 `main`，并核对打开的 Notebook 与运行时源码版本一致。本地 Jupyter 直接编辑原变量，例如 `MODE = "download"`、`ALLOW_DOWNLOAD = True`，布尔值不加引号。
 
 **没有旧的 50 股开发快照时，首次真实运行使用 `download`，勾选 `ALLOW_DOWNLOAD`，`EXISTING_SNAPSHOT` 留空；无需先上传行情。**保持股票池配置及 `RUN_SYNTHETIC_VALIDATION = False`，运行到第 10 节，核对并保存打印出的工程 ZIP 和运行摘要；ZIP 内含 `run/run_summary.json`。`MOUNT_DRIVE` 可选，未挂载也可以从 Colab 文件列表下载 ZIP。此步骤只处理 2015—2023 开发行情，不训练真实预测模型或打开留出期。
 
 Notebook 使用 uv 准备 Python 3.12 项目虚拟环境，通过子进程执行核心代码；无需把工程依赖装进 notebook 内核，也不需要 GPU。默认合成数据路径不访问 Yahoo，首次安装依赖和克隆仓库仍可能联网。真实模式使用冻结的 `configs/universe.csv`，不自动重选正式股票池；重新下载不等于复现已有快照。
 
-总工作台显示数据审计、面板样例、四折统计及训练/验证极值的预处理前后数值，保存 `run_summary.json` 和本次输出 ZIP，可选 Drive 备份。**总工作台默认不拟合预测模型；可选的合成验证调用同一套完整192次搜索代码并归档全部候选。**真实行情的开发实验、最终拟合及回测尚未进行；阶段 4 合成拟合见上述独立入口。Drive 挂载需要 Google 账号授权，与 GitHub 克隆无关；Colab 启动、挂载和浏览器下载的实机验证仍分别记录。
+总工作台显示数据审计、面板样例、四折统计及训练/验证极值的预处理前后数值，保存 `run_summary.json` 和本次输出 ZIP，可选 Drive 备份。**总工作台默认不拟合预测模型；第 9 节开关仅用于合成验证，第 12–13 节通过独立动作显式运行或复用真实开发验证。**阶段 4 合成拟合与已保留的真实 Colab 开发运行记录分别留证，开发验证不等于最终拟合或留出期评价。Drive 挂载需要 Google 账号授权；仓库改为私有不会改变已保存的 Drive 备份或其访问权限；Colab 启动、挂载和浏览器下载的实机验证仍分别记录。
 
 第 11 节还提供四折时间轴、V1 训练特征相关矩阵、截尾/标准化对照和开发期年度标签分布，保留缺失标签统计。图表分别保存为 PNG/PDF，并生成独立 EDA ZIP；第 10 节的工程 ZIP 不包含这些后续文件。绘图使用独立 notebook 内核的 Matplotlib，Colab 通常已提供，本地缺少时按[第 9 章 §9.9](docs/learning/09_colab_workflow.md#99-用四组-eda-图检查数据与预处理)安装；阶段7报告CLI已将Matplotlib纳入锁定运行依赖；显示内核仍按实际环境配置。合成图明确标注来源，不能作为真实市场研究结果。
+
+### 可选的真实开发验证：第 12–13 节
+
+从 [Colab：开发验证工作台](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb) 打开 `main` 模板，第 1 节 `REPO_REF` 保持 `"main"`。已有 checkout 不会自动更新，需核对实际提交是否包含第 12–13 节及配套代码。[带既有执行输出的记录](https://github.com/NobunagaK/ridge-lightgbm-stock-prediction/blob/feat/colab-run-cells/notebooks/colab_workflow.ipynb)用于查看此前真实运行，模板源码与历史输出分别保管。
+
+第 12 节核验共同开发输入，再按 `MAINLINE_ACTION` 执行主线 192 项验证或核验复用；第 13 节按 `POSTTRAINING_ACTION` 执行完整 E 开发协议或核验复用。两项默认 `off`；新节只接受来源可核验的 `market` 开发数据，不把合成输入自动改为正式研究。它们到开发验证为止，不执行联合冻结、最终拟合或留出期访问。
+
+新 Colab 会话已有工程 ZIP 时，先解压，完成第 1–4 节，把 `VALIDATION_INPUT_ROOT` 指向含 `snapshot/`、`panel/`、`folds/` 的目录，然后直接执行第 12–13 节；不用重新下载、构建面板或重跑第 5–11 节。已有验证结果选 `reuse` 并填写精确包目录；程序要求结果与原快照、面板、fold 清单哈希匹配。需要实际重新验证才选 `run`，不能把 `reuse` 当成缺包时自动开训。
+
+每类验证在完成核验后独立保存 ZIP，并展示选择摘要和实际路径；挂载 Drive 时再复制核验后的归档，未挂载则保留本地 ZIP 供手动下载。第 10 节原工程 ZIP 和 `run_summary.json` 不会被后面的训练自动重写。E 运行中的原子检查点保存在当前运行时本地；同会话中断后保留 `RUN_DIR`、重新执行第 13 节的 `run` 可接续，**不要重跑会新建目录的第 4 节**。这不是持续 Drive 同步，断开运行时前应保存所需完整目录。详细参数、归档层次与恢复限制见[第 9 章 §9.13](docs/learning/09_colab_workflow.md#913-可选真实开发验证第-1213-节)。
 
 ## 固定预测的评价
 
@@ -300,14 +313,14 @@ X_train, y_train = fold.x_train, fold.train["label"]
 X_valid = fold.x_validation  # 对应 fold.validation；其中标签可能缺失
 ```
 
-`model="lightgbm"` 取得同一批样本、同一训练阈值截尾后的未标准化特征。加载只恢复已保存参数，不重新拟合。JSON 的分位数插值方法、特征顺序、训练行数、均值/方差与常数特征规则均显式留存。真实股票池的 PR #3 快照当前未恢复到本工作区，本阶段使用合成数据完成单元与端到端检查，没有生成真实行情的 fold 统计或模型结果。
+`model="lightgbm"` 取得同一批样本、同一训练阈值截尾后的未标准化特征。加载只恢复已保存参数，不重新拟合。JSON 的分位数插值方法、特征顺序、训练行数、均值/方差与常数特征规则均显式留存。PR #3 历史快照与后续 Colab 新开发版本分别登记。分区代码已有合成检查；后续真实 Colab 运行也已产生四折输入和开发验证记录，复用时须取回该次原始完整包，不能用这里的合成检查替代核验。
 
 ## 固定开发验证
 
 ```bash
 # 无需数据，不拟合模型：核对固定预算
 uv run --frozen python main.py plan-validation
-# 目前仅用明确的合成分区包检查执行流程
+# 以下为合成流程检查示例；真实开发运行使用上文已核验的实际输入
 uv run --frozen python main.py validate --folds data/folds/<synthetic-fold-id> --output-dir artifacts/validation
 uv run --frozen python main.py verify-validation --validation artifacts/validation/<run-id>
 ```
