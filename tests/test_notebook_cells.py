@@ -195,27 +195,28 @@ def test_workbench_cold_clone_uses_main(tmp_path):
     parameters = {}
     exec(compile(cell_source('MODE = "synthetic"'), str(NOTEBOOK) + ":parameters", "exec"), parameters)
     assert parameters["REPO_REF"] == "main"
-    checkout = ast.parse(cell_source("def clone_private_repository"))
+    checkout = ast.parse(cell_source("def clone_repository"))
     function = next(node for node in checkout.body if isinstance(node, ast.FunctionDef)
-                    and node.name == "clone_private_repository")
+                    and node.name == "clone_repository")
     observed = []
 
-    def record_clone(command, *, env, check):
-        assert check is True and env["GIT_TERMINAL_PROMPT"] == "0"
-        assert Path(env["GIT_ASKPASS"]).is_file()
+    def record_clone(command, *, env, capture_output, text):
+        assert capture_output is True and text is True
+        assert env["GIT_TERMINAL_PROMPT"] == "0"
         observed.append(command)
+        return SimpleNamespace(returncode=0, stdout="", stderr="")
 
-    namespace = {"getpass": SimpleNamespace(getpass=lambda prompt: "synthetic-test-token"),
+    namespace = {"getpass": SimpleNamespace(getpass=forbidden),
                  "os": os, "tempfile": tempfile, "Path": Path,
                  "subprocess": SimpleNamespace(run=record_clone),
                  "REPO_REF": parameters["REPO_REF"],
                  "REPO_URL": "https://github.com/NobunagaK/ridge-lightgbm-stock-prediction.git"}
     exec(compile(ast.Module(body=[function], type_ignores=[]), str(NOTEBOOK) + ":clone", "exec"), namespace)
-    namespace["clone_private_repository"](tmp_path / "fresh-checkout")
+    namespace["clone_repository"](tmp_path / "fresh-checkout")
     assert len(observed) == 1
     command = observed[0]
     assert command[command.index("--branch") + 1] == parameters["REPO_REF"]
-    assert all("synthetic-test-token" not in argument for argument in command)
+    assert "credential.helper=" in command
 
 
 def execute_validation(tmp_path, monkeypatch, *, enabled, synthetic):

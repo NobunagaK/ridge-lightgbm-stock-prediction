@@ -34,7 +34,9 @@
 
 首次处理真实行情且没有旧的 50 股开发快照时，选 `download`、勾选 `ALLOW_DOWNLOAD`、将 `EXISTING_SNAPSHOT` 留空；程序使用已冻结股票池获取 2015—2023 行情，不需要先自行下载上传。保留 `RUN_SYNTHETIC_VALIDATION = False`，按顺序运行到第 10 节，审计通过后核对并保存工程 ZIP 和运行摘要（包内为 `run/run_summary.json`）。`MOUNT_DRIVE` 只在需要读取或备份 Drive 时开启，未挂载也能从 Colab 文件列表保存 ZIP；真实训练和留出期测试不在这一步执行。[工作台完整操作](../docs/learning/09_colab_workflow.md)
 
-私有仓库的页面授权与运行时 clone 是两个环节。若 Colab 无法直接打开，可从 GitHub 下载 `.ipynb` 后上传 Colab；克隆时仍需要本仓库 `Contents: Read` 的只读 token。Notebook 隐藏输入 token，通过临时 `GIT_ASKPASS` 传递，不写入 URL、配置或输出。已有 checkout 可以通过 `REPO_PATH` 指定，也会自动从当前目录向上寻找；不会自动 pull、切换分支或覆盖本地修改。`EXPECTED_COMMIT` 可固定需要复核的完整 SHA。
+当前仓库公开，Notebook 首先匿名克隆，不需要 GitHub token。只有克隆失败且识别为认证问题时，才通过隐藏输入取得具有对应仓库 `Contents: Read` 权限的 token，并用临时 `GIT_ASKPASS` 重试；网络、TLS 或分支错误直接报告。若使用私有仓库，网页访问与运行时克隆的权限仍是两个环节；Google Drive 挂载则另需 Google 账号授权。凭据不写入 URL、配置或输出。
+
+若 Colab 无法直接打开，可从 GitHub 下载 `.ipynb` 后上传 Colab。旧版本仍先要求 token 时，可按[手动匿名克隆办法](../docs/learning/09_colab_workflow.md#旧-notebook-仍要求-token-时)先取得源码。已有 checkout 可以通过 `REPO_PATH` 指定，也会自动从当前目录向上寻找；不会自动 pull、切换分支或覆盖本地修改。`EXPECTED_COMMIT` 可固定需要复核的完整 SHA。
 
 九本 Notebook 的首次克隆和 Colab 链接均使用 `main`，包含 07 所需的冻结、测试与复现模块。05 和 08 第 17 步调用同一套阶段 5 统计接口。复现实验时，可用 `REPO_PATH` 指定已有 checkout，并用 `EXPECTED_COMMIT` 核对版本。已有 checkout 不会自动更新或切换。复核未合并的修复时，先从待审分支取得 Notebook；新克隆填写对应 `REPO_REF` 与提交 SHA，已有 checkout 则用 `REPO_PATH` 和 `EXPECTED_COMMIT` 核对实际版本。默认 `main` 入口保持稳定，不能把它的结果当作未合并分支的验收。
 
@@ -77,6 +79,6 @@
 - [lesson_runner.py](lesson_runner.py)：只接受已登记的阶段 1—7 与 E 的合成实验模块，在项目环境执行、拦截合成实验步骤中指定的 Python socket 请求，并写入严格 JSON。阶段 4 显式接收本会话工作目录，读回产物前再次检查。
 - [lessons/](lessons/)：各阶段独立合成实验。正式计算复用 `src/stockrank/`；手算参考明确注明适用条件，不冒充完整正式模型。
 
-运行步骤中的检查只支持其所验证的机制、边界或接口；不证明股票预测有效。Notebook 顺序执行、离线测试、Colab 私库认证和浏览器下载分别记录证据，不能用其中一项通过代替其他项。各阶段的代码与阶段 Notebook 均已提供，Colab 网页交互仍待实机验证，真实行情训练与最终研究实验尚未运行；具体复核、运行和合并记录见[开发记录](../docs/experiment_log.md)。
+运行步骤中的检查只支持其所验证的机制、边界或接口；不证明股票预测有效。Notebook 顺序执行、离线测试、Colab 源码获取、Drive 授权和浏览器下载分别记录证据，不能用其中一项通过代替其他项。各阶段的代码与阶段 Notebook 均已提供，Colab 网页交互仍待实机验证，真实行情训练与最终研究实验尚未运行；具体复核、运行和合并记录见[开发记录](../docs/experiment_log.md)。
 
 这里的 audit hook 拦截指定的 Python `socket.connect` / `socket.getaddrinfo` 事件，不是能限制任意原生库或外部子进程的网络沙箱。独立手算、NumPy 矩阵/SVD 和树/提升参考例子与正式项目接口分别注明，不能把全部实验计算都说成直接调用 `src/`。

@@ -71,7 +71,7 @@
 
 教材定位依据[来源索引](reference_index.md)；2026-11-24对第16章所需MLFT书页414—415/425—426及M16执行函数作限定复核。独立推导与合成演示不是官方案例收益复现。现有 [PDF 导出](../learning-pdfs/README.md) 保留导出时的内容快照；更新后的章节和新增深入讲义以本目录 Markdown 为准。阶段 Notebook 导出的图表 PDF 不等于整章讲义的 PDF 版本。
 
-分步操作入口是 [colab_workflow.ipynb](../../notebooks/colab_workflow.ipynb)。默认 `synthetic` 生成虚构数据，经实际筛选代码取 50 股，再执行审计、面板和四折预处理；不下载 Yahoo 行情，默认不训练模型。可选合成开发验证需要显式开启 `RUN_SYNTHETIC_VALIDATION`，仅接受明确标为合成的数据。首次安装环境仍可能联网。真实数据模式仍用于准备输入，不自动启动模型实验，详情见[第 9 章](09_colab_workflow.md)。Colab 的私有仓库登录、Drive 授权及浏览器下载仍需在实际运行时验证，不能用云端合成执行代替这些证据。
+分步操作入口是 [colab_workflow.ipynb](../../notebooks/colab_workflow.ipynb)。默认 `synthetic` 生成虚构数据，经实际筛选代码取 50 股，再执行审计、面板和四折预处理；不下载 Yahoo 行情，默认不训练模型。可选合成开发验证需要显式开启 `RUN_SYNTHETIC_VALIDATION`，仅接受明确标为合成的数据。首次安装环境仍可能联网。真实数据模式仍用于准备输入，不自动启动模型实验，详情见[第 9 章](09_colab_workflow.md)。当前公开仓库先匿名克隆，无需 GitHub token；仅识别到认证失败才使用隐藏凭据后备路径。Colab 首次启动、独立的 Drive 授权及浏览器下载仍需在实际运行时验证，不能用云端合成执行代替这些证据。
 
 阶段 Notebook 的使用顺序和 Colab 链接见 [Notebook 导航](../../notebooks/README.md)，均不要求先运行总工作台。阶段 1—3 是独立小型机制步骤；阶段 4 的十三步按顺序建立并保留合成输入、真实执行的 192 项开发验证包及六个最终模型包，同会话重复相应单元会核验复用，重新启动新会话则重新计算。步骤 JSON、图表 PNG/PDF 和带来源哈希的归档均留存。各阶段 Notebook 当前默认使用虚构输入，即使列名与正式特征相同，也不能将其结果解释为股票预测证据。
 

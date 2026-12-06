@@ -41,7 +41,9 @@ Notebook 通过子进程调用项目虚拟环境中的 Python，避免依赖 Col
 
 当前总工作台默认 `REPO_REF = "main"`，与[Colab 直达入口](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb)一致；E 来源守卫已随工程合入主干。九本Notebook（01—08及总工作台）的默认 ref 与 Colab 入口统一为 `main`，入口见 [Notebook 导航](../../notebooks/README.md)。已有 checkout 不自动更新或切换，核对实际 commit，可用 `EXPECTED_COMMIT` 锁定；运行前核对所用版本是否包含对应接口与阶段步骤。
 
-本地已有 checkout 时可以复用，不需要先上传整个仓库。私有仓库在 Colab 中需要自己的 GitHub 读取授权；另一开发环境中已有的认证不会自动传到 Colab。按 notebook 提示使用 Colab 授权或隐藏输入的只读 GitHub token，不把 token 写入代码单元格、仓库 URL 或文件。能够打开 notebook 页面，也不必然表示远端运行时已经获得克隆源码的权限。
+本地已有 checkout 时可以复用，不需要先上传整个仓库。当前仓库公开，Notebook 首先匿名克隆，不需要 GitHub token。只有克隆失败且识别为认证问题时，才显示隐藏输入提示，使用对应仓库 `Contents: Read` 的只读凭据重试；网络、TLS 或分支错误不会触发 token 提示。若使用私有仓库，页面访问与运行时克隆仍各自需要权限，其他环境的认证不会自动传入 Colab。凭据不写入代码单元格、仓库 URL 或文件。
+
+`MOUNT_DRIVE` 需要的是 Google Drive 授权，与公开 GitHub 仓库的匿名读取无关。只获取源码或把 ZIP 下载到本机时，可以不挂载 Drive。旧 Notebook 仍要求 token 的处理见[手动匿名克隆办法](#旧-notebook-仍要求-token-时)。
 
 ## 9.3 三种数据模式的区别
 
@@ -104,8 +106,8 @@ UNIVERSE_METADATA_PATH = "/path/to/unpacked/inputs/metadata/universe_metadata.js
 验证应分层记录，不能把一个成功步骤扩大解释：
 
 - notebook 的 JSON、单元格语法和本地顺序执行通过，说明相应代码路径在所记录环境中可用。
-- 云端合成路径成功，说明合成输入能够经过当前数据与预处理流程；不代表真实 Yahoo 请求、私人仓库登录或 Google Drive 授权已成功。
-- Colab 网页中的认证、挂载和浏览器下载需要在实际运行时验证；云端合成检查不覆盖这些交互。
+- 云端合成路径成功，说明合成输入能够经过当前数据与预处理流程；不代表真实 Yahoo 请求、Colab 首次源码获取或 Google Drive 授权已成功。
+- Colab 中的首次启动、Drive 挂载和浏览器下载需要在实际运行时验证；云端合成检查不覆盖这些交互。私有仓库的凭据后备路径如需使用，也应另行验证。
 - 即使真实数据预处理成功，也没有得到模型训练、验证、回测或跨机器独立重训结果。
 
 实际执行结果以[开发记录](../experiment_log.md)登记的环境、命令与证据为准。复核时可从干净运行时按顺序运行，避免依赖上一次留下的变量、路径或文件。
@@ -114,12 +116,23 @@ UNIVERSE_METADATA_PATH = "/path/to/unpacked/inputs/metadata/universe_metadata.js
 
 | 现象 | 首先核对 |
 | --- | --- |
-| 仓库无法读取 | 选中的仓库/ref、账号是否有权限、私有仓库授权是否传给运行时；不要把 token 贴进输出 |
+| 仓库无法读取 | 先检查公开 URL、ref、网络和 TLS；只有识别为认证失败才使用隐藏凭据重试。旧版仍先索要 token 时，使用下方匿名克隆办法 |
 | 项目依赖找不到 | 实际调用的是项目 Python 3.12 虚拟环境，还是 notebook 的默认内核 |
 | `existing` 找不到文件 | `EXISTING_SNAPSHOT` 是否为完整快照目录；当前机器或 Drive 是否确实拥有该目录 |
 | 哈希不一致 | 是否复制漏文件、换行被改写或内容被覆盖；保留原证据，不通过改清单消除报错 |
 | 下载部分失败或审计不通过 | 查看原始快照的失败与审计记录，解决问题后重试；不为了凑齐 50 股换掉失败证券 |
 | 想运行 `validate` 或回测 | `validate`、回测和阶段 7 已实现；真实运行前须恢复/登记开发快照并核验版本。回测入口见[阶段6指南](../backtest_guide.md)，完整研究按[联合冻结 SOP](../reproduction_report_guide.md)执行，不能用普通开发命令读取留出期 |
+
+### 旧 Notebook 仍要求 token 时
+
+保存的旧版 Notebook 可能在尝试公开访问前就询问 token。可停止该单元，在 Colab 新增一个代码格，匿名取得源码并指定路径：
+
+```python
+!git clone --branch main --single-branch https://github.com/NobunagaK/ridge-lightgbm-stock-prediction.git /content/ridge-lightgbm-stock-prediction
+REPO_PATH = "/content/ridge-lightgbm-stock-prediction"
+```
+
+然后重跑第 2 节“取得项目代码”的代码格，已有 checkout 会被复用，无需输入 token，再按顺序继续安装和运行。若该目录已经是完整仓库，只设置 `REPO_PATH`，不要删除后重克隆。以后重跑参数格时，也保留这一 `REPO_PATH` 值。上述命令取当前 `main`；若 `EXPECTED_COMMIT` 固定了另一提交，应取得相应版本并核对，不能把当前 `main` 当作旧版复现。此办法只获取源码，不下载行情，也不挂载 Drive。
 
 ## 自检与下一步
 

@@ -111,7 +111,7 @@ uv run --frozen python main.py verify-posttraining --run "E_VALIDATION_DIR"
 
 需要逐格执行和图表时，可打开 [03 模型与验证](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/03_models_validation.ipynb) 核对同一模型接口，或打开 [07 冻结与复现](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/07_freeze_reproduction.ipynb) 运行两轮完整合成流程。后者包含实际合成拟合，耗时更长。各本输入范围和输出见下方 [Colab / Jupyter 分步入口](#colab--jupyter-分步入口)。
 
-总工作台可代为准备数据、面板和 folds。Colab 参数表单中，已有完整快照选 `MODE = "existing"` 并填写 `EXISTING_SNAPSHOT`；首次处理真实行情而没有旧快照时，选 `download` 并勾选 `ALLOW_DOWNLOAD`，无需自行下载再上传。打印的目录可交给上述相同 CLI。Colab 启动单元安装依赖，私有仓库克隆使用隐藏输入的只读凭据。本地 Jupyter 使用保留 `.git` 的 checkout 和独立于项目 `.venv` 的内核，直接编辑 Python 参数值。[Notebook 启动说明](notebooks/README.md#在-colab-或本地打开)
+总工作台可代为准备数据、面板和 folds。Colab 参数表单中，已有完整快照选 `MODE = "existing"` 并填写 `EXISTING_SNAPSHOT`；首次处理真实行情而没有旧快照时，选 `download` 并勾选 `ALLOW_DOWNLOAD`，无需自行下载再上传。打印的目录可交给上述相同 CLI。Colab 启动单元安装依赖；当前公开仓库匿名克隆，不需要 GitHub token。本地 Jupyter 使用保留 `.git` 的 checkout 和独立于项目 `.venv` 的内核，直接编辑 Python 参数值。[Notebook 启动说明](notebooks/README.md#在-colab-或本地打开)
 
 ## 作业交付与进度
 
@@ -158,9 +158,9 @@ python -m pytest -q
 
 各阶段 Notebook 的最后一个单元格默认保存该次合成实验的 ZIP；在 Colab 设置 `DOWNLOAD_ZIP = True` 可请求浏览器下载。下载失败时归档仍保留，可按输出路径从文件列表保存；请核对浏览器实际下载结果。
 
-打开 [notebooks/colab_workflow.ipynb](notebooks/colab_workflow.ipynb)，按顺序运行；原理和操作说明见[讲义第 9 章](docs/learning/09_colab_workflow.md)。九本 Notebook（01—08 及总工作台）均从 `main` 加载，直接链接见 [Notebook 导航](notebooks/README.md)。运行时记录实际 Git commit，已有 checkout 不自动切分支，复核开发功能时须使用包含对应接口的版本。私有仓库需要在 Colab 授权或通过 notebook 的隐藏输入提供只读凭据；也可复用已有本地 checkout。
+打开 [notebooks/colab_workflow.ipynb](notebooks/colab_workflow.ipynb)，按顺序运行；原理和操作说明见[讲义第 9 章](docs/learning/09_colab_workflow.md)。九本 Notebook（01—08 及总工作台）均从 `main` 加载，直接链接见 [Notebook 导航](notebooks/README.md)。运行时记录实际 Git commit，已有 checkout 不自动切分支，复核开发功能时须使用包含对应接口的版本。当前仓库公开，先匿名克隆；只有识别到认证失败时才保留隐藏输入只读凭据的后备路径，用于需要权限的仓库。网络、TLS 或分支错误直接报告，不要求 token。已有 checkout 可直接复用。
 
-[在 Google Colab 打开](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb)。如私有仓库授权尚未连通，也可从 GitHub 下载 `.ipynb`，再到 Colab 上传打开。
+[在 Google Colab 打开](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb)。也可从 GitHub 下载 `.ipynb`，再到 Colab 上传打开。旧版本仍先询问 token 时，可按[手动匿名克隆办法](docs/learning/09_colab_workflow.md#旧-notebook-仍要求-token-时)取得源码后重跑代码准备单元。
 
 | 参数 | 默认值与用途 |
 | --- | --- |
@@ -176,7 +176,7 @@ python -m pytest -q
 
 Notebook 使用 uv 准备 Python 3.12 项目虚拟环境，通过子进程执行核心代码；无需把工程依赖装进 notebook 内核，也不需要 GPU。默认合成数据路径不访问 Yahoo，首次安装依赖和克隆仓库仍可能联网。真实模式使用冻结的 `configs/universe.csv`，不自动重选正式股票池；重新下载不等于复现已有快照。
 
-总工作台显示数据审计、面板样例、四折统计及训练/验证极值的预处理前后数值，保存 `run_summary.json` 和本次输出 ZIP，可选 Drive 备份。**总工作台默认不拟合预测模型；可选的合成验证调用同一套完整192次搜索代码并归档全部候选。**真实行情的开发实验、最终拟合及回测尚未进行；阶段 4 合成拟合见上述独立入口。私有仓库登录、Drive 挂载和浏览器下载仍待在 Colab 网页实测。
+总工作台显示数据审计、面板样例、四折统计及训练/验证极值的预处理前后数值，保存 `run_summary.json` 和本次输出 ZIP，可选 Drive 备份。**总工作台默认不拟合预测模型；可选的合成验证调用同一套完整192次搜索代码并归档全部候选。**真实行情的开发实验、最终拟合及回测尚未进行；阶段 4 合成拟合见上述独立入口。Drive 挂载需要 Google 账号授权，与 GitHub 克隆无关；Colab 启动、挂载和浏览器下载的实机验证仍分别记录。
 
 第 11 节还提供四折时间轴、V1 训练特征相关矩阵、截尾/标准化对照和开发期年度标签分布，保留缺失标签统计。图表分别保存为 PNG/PDF，并生成独立 EDA ZIP；第 10 节的工程 ZIP 不包含这些后续文件。绘图使用独立 notebook 内核的 Matplotlib，Colab 通常已提供，本地缺少时按[第 9 章 §9.9](docs/learning/09_colab_workflow.md#99-用四组-eda-图检查数据与预处理)安装；阶段7报告CLI已将Matplotlib纳入锁定运行依赖；显示内核仍按实际环境配置。合成图明确标注来源，不能作为真实市场研究结果。
 
