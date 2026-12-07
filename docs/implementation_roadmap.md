@@ -12,9 +12,11 @@ PR #1 交付 Python 工程与锁定依赖、小样本数据下载、固定快照
 
 PR #2 已交付学习 PDF 并合并。PR #3 实现股票池与面板，随后阶段 2—4 交付分区、预处理、固定开发验证、最终拟合、持久化和 B0/B1。必做 E 的工程、阶段 Notebook、配套文档与技术审查已完成，代码已合入 main；其历史合成证据见[审核清单](stage_e_review_checklist.md)。阶段 5 的固定预测评价、配对统计、阶段 Notebook 与配套文档已交付并合入 main，详见[阶段 5 完整计划](stage_5_development_plan.md)。阶段 6 的组合账本、成本回测、阶段 Notebook 与配套文档已完成开发、技术审查并合入 main，详见[完整计划](stage_6_development_plan.md)；阶段7联合冻结/测试门控与复现比较已合入main。2026-12-07，真实云端实验 `stock-ranking-02` 已完成主线与 E 开发验证、联合冻结、最终拟合、受控测试及报告素材生成，见[结果与证据索引](../results/stock-ranking-02/README.md)。本地独立重训与云端结果比较尚未提供；下一步取得同一版本、数据及冻结产物进行本地复现。新数据版本的登记方法见[数据恢复与新版本](learning/02_data_and_cleaning.md#29-恢复旧快照与建立新数据版本)。
 
-阶段 4 已以 `2991bf1` 合入 main，E 与阶段 5—6 也已完成开发并合并；实际提交、检查及 CI 见开发记录。01—08与总工作台共九本Notebook 的默认入口统一为 main。阶段 6 原开发分支 `feat/backtest-costs` 及其检查记录保留为历史证据。
+接续已有运行时先恢复并核验原工程与验证归档；若另开实验从头训练，使用新实验名并保留旧结果，不用新下载版本覆盖旧证据。已知测试接触沿用原记录，不能因新目录重新声明未接触。
 
-另提供 [Colab / Jupyter notebook](../notebooks/colab_workflow.ipynb) 作为数据准备与阶段衔接入口，默认用合成数据演示到四折预处理，可查看固定任务计划；第 12、13 节可分别运行真实开发验证，或从保存的包中恢复并核验。范围及验证边界见第 6.4 节。
+阶段 4 已以 `2991bf1` 合入 main，E 与阶段 5—6 也已完成开发并合并；实际提交、检查及 CI 见开发记录。01—08与总工作台共九本Notebook及连续运行扩展的当前入口均使用 [main](https://github.com/NobunagaK/ridge-lightgbm-stock-prediction/tree/main)。连续运行扩展的原开发分支 `feat/colab-one-run` 保留为历史引用。阶段 6 原开发分支 `feat/backtest-costs` 及其检查记录保留为历史证据。
+
+另提供 [Colab / Jupyter notebook](../notebooks/colab_workflow.ipynb) 作为数据准备与阶段衔接入口，默认用合成数据演示到四折预处理，可查看固定任务计划；第 12、13 节可分别运行真实开发验证，或从保存的包中恢复并核验。本轮另接入固定Drive目录的训练/恢复、开发统计与显式正式流程，范围及验证边界见第6.4节。
 
 ## 2. 先完成代码，再云端运行，最后本地复现
 
@@ -129,15 +131,23 @@ PR #2 已交付学习 PDF 并合并。PR #3 实现股票池与面板，随后阶
 
 `notebooks/colab_workflow.ipynb` 与配套[学习第 9 章](learning/09_colab_workflow.md)复用项目代码，按顺序展示环境准备、输入来源、审计、面板、四折预处理和保存加载，并展示固定开发任务计划。项目代码在 uv 管理的 Python 3.12 虚拟环境中通过子进程执行，与 notebook 内核分开；当前不需要 GPU。
 
-三种模式明确区分：默认 `synthetic` 生成 55 个虚构候选并用实际筛选逻辑选 50 股，检查现有流程；`existing` 接收通过审计且文件完整的正式 development 快照；`download` 仅显式开启 `ALLOW_DOWNLOAD` 时按开发配置获取新快照。后两种模式复用冻结股票池，不自动重选证券。新下载属于新版本，2024—2025 继续封存。
+标准 `WORKFLOW="standard"` 的三种数据模式明确区分：默认 `synthetic` 生成 55 个虚构候选并用实际筛选逻辑选 50 股，检查现有流程；`existing` 接收通过审计且文件完整的正式 development 快照；`download` 仅显式开启 `ALLOW_DOWNLOAD` 时按开发配置获取新快照。后两种模式复用冻结股票池，不自动重选证券。新下载属于新版本，2024—2025 继续封存。
 
 产物包括审计与面板展示、四折统计、预处理数值、`run_summary.json` 和本次输入/面板/folds/摘要 ZIP，可选择下载或 Drive 备份。合成产物明确标注来源，不能用作真实市场结论；安装工具和克隆仓库仍可能联网。当前公开仓库先匿名克隆，不需要 GitHub token；只有识别为认证失败才使用隐藏凭据后备路径。代码或云端合成顺序执行的检查，不等于已在 Colab 网页验证首次源码获取、Drive 挂载或浏览器下载，这些交互仍需单独实机验证。
 
-第 9 节的合成验证由 `RUN_SYNTHETIC_VALIDATION` 控制。第 12、13 节分别由 `MAINLINE_ACTION`、`POSTTRAINING_ACTION` 控制：默认关闭，`run` 执行开发验证，`reuse` 读取原工程和结果并核验。01—05、08 与总工作台的默认分支均为 main，05 与 08 调用的共享统计接口随阶段 5 同步进入主干。阶段 4 自带的默认合成 192+6 拟合与总工作台关闭训练的行为不同。已有 checkout 不自动更新或切换，须核对实际接口和提交。
+标准流程第 9 节的合成验证由 `RUN_SYNTHETIC_VALIDATION` 控制。第 12、13 节分别由 `MAINLINE_ACTION`、`POSTTRAINING_ACTION` 控制：默认关闭，`run` 执行开发验证，`reuse` 读取原工程和结果并核验。01—08及总工作台的稳定默认分支为 main，本轮扩展使用上文开发分支；05 与 08 调用的共享统计接口随阶段 5 同步进入主干。阶段 4 自带的默认合成 192+6 拟合与总工作台关闭训练的行为不同。已有 checkout 不自动更新或切换，须核对实际接口和提交。
 
 本 notebook 不模拟未来测试或回测成绩，也不改变“完整代码与离线检查 → 云端真实实验 → 本机独立重训”的顺序。总工作台、阶段 4 与 E 已合入 main；Colab 启动、Drive 授权和浏览器下载仍待实机核对，不能由离线合成执行代替。
 
 第 11 节增加四张数据分析图：四折时间轴、V1 实际训练行的 15 特征 Spearman 相关矩阵、三个特征的冻结截尾/标准化对照、完整开发面板按入场年份的标签分布与缺失统计。数值计算复用锁定项目环境，独立 notebook 内核用 Matplotlib 展示；PNG/PDF 与来源、哈希记录另打包为 EDA ZIP。该补充不改特征、阈值、模型或项目依赖，不打开测试期，也不触发真实训练。解读与边界见[学习第 9 章 §9.9](learning/09_colab_workflow.md#99-用四组-eda-图检查数据与预处理)。
+
+本轮连续运行有两条显式路线：`train_and_evaluate` 按2015—2023采集真实开发行情并执行完整主线/E训练，`MODE="existing"` 时改用指定原快照；`restore_and_evaluate` 从同源工程、主线及E三个ZIP核验恢复，不重复开发拟合。两条路线均接第14节阶段5统计，保留 `L3−R3`、H1/H2、区间、来源/覆盖原因及摘要。三ZIP扫描仅限备份目录与`experiments/<name>/`顶层，避开正式文件及检查点；支持原工程运行ID选择；多组时必须指定，不能自动挑最新版本。参数见[工作台§9.14—9.15](learning/09_colab_workflow.md#915-从头训练固定目录与可选正式流程)。
+
+产物固定到 `DRIVE_BACKUP_DIR/experiments/<EXPERIMENT_NAME>/`，中文 `运行索引.md` 和 `experiment.json` 登记各步路径与状态；Colab会请求挂载Drive，授权仍须本人操作。原工程、EDA与两验证ZIP不改写。新实验名用于独立训练，同名核验完成包并按条件接续；主线开发或最终拟合若已中断，`RESTART_INCOMPLETE_FIT` 是经过来源/状态检查后显式重启的许可，不是无损checkpoint续算，旧尝试保留。E开发继续采用原checkpoint恢复。
+
+`FINAL_ACTION="off"` 默认不打开测试。明确选 `freeze_fit_test_report` 并填写真实接触声明后，完整路线先在 `RUN_DIR/development_backtests/` 自动生成开发折0/10/25bp回测，再由第15节在原开发执行版本的独立环境内按联合冻结→两类最终拟合→绑定→受控留出获取→测试/核验→报告/核验执行。未知或已经接触不能填 `untouched`；本项目[接触记录](holdout_access_log.md)中的未知历史不会因新实验名而变成未接触。共用访问记录在实验目录之外持久保存。
+
+新增[第18章：MLFT模型结果对照](learning/18_mlft_model_comparison.md)解释书中与本项目的样本、标签、日/周IC、HAC均值区间与配对区间差异。书中少量数值、用户提供的开发输出、本轮合成代码验收分别标识；低IC或区间跨零不自动触发更换协议。固定目录编排已用原生合成链贯通正式接口，真实行情训练、私人Drive与留出成绩不在此次工程验收中，实际证据见[开发记录](experiment_log.md)。
 
 ### 6.5 阶段 1—3 的 Notebook 与深入讲义
 
@@ -183,7 +193,7 @@ E 在 `feat/powell-extension` 完成开发与技术审查，随后合入 main；
 
 阶段 6 已交付核验来源适配、信号排名、扣费后目标权重、自融资账本、独立账户和可重放回测包，经技术审查后合入 main。主线固定 R3/L3/B1/B2 主表及特征消融附录，全部 0/10/25 bp；E 按每 seed 独立计算和汇总。缺少必要信号/评分是无效账户，完整截面不足 40 股才按协议转现金；新仓缺开盘留现金不补选，持仓不能估值则保留失败而不发布全期成绩。开发验证四折独立，开发最终预测单段，最后合法退出开盘清仓，CAGR 按实际日数/365.25。
 
-四类交付分别为[详细计划](stage_6_development_plan.md)、[第 16 章](learning/16_backtest_costs.md)、[技术指南](backtest_guide.md)与[06 Notebook](../notebooks/06_backtest_costs.ipynb)。06 可独立生成合法合成来源；该准备过程会真实执行合成模型拟合，回测本身不拟合。九本Notebook的默认入口均为main，包含06和07。实际代码、手算、合成/Notebook、CI 和技术审查证据分项登记，不能从已存在文件推断已通过验收。
+四类交付分别为[详细计划](stage_6_development_plan.md)、[第 16 章](learning/16_backtest_costs.md)、[技术指南](backtest_guide.md)与[06 Notebook](../notebooks/06_backtest_costs.ipynb)。06 可独立生成合法合成来源；该准备过程会真实执行合成模型拟合，回测本身不拟合。九本Notebook的稳定默认入口为main，包含06和07；本轮工作台扩展使用第6.4节所列开发分支。实际代码、手算、合成/Notebook、CI 和技术审查证据分项登记，不能从已存在文件推断已通过验收。
 
 阶段 6 工程交付时只登记合成验收。此后 `stock-ranking-02` 已完成真实云端训练、回测与阶段 7 受控测试，结果见[实验索引](../results/stock-ranking-02/README.md)；本地独立复现尚未提供。本次结果登记不调整既定模型、后训练预算或统计协议。
 

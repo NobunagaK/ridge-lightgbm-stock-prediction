@@ -259,3 +259,110 @@ def test_result_verification_failure_is_not_converted_into_success(inputs, monke
     monkeypatch.setattr(workflow, "verify_selection", reject)
     with pytest.raises(ValueError, match="winner differs"):
         workflow.develop("mainline", "reuse", existing=root, **arguments(inputs))
+
+
+def interrupted_mainline(inputs, *, status="cancelled"):
+    root = package(inputs, "mainline", status=status)
+    plan = workflow.validation_plan()
+    write_json(root / "plan.json", plan)
+    trials = [{**row, "status": "completed" if i < 5 else "not_run"} for i, row in enumerate(plan)]
+    trials[5]["status"] = "cancelled" if status == "cancelled" else "running"
+    write_json(root / "trials.json", trials)
+    if status == "cancelled":
+        write_json(root / "selection.json", {"status": "cancelled", "error": "KeyboardInterrupt: "})
+    elif status == "missing_manifest":
+        (root / "manifest.json").unlink()
+    return root
+
+
+@pytest.mark.parametrize("status", ["cancelled", "missing_manifest"])
+def test_explicit_mainline_restart_preserves_original_and_reuses_completed_replacement(inputs, monkeypatch, status):
+    original = interrupted_mainline(inputs, status=status)
+    before = {p: p.read_bytes() for p in original.rglob("*") if p.is_file()}
+    calls = []
+
+    def restart(source, destination):
+        calls.append((source, destination))
+        return package(inputs, "mainline", root=destination / "replacement")
+
+    monkeypatch.setattr(workflow, "run_validation", restart)
+    replacement = workflow.develop("mainline", "run", **arguments(inputs), restart_incomplete=True)
+    assert replacement.name == "replacement"
+    assert all(path.read_bytes() == content for path, content in before.items())
+    history = json.loads((inputs.run / "mainline_restart.json").read_text())
+    assert history["attempts"][0]["original_id"] == original.name
+    assert len(history["attempts"][0]["files"]) == len(before)
+    for authorized in (False, True):
+        assert workflow.develop("mainline", "run", **arguments(inputs), restart_incomplete=authorized) == replacement
+    assert len(calls) == 1
+
+
+def test_failed_no_winner_run_is_not_restartable_with_permission(inputs):
+    root = interrupted_mainline(inputs, status="failed")
+    write_json(root / "selection.json", {"status": "failed", "failed_specifications": {"R1": "no winner"}})
+    with pytest.raises(ValueError, match="failed"):
+        workflow.develop("mainline", "run", **arguments(inputs), restart_incomplete=True)
+    assert not (inputs.run / "mainline_restart.json").exists()
+
+
+@pytest.mark.parametrize("marker", ["formal", "development_evaluation", "backtest", "formal_result.json", "experiment-index"])
+def test_restart_blocked_after_downstream_activity(inputs, marker):
+    interrupted_mainline(inputs)
+    if marker == "experiment-index":
+        write_json(inputs.run / "experiment.json", {"stages": {"正式研究": {"状态": "运行中"}}})
+    elif marker.endswith("json"):
+        write_json(inputs.run / marker, {"status": "started"})
+    else:
+        (inputs.run / marker).mkdir()
+    with pytest.raises(ValueError, match="下游"):
+        workflow.develop("mainline", "run", **arguments(inputs), restart_incomplete=True)
+    assert not (inputs.run / "mainline_restart.json").exists()
+
+
+def test_restart_requires_the_original_fold_and_panel_bytes(inputs):
+    root = interrupted_mainline(inputs)
+    (root / "inputs/folds/panel.csv").write_text("a different original input")
+    with pytest.raises(ValueError, match="原始输入 SHA-256"):
+        workflow.develop("mainline", "run", **arguments(inputs), restart_incomplete=True)
+    assert not (inputs.run / "mainline_restart.json").exists()
+
+
+@pytest.mark.parametrize("defect", ["changed_plan", "all_finished", "failed_selection"])
+def test_manifestless_restart_needs_a_registered_unfinished_run(inputs, defect):
+    root = interrupted_mainline(inputs, status="missing_manifest")
+    if defect == "changed_plan":
+        write_json(root / "plan.json", workflow.validation_plan()[:-1])
+    elif defect == "all_finished":
+        write_json(root / "trials.json", [{**row, "status": "completed"} for row in workflow.validation_plan()])
+    else:
+        write_json(root / "selection.json", {"status": "failed", "selected": {}})
+    with pytest.raises(ValueError, match="中断|未结束"):
+        workflow.develop("mainline", "run", **arguments(inputs), restart_incomplete=True)
+
+
+def test_interruption_before_replacement_creation_does_not_turn_into_implicit_restart(inputs, monkeypatch):
+    original = interrupted_mainline(inputs)
+
+    def stop(*args, **kwargs):
+        raise KeyboardInterrupt()
+
+    monkeypatch.setattr(workflow, "run_validation", stop)
+    with pytest.raises(KeyboardInterrupt):
+        workflow.develop("mainline", "run", **arguments(inputs), restart_incomplete=True)
+    monkeypatch.setattr(workflow, "run_validation", forbidden)
+    with pytest.raises(ValueError, match="须显式"):
+        workflow.develop("mainline", "run", **arguments(inputs))
+    assert original.is_dir()
+
+
+def test_completed_results_remain_reusable_after_downstream_work_even_with_restart_flag(inputs):
+    root = package(inputs, "mainline")
+    (inputs.run / "formal").mkdir()
+    assert workflow.develop("mainline", "run", **arguments(inputs), restart_incomplete=True) == root
+
+
+@pytest.mark.parametrize("method,action,value", [("mainline", "run", "True"), ("posttraining", "run", True),
+                                                  ("mainline", "reuse", True)])
+def test_restart_flag_is_explicit_boolean_and_mainline_run_only(inputs, method, action, value):
+    with pytest.raises(ValueError, match="restart_incomplete"):
+        workflow.develop(method, action, **arguments(inputs), restart_incomplete=value)

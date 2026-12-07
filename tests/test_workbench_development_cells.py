@@ -173,11 +173,11 @@ def test_active_cells_dispatch_once_and_display_retained_results(tmp_path, monke
     expected_existing = str(result) if action == "reuse" else ""
     assert tuple(map(str, arguments)) == (
         method, action, str(namespace["RUN_DIR"]), str(locations["snapshot"]),
-        str(locations["panel"]), str(locations["folds"]), expected_existing, str(archive_dir))
+        str(locations["panel"]), str(locations["folds"]), expected_existing, str(archive_dir), "False")
     assert observed["develop"] == [(method, action, {
         "run_dir": namespace["RUN_DIR"], "snapshot_dir": locations["snapshot"],
         "panel_dir": locations["panel"], "folds_dir": locations["folds"],
-        "existing": expected_existing or None,
+        "existing": expected_existing or None, "restart_incomplete": False,
     })]
     assert observed["backup"] == [(method, result, archive_dir)]
     receipt = json.loads((namespace["RUN_DIR"] / (method + "_development.json")).read_text())
