@@ -203,8 +203,10 @@ R3 reduced test MSE by 1.11\% relative to a constant zero forecast, whereas L3 i
 
 \newpage
 \reportsection{Interpreting an average Rank IC near 0.02}
-\subsection*{What moves this number?}
-In each week average ranks are assigned to ties, and the Pearson correlation of the two rank vectors gives Spearman's IC. An IC of $+1$ means the order is exactly correct when ranks are distinct. An average of $+.02$ indicates very weak positive agreement. It does not specify a fraction of stocks forecast correctly, a portfolio return, or the magnitude of an individual stock move. Multiplying every forecast by ten preserves ranks while potentially increasing squared error dramatically.
+\subsection*{Price levels, return magnitudes and ranks}
+Suppose stock A goes from \$100 to \$101 between two weekly opens, and stock B goes from \$20 to \$21. Both rise by one dollar. A still has the higher price, but B earns the higher return (5\% versus 1\%). The previous opens supply the denominators for these realised returns. Knowing those opens alone does not tell us which return will be larger.
+
+Rank IC compares the predicted return order with the realised return order across stocks in the same week. It is the Pearson correlation of the two rank vectors, with average ranks for ties. An average IC of $+.02$ describes weak agreement. Multiplying every return forecast by ten preserves its rank while potentially increasing squared error.
 
 Consider a simple reference calculation. If the realised ordering of 50 stocks were a uniformly random permutation independent of a fixed ordering with no ties, the mean one-week Spearman correlation would be zero and its standard deviation would be $1/\sqrt{50-1}\simeq .143$. Thus a small average can sit inside large positive and negative single-week observations. Actual stocks share sector and market exposures, and successive weeks can be dependent. The registered interval therefore resampled paired market weeks. The permutation calculation only illustrates the scale of one random ordering.
 
@@ -377,7 +379,7 @@ Changing the objective left the 15 inputs and the linear function family fixed. 
 \reportsection{Conclusions, limitations and reproducibility}
 
 \subsection*{What can the models predict in this setting?}
-The proposal asked whether a more flexible model improves a regularised linear forecast given the same information. In development the full-feature tree had the higher average IC. In the holdout its advantage changed sign across years, and the interval for its overall lead included zero. Ridge F3 reduced squared error slightly against a zero forecast. That modest numerical advantage coexisted with essentially no average cross-sectional ordering. Direct optimisation of a noisy ranking reward also failed its registered improvement criteria against a supervised refit. These findings support keeping Ridge and the simple benchmarks in any follow-up comparison.
+For these 50 US stocks, the 15 trailing price and volume features gave neither full-feature model a stable ordering of next-week returns in 2024--2025. LightGBM's advantage over Ridge changed sign across years, and the interval for its overall lead included zero. Ridge F3 slightly reduced squared error against a zero-return forecast. Direct optimisation of the ranking reward also failed its registered improvement criteria against a supervised refit. A separate experiment would be needed to assess forecasts of future price levels or the usefulness of other factors and horizons.
 
 \subsection*{Limits on generalisation}
 \textbf{Population.} Screening a later index membership list using 2015 liquidity still excludes issuers that did not survive to the list date. Training-only clipping and chronological splits address timing within the panel. They cannot reconstruct the companies missing at universe formation. A point-in-time constituent file with delisted names would test this source of selection bias.
