@@ -4,6 +4,8 @@
 
 在每次买入和卖出各计 10 bp 成本的回测中，Ridge 组合累计收益 **54.30%**，LightGBM 组合为 **36.06%**，全股票等权基准为 **51.46%**。Rank IC 衡量当周全部股票的排序，组合收益还受入选前 20% 的个股、持仓路径及费用影响。[三档成本回测与逐周案例](portfolio.md)
 
+本次实验的[英文报告](../../docs/submission/report.pdf)、[展示幻灯片](../../docs/submission/spotlight.pptx)和[逐页讲稿](../../docs/submission/spotlight_script.md)使用下列冻结结果。
+
 ## 如何读这次实验
 
 | 环节 | 本次运行 | 可核对的材料 |

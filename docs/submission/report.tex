@@ -1,0 +1,170 @@
+% Build from this directory with pdflatex report.tex (twice). The figures are archived with the experiment.
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,microtype,amsmath,amssymb,graphicx,booktabs}
+\usepackage[margin=22mm,top=21mm,bottom=21mm,headheight=14pt]{geometry}
+\usepackage{xcolor,fancyhdr,titlesec,caption}
+\usepackage[hidelinks]{hyperref}
+\definecolor{ink}{HTML}{17344A}
+\definecolor{accent}{HTML}{115C61}
+\definecolor{muted}{HTML}{475968}
+\hypersetup{pdftitle={Weekly Stock Return Prediction and Ranking},pdfauthor={Zefeng CHEN},pdfsubject={CS5487 Individual project}}
+\pagestyle{fancy}\fancyhf{}
+\lhead{\sffamily\footnotesize\color{muted}CS5487\enspace / \enspace Machine learning}
+\rhead{\sffamily\footnotesize\color{muted}Zefeng CHEN\enspace / \enspace Individual project}
+\rfoot{\small\sffamily\thepage}
+\renewcommand{\headrulewidth}{0.25pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt plus 1pt}
+\setlength{\emergencystretch}{1.5em}
+\titleformat{\section}{\sffamily\bfseries\Large\color{ink}}{}{0pt}{}
+\titleformat{\subsection}{\sffamily\bfseries\normalsize\color{accent}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{3pt}{5pt}
+\titlespacing*{\subsection}{0pt}{7pt}{1pt}
+\captionsetup{font=small,hypcap=false,labelfont=bf,labelsep=period,justification=raggedright,singlelinecheck=false}
+\graphicspath{{../../results/stock-ranking-02/figures/}}
+\newcommand{\resultsurl}{https://github.com/NobunagaK/ridge-lightgbm-stock-prediction/tree/6764abb888b096c096474aef5592198090f34824/results/stock-ranking-02}
+\newcommand{\codeurl}{https://github.com/NobunagaK/ridge-lightgbm-stock-prediction/tree/03a53d9d08b0c165b73c91221f2d46119654e3a0}
+\begin{document}
+{\sffamily\bfseries\Huge\color{ink} Weekly Stock Return\par Prediction and Ranking\par}
+{\sffamily\large Ridge regression, gradient boosting and direct policy search}\par
+{\sffamily\small Zefeng CHEN\enspace $\vert$\enspace City University of Hong Kong\enspace $\vert$\enspace CS5487\_Individual}
+\medskip
+
+\section*{Research question}
+At the end of each trading week, can a nonlinear model rank the following week's stock returns more accurately than a regularised linear regression using the same price and volume history? A ranking can guide a portfolio even when predicted returns are small. A model can also forecast returns close to zero and obtain a low squared error while offering little information about which stock will outperform. The experiment measures both quantities.
+
+Across 104 held-out weeks, LightGBM's mean rank correlation exceeded Ridge's by 0.00382. The 95\% interval ran from $-0.03965$ to $+0.03930$, and the difference changed sign between 2024 and 2025. Directly optimising a Ridge-initialised ranking policy also failed to meet its predeclared improvement criteria. In a separate portfolio simulation with a 10 basis point fee on each purchase or sale, Ridge earned 54.30\% over two years. Equal allocation to the same eligible stocks earned 51.46\%.
+
+\subsection*{Population, information and prediction target}
+The universe contains 50 distinct US issuers. Candidates came from a \emph{retrospective} S\&P 500 constituent list dated November 2026. Stocks needed at least 200 valid sessions in 2015 and one full feature warm-up window. Selection used the median of daily closing price times volume in 2015, retaining one share class per issuer. This conditions the experiment on later index membership and omits some firms that left the index. The comparison describes these 50 stocks.
+
+For stock $i$ and week $t$, the signal uses information through that week's last trading close. Let $e_t$ be the next exchange opening session and $e_{t+1}$ the following weekly rebalance open. Using corporate-action-adjusted opens $O^{*}$ from Yahoo Finance, retrieved with \href{https://github.com/ranaroussi/yfinance}{\underline{yfinance}}, the label is
+\[
+ y_{it}=O^{*}_{i,e_{t+1}}/O^{*}_{i,e_t}-1 .
+\]
+A recommendation could therefore be formed before its entry price was known. The first test signal, formed on 29 December 2023, entered on 2 January 2024. The final position closed on 29 December 2025. All 104 test weeks contained 50 eligible stocks with realised labels, for 5,200 stock--week evaluations.
+
+\begin{center}
+\includegraphics[width=.74\linewidth]{F1.png}
+\captionof{figure}{The development folds use past data to select models. The final comparison uses the subsequent two years as a single holdout.}
+\end{center}
+
+\newpage
+\section*{Methodology and experimental design}
+\subsection*{Three information sets, two forecasting models}
+All six model specifications share the same rows. A common 61-session eligibility window prevents the smaller feature sets from gaining extra stocks or weeks. Group F1 uses returns over 1, 5, 20 and 60 trading sessions. F2 adds moving-average gaps and return volatility over 5, 20 and 60 sessions, and price position within a 20-session range. F3 adds relative volume at three horizons and a short- to medium-horizon volume trend. R1--R3 and L1--L3 denote Ridge and LightGBM fitted on F1--F3.
+
+After training-only 1st/99th percentile clipping, Ridge standardises features using training means and scales. For $n$ training observations it minimises
+\[
+ \frac{1}{n}\sum_{j=1}^n(y_j-b-x_j^\top w)^2+\lambda\Vert w\Vert_2^2 .
+\]
+The intercept is unpenalised. The scikit-learn penalty is $\alpha=n\lambda$, so an expanding training set retains a consistent mean-loss penalty. Under Gaussian errors, a zero-centred Gaussian prior on coefficients gives this form of shrinkage. It stabilises coefficients on correlated horizons but constrains predictions to be additive and linear [3].
+
+LightGBM fits an additive sequence of regression trees to negative squared-error gradients [4]. Splits allow a momentum effect to vary with volatility or trading volume. Small leaves can also follow noise in a weak-signal panel. Trees receive the same clipped features on their original scales. The Ridge grid tested one penalty at each power of ten from $10^{-6}$ through $10^1$. The tree grid crossed 7 or 15 leaves, 50 or 200 minimum observations per leaf, and 100 or 300 boosting iterations. R3 selected $\lambda=0.1$. L3 selected 100 trees, 15 leaves, minimum leaf size 200, learning rate 0.05 and L2 regularisation 1.
+
+\subsection*{Chronological selection and paired evaluation}
+Training begins in 2016 and expands forward. Each validation year from 2020 through 2023 follows its training window. Stocks from the same week stay together. Only labels that mature before the boundary may enter training, and a validation holding period must finish inside the fold. These rules yield 10,400, 13,000, 15,600 and 18,200 training rows and 51 scored weeks per fold. The development panel has 20,850 rows, of which 20,800 have mature labels before the final cutoff.
+
+The grid produced $2\times3\times8\times4=192$ completed fits. Mean validation Rank IC selected one configuration per specification. Choices, test rules and trading costs were frozen jointly with the extension before final fitting on eligible 2016--2023 data and forward prediction over 2024--2025.
+
+Weekly Rank IC is Spearman's correlation of scores with returns across stocks. Each valid week receives equal weight. Weekly MSE averages squared return errors across stocks before averaging across weeks. For L3 against R3, a paired moving-block bootstrap resamples their common weekly IC \emph{differences} in four-week blocks (2,000 draws). This keeps the models exposed to the same weeks and preserves short runs of market conditions. Resampling individual stock rows would overstate independent time evidence.
+
+
+\newpage
+\section*{Did extra model flexibility improve prediction?}
+\captionof{table}{Expanding-window development validation and frozen holdout results. MSE columns show $1{,}000\times$ mean weekly MSE. A dash denotes a metric excluded by design.}
+\begin{center}\begin{tabular}{lrrrr}\toprule
+&\multicolumn{2}{c}{Development, 204 weeks}&\multicolumn{2}{c}{Test, 104 weeks}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Specification & Mean IC & Scaled MSE & Mean IC & Scaled MSE\\\midrule
+Ridge F1       & .00754 & 2.5651 & $-.00859$ & 2.0631\\
+Ridge F2       & .01809 & 2.5579 & $-.00043$ & 2.0570\\
+Ridge F3       & .01121 & 2.5644 & $-.00395$ & 2.0656\\
+LightGBM F1    & .01879 & 2.6281 & $-.01646$ & 2.1032\\
+LightGBM F2    & .01801 & 2.6182 & $-.02975$ & 2.1736\\
+LightGBM F3    & .01963 & 2.5849 & $-.00013$ & 2.0990\\
+Zero return    & --- & 2.5690 & --- & 2.0889\\
+20-session momentum & .00686 & --- & $-.02353$ & ---\\\bottomrule
+\end{tabular}\end{center}
+For the registered F3 comparison, the average IC difference fell from $+.00842$ in development to $+.00382$ in the holdout. Its development 95\% interval [$-.01256,+.04233$] already included zero. The test difference was positive in 2024 ($+.02216$, 53 weeks) and negative in 2025 ($-.01524$, 51 weeks). All 104 weeks were paired. The frozen rule required a positive test interval and a gain in each year. Neither condition held. The test interval admits plausible gains and losses, so it cannot establish equal performance.
+
+R3 reduced test MSE by 1.11\% relative to a constant zero forecast, whereas L3 increased it by 0.48\%. Ridge F2 had the smallest test MSE of the six learned models. Adding volume features raised Ridge's error slightly and lowered its mean IC. The F3 comparison remains the basis for inference. The zero forecast has undefined rank correlation, and the momentum score was never calibrated to predict a one-week return.
+\begin{center}
+\includegraphics[width=.79\linewidth]{F2.png}
+\captionof{figure}{Individual weeks and fixed 13-week rolling means for the two full-feature models. The swings are large relative to the paired average difference.}
+\end{center}
+
+\newpage
+\section*{Can direct optimisation of ranking help?}
+The supervised models fit returns, although the primary endpoint scores rankings. A Powell-inspired policy function approximation experiment [2] asks whether adapting a linear scorer to a rank-based reward can bridge this gap. It uses the same 15 features and an A-period Ridge starting point. In the final fit, A covers 2016--2021 and B covers 2022--2023. In development, B likewise comprises the two years immediately before each validation year. Preprocessing fitted on A stays fixed during adaptation.
+
+Let $d_0$ be the square root of the mean weekly cross-sectional variance of the A-period Ridge predictions. A week's normalised stock scores are $\mu_\theta=b_0/d_0+X\theta$. During adaptation, independent Gaussian noise with $\sigma=0.30$ perturbs each stock score. For a week with $N$ active stocks, the contribution to the objective is
+\[
+ \mathbb E_{a\sim\mathcal N(\mu_\theta,\sigma^2 I)}
+ [\rho_S(a,y)]-\beta\frac{\|\mu_\theta-\mu_{\theta_0}\|_2^2}{2N\sigma^2}.
+\]
+The second term penalises departure from the initial scoring policy. Policy gradient (PG) uses the Gaussian log-probability gradient, with the other sampled actions' rewards forming a leave-one-out baseline. Simultaneous perturbation stochastic approximation (SPSA) compares opposite parameter perturbations with shared action noise [5]. Both update only the 15 coefficients. At test time scoring is deterministic, and $d_0\mu_\theta$ restores return units for error evaluation.
+
+Supervised refitting (C-SUP) uses all legally mature A+B labels, A's preprocessing, an independently selected Ridge penalty and a newly fitted intercept. It controls for access to more recent data. A frozen A-period Ridge and a pairwise logistic ranking objective provide two further controls. Four folds, four configurations and three seeds for three optimisation methods produced 144 curves plus 18 development ablations. Both reward-based methods searched the same budget grid. Their selected endpoints used 8,192 PG and 4,096 SPSA reward evaluations per seed.
+
+\captionof{table}{Final linear-policy results. Each stochastic method averages five seeds' weekly metrics. Intervals measure the difference in mean weekly IC from C-SUP.}
+\begin{center}\begin{tabular}{lrrr}\toprule
+Method & Test IC & $1{,}000\times$ MSE & Adjusted 97.5\% interval\\\midrule
+Frozen starting Ridge & $-.01070$ & 2.0786 & ---\\
+Supervised refit (C-SUP) & $+.00987$ & 2.0626 & ---\\
+Pairwise ranking & $-.01020$ & 2.0709 & ---\\
+Policy gradient & $-.01019$ & 2.0771 & [$-.04952,+.01317$]\\
+SPSA & $-.01085$ & 2.0784 & [$-.04969,+.01220$]\\\bottomrule
+\end{tabular}\end{center}
+PG and SPSA trailed C-SUP by .02006 and .02072 mean IC, respectively. Neither improved on C-SUP in either year or in any of five seeds. The comparisons used common weeks, eight-week blocks, 5,000 draws and Bonferroni-adjusted intervals. Both intervals included zero at the prespecified block length and under four- and thirteen-week sensitivity checks. The registered criteria required a .005 gain, a positive lower bound, two positive years and four positive seeds. The evidence supports retaining the simpler supervised comparator for this task.
+
+\newpage
+\section*{How much of the portfolio return survives costs?}
+Each signal ranks eligible stocks, breaking score ties by ticker. At the next open the strategy targets equal weights in the top 20\% (ten of fifty here). A momentum portfolio applies the same rule to past 20-session returns. The universe benchmark holds all eligible stocks equally. All accounts use the same starting cash, window and terminal liquidation.
+
+At each rebalance $w_i^-$ is the drifted stock weight and $w_i^*$ its target. With one-way fee $c$, the post-trade to pre-trade wealth ratio $z$ satisfies
+\[
+ z=1-c\sum_i |z w_i^*-w_i^-|.
+\]
+This charges both sides. Selling all old holdings and deploying the proceeds in new stocks produces about 200\% traded value relative to pre-trade wealth. Drawdown uses daily closing wealth together with initial cash and terminal liquidation.
+
+\captionof{table}{Simulated cumulative returns by fee scenario. Drawdown and turnover use 10 bp on each purchase and sale. Turnover includes entry and liquidation.}
+\begin{center}\begin{tabular}{lrrrrr}\toprule
+&\multicolumn{3}{c}{Cumulative return (\%)} & Max. drawdown & Mean traded\\
+\cmidrule(lr){2-4}Portfolio & 0 bp & 10 bp & 25 bp & (\%) & value (\%)\\\midrule
+Ridge F3 & 73.04 & 54.30 & 29.94 & 22.53 & 109.06\\
+LightGBM F3 & 55.82 & 36.06 & 11.02 & 24.33 & 129.04\\
+Momentum & 48.59 & 36.72 & 20.65 & 14.99 & 79.31\\
+All-stock equal weight & 52.19 & 51.46 & 50.36 & 16.82 & 4.61\\\bottomrule
+\end{tabular}\end{center}
+\begin{center}
+\includegraphics[width=.78\linewidth]{F3.png}
+\captionof{figure}{Net wealth and drawdown at 10 bp over the continuous test account. Values include the first purchase and the final sale on 29 December 2025.}
+\end{center}
+Ridge exceeded the all-stock account by 2.84 percentage points at 10 bp, but trailed it by 20.42 points at 25 bp. LightGBM's 10 bp account trailed equal weight by 15.40 points. All four portfolios shared exposure to an appreciating stock universe. Over this period, the cost of much higher turnover outweighed Ridge's gross lead at 25 bp. Rank IC weights every stock's ordering in a given week, whereas a portfolio return depends on the realised magnitudes of ten selected returns and the cost of acquiring them.
+
+\newpage
+\section*{What the weekly cases reveal}
+\subsection*{Relative ranking success can coexist with a poor return forecast}
+To illustrate a typical positive week, the case rule selected the L3 correlation closest to the median among its positive weeks. From the 2 to 8 January 2024 opens, L3's IC was $+.09610$. Even in this week, it placed Cisco 34th of 50 in ascending return order. Cisco returned $-0.70\%$ and ranked 21st. A positive weekly IC leaves room for sizeable individual errors.
+
+A second rule selected the week with the largest absolute L3--R3 IC gap. At the 21 March 2025 signal, L3's ensuing weekly IC was $+.09993$ and R3's was $-.70920$. Between the 24 and 31 March opens, Micron (MU) fell 10.39\%. Numbering stocks from lowest to highest return, its realised rank was 3 of 50. LightGBM placed it fifth, outside the long portfolio, while Ridge placed it fiftieth. LightGBM was closer on rank but forecast only $-0.33\%$. Ridge forecast $+1.49\%$.
+
+\subsection*{A typical failure and the cost of acting on a small edge}
+The representative negative L3 week had a 5 April 2024 signal and IC of $-.14449$, near the median among its negative weeks. From the 8 to 15 April opens, General Motors returned $-1.58\%$. L3 predicted approximately $+0.0075\%$ and placed it eighth from the bottom, while its actual rank was 25. A forecast close to zero missed both direction and relative position.
+
+A separate case was selected from weeks with positive gross and negative net returns. In L3's 29 April to 6 May 2024 holding period, 19 trades totalled 179.86\% of pre-trade wealth. The account earned $+0.1392\%$ at zero fees and $-0.0409\%$ at 10 bp. Changing the fee reversed the sign with the same stock selections.
+
+\subsection*{Scope and conclusion}
+The 104 test weeks cover one historical path. The stock list is conditioned on later index membership, Yahoo's past adjustments can be revised, and a constant fee abstracts from spread variation and market impact. Jansen's US-equity example reports IC of .016 for Ridge and .032 for LightGBM on a one-day close-to-close task [1]. Our weekly open-to-open horizon and 50-stock universe change the target and limit this comparison. Ridge retained a small squared-error advantage here. Neither tree boosting nor direct policy optimisation established a stable ranking gain. Any redesign motivated by these observations needs a fresh evaluation period.
+
+\subsection*{Contribution, evidence and references}
+Zefeng CHEN is the sole member of \texttt{CS5487\_Individual}. The individual project work included selecting the research question and protocol, running the Colab experiment and collecting the frozen outputs for analysis. The \href{\codeurl}{\underline{experiment code}} and \href{\resultsurl}{\underline{result tables and cases}} identify the market run. The pre-test access declaration was self-reported. The available replication evidence covers the Colab run.
+
+{\small\setlength{\parskip}{2pt}
+[1] S. Jansen. \emph{Machine Learning for Trading}, 3rd ed. Packt, 2026. Chs. 6, 11--12, 16 and 18.\par
+[2] W. B. Powell. \emph{Reinforcement Learning and Stochastic Optimization}. Wiley, 2022, Ch. 12.\par
+[3] F. Pedregosa et al. Scikit-learn: Machine Learning in Python. \emph{JMLR} 12, 2011.\par
+[4] G. Ke et al. LightGBM: A Highly Efficient Gradient Boosting Decision Tree. \emph{NeurIPS}, 2017.\par
+[5] J. C. Spall. An Overview of the Simultaneous Perturbation Method for Efficient Optimization. \emph{Johns Hopkins APL Technical Digest} 19(4), 1998.}
+\end{document}
