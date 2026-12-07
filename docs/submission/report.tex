@@ -1,4 +1,4 @@
-% Build from this directory with pdflatex report.tex (twice). The figures are archived with the experiment.
+% Build from this directory with pdflatex report.tex (twice). The plots in figures/ use the archived stock-ranking-02 evidence.
 \documentclass[11pt,a4paper]{article}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern,microtype,amsmath,amssymb,graphicx,booktabs}
@@ -28,8 +28,8 @@
 \newcommand{\reportsection}[1]{\stepcounter{reportsection}\pdfbookmark[1]{#1}{section.\arabic{reportsection}}\section*{#1}}
 \begin{document}
 {\sffamily\bfseries\Huge\color{ink} Weekly Stock Return\par Prediction and Ranking\par}
-{\sffamily\large Ridge regression, gradient boosting and direct policy search}\par
-{\sffamily\small Zefeng CHEN\enspace $\vert$\enspace CS5487\_Individual\enspace $\vert$\enspace Concise report}
+{\sffamily\large Ridge regression, LightGBM and Powell-inspired policy search}\par
+{\sffamily\small Zefeng CHEN\enspace $\vert$\enspace CS5487\_Individual\enspace $\vert$\enspace Project Report}
 \medskip
 
 
@@ -46,11 +46,11 @@ At each week's last close we predict the return from the next session's adjusted
 If stock A rises from \$100 to \$101 and B from \$20 to \$21, B ranks higher because it earned 5\% against A's 1\%. Weekly Rank IC [1, \S7.3] is the Spearman correlation between the predicted and realised orders across stocks, using average ranks for ties. A value of $+.02$ measures weak agreement on a $[-1,1]$ scale. It gives neither a percentage of correct predictions nor the portfolio return.
 
 \subsection*{Which stocks enter the comparison?}
-From a retrospective November 2026 S\&P 500 list, we required 200 valid 2015 sessions and a full feature warm-up, then selected 50 distinct issuers by median 2015 daily closing price times volume. The later list omits some firms that left the index [1, Ch.~2]. Daily Yahoo Finance quotes came through \href{https://github.com/ranaroussi/yfinance}{\underline{yfinance}}. We adjusted each open by the same day's adjusted-to-quoted close ratio.
+We screened a November 2026 S\&P 500 list for at least 200 valid trading sessions and one complete 61-session feature window in 2015. We retained the 50 distinct issuers with the highest median 2015 daily dollar volume (close times volume). Using later membership introduces survivorship bias: firms that left the index before November 2026 could be absent [1, Ch.~2]. The holdout therefore describes performance conditional on these 50 names. Daily Yahoo Finance quotes came through \href{https://github.com/ranaroussi/yfinance}{\underline{yfinance}}. We adjusted each open by the same day's adjusted-to-quoted close ratio.
 
 \begin{center}
-\includegraphics[width=.69\linewidth]{F1.png}
-\captionof{figure}{Time runs left to right. Validation moves forward one year at a time. A joint freeze fixes both experiments before the single two-year holdout.}
+\includegraphics[width=.96\linewidth]{figures/validation_timeline.pdf}
+\captionof{figure}{Each development fold adds one year of training history. After the last validation, both experiments freeze their settings and refit on development data before the single two-year test.}
 \end{center}
 
 \newpage
@@ -126,8 +126,8 @@ MSE averages squared errors across stocks, then weights weeks equally.
 Selection maximises mean weekly validation Rank IC.
 Ties within $10^{-6}$ favour stronger Ridge shrinkage or fewer leaves,
 larger minimum leaf size and fewer trees in that order.
-After joint freeze, winners and preprocessing are refitted on mature
-development data. The holdout does not alter these choices.
+The six winning specifications and their preprocessing are refitted on mature
+2016--2023 observations after the selection rules and winners are frozen.
 
 \newpage
 \reportsection{Which settings survived development validation?}
@@ -155,7 +155,7 @@ $10^{1}$ & $0.00351$ & $-0.00316$ & $-0.00513$ & $(15,200,300)$ & $\mathbf{0.018
 \end{tabular}
 \end{center}
 \subsection*{Shrinkage can improve error while degrading ranking}
-All three Ridge specifications selected $\lambda=.1$. Compared with $10^{-6}$, moderate shrinkage raised IC from .01220 to .01809 for F2 and from .00847 to .01121 for F3. Stronger shrinkage reversed the gain. For F3, $\lambda=10$ produced the lowest validation MSE of its eight settings ($1{,}000\times\mathrm{MSE}=2.55854$), yet its IC fell to $-.00513$. The chosen $\lambda=.1$ had slightly higher scaled MSE (2.56444) and a positive IC. A decision about the loss function would have changed which model went forward.
+All three Ridge specifications selected $\lambda=.1$. Compared with $10^{-6}$, moderate shrinkage raised IC from .01220 to .01809 for F2 and from .00847 to .01121 for F3. Stronger shrinkage reversed the gain. For F3, $\lambda=10$ produced the lowest validation MSE of its eight settings ($1{,}000\times\mathrm{MSE}=2.55854$), yet its IC fell to $-.00513$. The chosen $\lambda=.1$ had slightly higher scaled MSE (2.56444) and a positive IC. Selecting by MSE would therefore have sent a different Ridge model to the holdout, even with the same training loss.
 
 \subsection*{Tree count interacts with leaf size and feature set}
 Holding the full feature set, 15 leaves and a minimum leaf size of 200 fixed, increasing the tree count from 100 to 300 reduced IC from .01963 to .01889. With seven leaves and the same minimum leaf size, the same increase raised IC from .00209 to .01714. The best tree count therefore depended on the tree's capacity. Adding the seven F2 features raised Ridge's best IC from .00754 to .01809, whereas adding the four volume features lowered it to .01121. The best LightGBM IC rose from .01801 on F2 to .01963 on F3. Each feature group had its own tuning step, so these differences describe whole specifications.
@@ -168,12 +168,12 @@ Jansen [1, Tables 11.5 and 12.3, pp.~280--282, 308--309] reports mean daily IC o
 
 \newpage
 \reportsection{Did extra model flexibility improve prediction?}
-All six learned specifications had positive mean Rank IC in development. All six means turned slightly or moderately negative on the holdout.
+All six learned specifications had positive mean Rank IC in development. On the holdout, all six means turned negative across 5,200 labelled stock-weeks (50 stocks in each of 104 weeks).
 
 \begin{center}
 \captionof{table}{Forecast accuracy of selected configurations on 204 development weeks and 104 test weeks. MSE columns show $1{,}000\times$ mean weekly MSE. A dash denotes an excluded metric. Zero forecasts have undefined IC, and momentum scores are not calibrated return forecasts.}
 \small
-\begin{tabular}{lrrrr}\toprule
+\renewcommand{\arraystretch}{1.12}\begin{tabular}{lrrrr}\toprule
 &\multicolumn{2}{c}{Development, 2020--2023}&\multicolumn{2}{c}{Test, 2024--2025}\\
 \cmidrule(lr){2-3}\cmidrule(lr){4-5}
 Specification & Mean IC & Scaled MSE & Mean IC & Scaled MSE\\\midrule
@@ -191,13 +191,13 @@ Zero return & --- & $2.5690$ & --- & $2.0889$ \\
 
 In the holdout, R3 reduced MSE by 1.11\% relative to the zero forecast, whereas L3 increased it by 0.48\%. R2 recorded the smallest test MSE among the learned models. That observation does not replace the prespecified F3 comparison or authorise another selection round.
 
-The registered difference, L3 minus R3, fell from $+.00842$ in development (95\% interval $[-.01256,+.04233]$) to $+.00382$ in the holdout. To preserve short-run dependence, the paired bootstrap resampled contiguous four-week blocks of the weekly differences. Its 2,000 draws gave a 95\% percentile interval of [$-.03965,+.03930$]. This interval concerns the difference between models, rather than either model's standalone IC. All 104 weeks were paired.
+The registered difference, L3 minus R3, fell from $+.00842$ in development (95\% interval $[-.01256,+.04233]$) to $+.00382$ in the holdout. To preserve short-run dependence, the paired bootstrap resampled contiguous four-week blocks of the weekly differences. Its 2,000 draws gave a 95\% percentile interval of [$-.03965,+.03930$]. It spans both a Ridge advantage and a LightGBM advantage. All 104 weeks were paired.
 
 L3 outscored R3 in 52 weeks and lost in 52. The difference was $+.02216$ across 53 weeks in 2024 and $-.01524$ across 51 in 2025. Although the mean was positive and no weeks were excluded, the lower bound fell below zero and the annual gains changed sign. The registered conditions for superiority were unmet.
 
 \begin{center}
-\includegraphics[width=.80\linewidth]{F2.png}
-\captionof{figure}{Weekly Rank IC for the two full-feature models and their 13-week rolling means. The sign changes help explain why the overall paired difference is small.}
+\includegraphics[width=.96\linewidth]{figures/weekly_rank_ic.pdf}
+\captionof{figure}{Weekly Rank IC for the two full-feature models. The 13-week means change sign during the test. The paired comparison uses the original 104 weekly observations.}
 \end{center}
 
 \newpage
@@ -213,7 +213,7 @@ Powell element & Mapping at the weekly decision time\\
 \midrule
 State $S_k$ & Observed price and volume history, 15 features, stock eligibility and the times of pending labels.\\
 Decision $a_k$ & Scores for eligible stocks, formed after the week's last close and before the next opening price is known.\\
-Exogenous information $W$ & Subsequent prices and returns that become observable as their holding periods finish.\\
+Exogenous information $W$ & New quotes arrive each trading session. The weekly return becomes observable once its exit opening price is available.\\
 Transition $S^M$ & Update historical buffers, features, eligibility and label availability as observations arrive. Scores do not alter prices or which labels become observable.\\
 Objective $J(\theta)$ & Maximise expected weekly ranking reward less a soft penalty for departing from the initial scoring policy.\\
 \bottomrule
@@ -221,7 +221,7 @@ Objective $J(\theta)$ & Maximise expected weekly ranking reward less a soft pena
 \end{center}
 Writing $s_k$ for the signal close, the information transition is $S_{k+1}=S^M(S_k,a_k,W_{(s_k,s_{k+1}]})$. A Friday signal enters at the following Monday open and exits at the next Monday open, subject to holidays. Its label is therefore still unavailable at the intervening Friday signal. Each event admits only revealed information. The implementation performs offline replay of mature training labels and freezes coefficients throughout testing. Training iterations change coefficients and optimiser state, separately from market time [2, \S12.1]. Reusing a historical week adds computation without adding an independent observation.
 
-\textbf{Initialisation, updating and evaluation.} Each fold reserves its last two training years as $B$, uses earlier years as $A$ and evaluates on the following year $V$. For $V=2020$, $A$ is 2016--2017 and $B$ is 2018--2019. Validation covers 2020--2023. Final fitting uses $A=2016$--2021 and $B=2022$--2023 before testing on 2024--2025. Preprocessing is fitted on $A$. Labels crossing the relevant training boundary are excluded.
+\textbf{Initialisation, updating and evaluation.} Each fold reserves its last two training years as $B$, uses earlier years as $A$ and evaluates on the following year $V$. For $V=2020$, $A$ is 2016--2017 and $B$ is 2018--2019. Validation covers 2020--2023. Final fitting uses $A=2016$--2021 and $B=2022$--2023 before testing on 2024--2025. We select the initial Ridge penalty from eight values on the last full year of $A$, fitting its internal preprocessing only on earlier training rows. We then refit Ridge and its preprocessing on mature $A$ observations. Labels must mature before each training cutoff.
 
 C-FROZEN retains the $A$ Ridge. C-SUP reselects the penalty and refits supervised Ridge, including its intercept, on all mature $A+B$ observations using $A$ preprocessing. Without C-SUP, a gain over C-FROZEN could simply reflect two more years of data. C-RANK updates the initial coefficients using a differentiable pairwise ranking loss. E-PG and E-SPSA instead optimise the stochastic ranking objective. The latter three use the same reference policy and KL construction. Powell discusses supervised initialisation followed by policy search [2, \S12.9, pp.~686--687]. His examples use expert decisions as supervised targets. Here the targets are historical returns. No expert provides the correct action at signal time.
 
@@ -229,18 +229,19 @@ C-FROZEN retains the $A$ Ridge. C-SUP reselects the penalty and refits supervise
 For a fixed panel of stocks, moving a coefficient a little may leave every rank unchanged. The deterministic ranking reward is flat until two scores switch places. Adding independent Gaussian noise during training lets a small change in a coefficient change the probability of an ordering. Policy search can then adjust that probability. With only the original 15 coefficients free, this approach could discover a more useful weighting, but it cannot supply information missing from the inputs.
 \newpage
 \reportsection{Post-training mechanisms and observed evidence}
-Using the $A$-fitted scaler, write $X$ for the feature matrix and $(b_0,w_0)$ for the initial Ridge. Let $d_0$ be the square root of the mean weekly cross-sectional variance of its scores on $A$, over eligible stocks with mature labels. Set $\theta_0=w_0/d_0$. The policy samples a score vector $a$ during training,
+Using the $A$-fitted scaler, write $X$ for the feature matrix and $(b_0,w_0)$ for the initial Ridge. Let $d_0$ be the square root of the mean weekly cross-sectional population variance of its scores on valid $A$ weeks, using eligible stocks with mature labels. We fix $d_0$ and $b_0$ and initialise $\theta_0=w_0/d_0$. The policy samples a score vector $a$ during training,
 \[
  \mu_\theta=b_0/d_0+X\theta,\qquad a\sim\mathcal N(\mu_\theta,.30^2I),\qquad
  J(\theta)=\mathrm E\!\left[\rho_S(a,y)-\beta\,
  \frac{\|X(\theta-\theta_0)\|^2}{2N(.30)^2}\right].
 \]
-Each valid week contributes equally. Gaussian noise explores nearby orderings. The Spearman reward $\rho_S$ scores the sampled ordering against the realised one. The second term is the mean KL divergence over $N$ active stocks, weighted by $\beta$. E-PG weights the Gaussian log-density gradient by the sampled reward minus the mean of the other seven rewards for that week. This leave-one-out baseline targets variance in the update. E-SPSA estimates a reward gradient by probing opposite coefficient changes in four directions, sharing Gaussian draws within each pair [2, \S12.5] [5]. Both subtract the analytic KL gradient. PG uses Adam, SPSA uses decaying steps, and only PG uses LOO. At test time both rank deterministic means and predict returns as $d_0\mu_\theta$.
+Each valid week contributes equally. Gaussian noise explores nearby orderings. The Spearman reward $\rho_S$ scores the sampled ordering against the realised one. The second term is the mean KL divergence over $N$ active stocks, weighted by $\beta$. E-PG weights the Gaussian log-density gradient by the sampled reward minus the mean of the other seven rewards for that week. This leave-one-out baseline targets variance in the update. E-SPSA estimates a reward gradient by probing opposite coefficient changes in four directions, sharing Gaussian draws within each pair [2, \S12.5] [5]. Both subtract $\beta$ times the analytic KL gradient from the reward gradient. PG uses Adam, SPSA uses decaying steps, and only PG uses LOO. At test time both rank deterministic means and predict returns as $d_0\mu_\theta$.
 
-Each batch sampled eight distinct $B$ weeks. Each method crossed two step sizes (PG/C-RANK .001 or .003, SPSA .03 or .10) with KL weights .01 or .10. Three methods, four settings, four validation years and three seeds gave 144 curves and 576 checkpoints. PG and SPSA had equal maximum budgets of 32,768 reward calls per curve. Selection chose PG at 128 updates (8,192 calls per seed) and SPSA at eight (4,096). Updated methods used five final seeds. Eighteen development ablations removed KL or the PG baseline. Development training used 3,268,608 reward calls. Total extension development took 55.9 minutes.
+Each batch sampled eight distinct $B$ weeks. Each of the three update methods crossed two step sizes (PG/C-RANK .001 or .003, SPSA .03 or .10) with KL weights .01 or .10. Three methods, four settings, four validation years and three seeds gave 144 curves and 576 checkpoints. PG and SPSA had equal maximum budgets of 32,768 reward calls per curve. Selection chose PG at 128 updates (8,192 calls per seed) and SPSA at eight (4,096). Updated methods used five final seeds. Eighteen development ablations removed KL or the PG baseline. Development training used 3,268,608 reward calls. Total extension development took 55.9 minutes.
 
 \begin{center}
 \small
+\captionof{table}{Ranking and return error for the five extension methods. Updated methods average metrics over three development seeds and five test seeds. Each deterministic control contributes one set of predictions.}
 \begin{tabular}{@{}lrrr@{}}
 \toprule
 Method & Development IC & Test IC & Test MSE $\times10^3$\\
@@ -253,16 +254,16 @@ E-SPSA   & $+.005639$ & $-.010849$ & $2.078409$\\
 \bottomrule
 \end{tabular}
 \end{center}
-For each of the 104 shared weeks, we averaged the seed-specific IC differences before resampling paired eight-week blocks (5,000 draws). Both updates trailed C-SUP in each year and across all five seeds. The registered rule required a gain of at least .005, a positive lower bound, positive annual differences, at least four positive seeds and at most 5\% excluded weeks. Only coverage passed. Four- and thirteen-week sensitivity intervals also crossed zero.
+For each of the 104 shared weeks, we averaged the seed-specific IC differences before resampling paired eight-week blocks (5,000 draws). Against C-SUP, PG averaged $-.02006$ and SPSA $-.02072$. Both trailed in each year and for each seed over the full test. The registered rule required a gain of at least .005, a positive lower bound, positive annual differences, at least four positive seeds and at most 5\% excluded weeks. Only coverage passed. Four- and thirteen-week sensitivity intervals also crossed zero.
 
 \begin{center}
 \includegraphics[width=.91\linewidth]{figures/powell_holdout_intervals.pdf}
-\captionof{figure}{Test Rank IC differences against the supervised refit. The 97.5\% intervals are $[-.04952,+.01317]$ for PG and $[-.04969,+.01220]$ for SPSA (Bonferroni adjustment). Both include gains and losses.}
+\captionof{figure}{Test Rank IC differences against the supervised refit. The 97.5\% intervals are $[-.04952,+.01317]$ for PG and $[-.04969,+.01220]$ for SPSA (Bonferroni adjustment for two primary comparisons). Both include gains and losses.}
 \end{center}
 
 \newpage
 \reportsection{How much of the portfolio return survives costs?}
-Each signal ranks eligible stocks from highest score to lowest, breaking ties by ticker. A portfolio requires at least 40 eligible names. At the next open the strategy targets equal weights in the top 20\% (ten of fifty here). A momentum portfolio applies the same rule to past 20-session returns. The universe benchmark holds all eligible stocks equally. Following the distinction between signal and execution [1, \S\S16.2, 16.5], accounts start in cash, trade at the next adjusted open and liquidate at the last exit open. Cash earns zero. The two test years form one continuous 727-day account.
+Each signal ranks eligible stocks from highest score to lowest, breaking ties by ticker. A portfolio requires at least 40 eligible names. At the next open the strategy targets equal weights in the top 20\% (ten of fifty here). The momentum benchmark (B1) ranks by past 20-session returns. The equal-weight benchmark (B2) holds all eligible stocks. Following the distinction between signal and execution [1, \S\S16.2, 16.5], accounts start in cash, trade at the next adjusted open and liquidate at the last exit open. Cash earns zero. The two test years form one continuous 727-day account.
 
 At each rebalance $w_i^-$ is the drifted stock weight and $w_i^*$ its target. With one-way fee $c$, the post-trade to pre-trade wealth ratio $z$ satisfies
 \[
@@ -280,10 +281,10 @@ Momentum & 48.59 & 36.72 & 20.65 & 14.99 & 79.31\\
 All-stock equal weight & 52.19 & 51.46 & 50.36 & 16.82 & 4.61\\\bottomrule
 \end{tabular}\end{center}
 \begin{center}
-\includegraphics[width=.71\linewidth]{F3.png}
-\captionof{figure}{Net wealth and drawdown at 10 bp over the continuous test account. Values include the first purchase and the final sale on 29 December 2025.}
+\includegraphics[width=.96\linewidth]{figures/portfolio_cost_paths.pdf}
+\captionof{figure}{Wealth after 10 bp per purchase or sale. The lower panel measures each account's loss from its own previous peak on the same trading calendar.}
 \end{center}
-Ridge led equal weight by 2.84 percentage points at 10 bp and trailed it by 20.42 points at 25 bp. Its higher turnover consumed the gross advantage. LightGBM also beat equal weight before costs, but trailed it by 15.40 points at 10 bp. Ridge already led LightGBM by 17.22 points at zero fees and by 18.24 at 10 bp. Most of the gap between those two strategies thus arose from which stocks they held. Rank IC weights all 50 ranks, whereas wealth depends on the magnitudes of the ten selected returns and the cost of trading them.
+Ridge led equal weight by 2.84 percentage points at 10 bp and trailed it by 20.42 points at 25 bp. At 10 bp its drawdown was also deeper (22.53\% versus 16.82\%). Higher turnover consumed its gross advantage at the higher fee. LightGBM also beat equal weight before costs, but trailed it by 15.40 points at 10 bp. Ridge already led LightGBM by 17.22 points at zero fees and by 18.24 at 10 bp. Most of the gap between those two strategies thus arose from which stocks they held. Rank IC weights all 50 ranks, whereas wealth depends on the magnitudes of the ten selected returns and the cost of trading them.
 
 \newpage
 \reportsection{What did a typical success and a typical failure look like?}
@@ -305,26 +306,26 @@ MU   & 24--31 Mar 2025 & $-10.39\%$ & $-0.3318\%$ & 3  & 5  & 50 \\
 \end{center}
 
 \subsection*{Representative success and failure}
-The positive case has a 29 December 2023 signal and L3 IC of $+0.09610$. Cisco nevertheless has the wrong predicted return sign and a 13-place rank error. A positive cross-sectional correlation does not imply uniformly accurate forecasts. The negative case, signalled on 5 April 2024, has IC $-0.14449$. General Motors is placed eighth rather than twenty-fifth. Its near-zero forecast misses the loss, while its 17-place rank error exceeds Ridge's 11-place error. The case selection keeps both winners and losers visible without letting an extreme week set the overall conclusion.
+The positive case has a 29 December 2023 signal and L3 IC of $+0.09610$. It belongs to the 2024 test because the position was opened on 2 January. Cisco nevertheless has the wrong predicted return sign and a 13-place rank error. A positive cross-sectional correlation does not imply uniformly accurate forecasts. The negative case, signalled on 5 April 2024, has IC $-0.14449$. General Motors is placed eighth rather than twenty-fifth. Its near-zero forecast misses the loss, while its 17-place rank error exceeds Ridge's 11-place error. The case selection keeps both winners and losers visible without letting an extreme week set the overall conclusion.
 
 \subsection*{An extreme disagreement between models}
-The 21 March 2025 signal maximises the absolute paired IC gap. L3 achieves $+0.09993$ against Ridge's $-0.70920$, a difference of $0.80912$. Within this week, Micron maximises the absolute difference between the models' absolute rank errors. L3 places it near the bottom and avoids the long portfolio, whereas Ridge ranks it highest and predicts $+1.49\%$. L3 is much closer on rank yet substantially understates the realised loss. This deliberately extreme case cannot establish typical superiority.
+The 21 March 2025 signal maximises the absolute paired IC gap. L3 achieves $+0.09993$ against Ridge's $-0.70920$, a difference of $0.80912$. Within this week, Micron maximises the absolute difference between the models' absolute rank errors. L3 places it near the bottom and avoids the long portfolio, whereas Ridge ranks it highest and predicts $+1.49\%$. L3 missed by two places and Ridge by 47. Even the better-ranked forecast understated the realised loss by about ten percentage points. This deliberately extreme case cannot establish typical superiority.
 
 \subsection*{Costs and calibration answer different questions}
 Among gross-positive, net-negative holdings, the frozen rule selects the largest entry fee relative to wealth. L3's 29 April--6 May 2024 holding has 19 trades totalling $179.86\%$ of pre-trade wealth. Return changes from $+0.1392\%$ at zero fees to $-0.0409\%$ at 10 bp. These are independent fee-scenario accounts. The holding return includes entry fees and excludes the next holding's entry fee.
 
 A separate rule selects the greatest weekly IC gain over C-SUP among the extension methods and weeks where return MSE increased. At the 13 December 2024 signal, C-RANK's five-seed mean IC is $+0.01970$, versus C-SUP's $-0.19568$. Its mean MSE is nevertheless $0.00208110$, above $0.00204518$. This comparison averages metrics across all five seeds rather than pooling their predictions. The example shows how improved sorting can coexist with less accurate return magnitudes.
 
-At 10 bp the five independent PG accounts averaged 47.96\% and the SPSA accounts 49.78\%, versus 46.91\% for C-SUP. At 25 bp the averages fell to 20.44\% and 21.70\%, below C-SUP's 27.44\%. These account averages describe the economic consequences of each policy while retaining its seed-specific holdings.
+On the same market history at 10 bp, the five seed-specific PG accounts averaged 47.96\% and the SPSA accounts 49.78\%, versus 46.91\% for C-SUP. At 25 bp the averages fell to 20.44\% and 21.70\%, below C-SUP's 27.44\%. These account averages describe the economic consequences of each policy while retaining its seed-specific holdings.
 
 \newpage
 \reportsection{What can explain the weak signal?}
-For 50 large US stocks in 2024--2025, our price and volume features gave little evidence of stable next-week return rankings. Ridge F3 did slightly reduce squared error against the zero forecast. Other horizons and price levels remain open questions.
+For 50 large US stocks in 2024--2025, our price and volume features gave little evidence of stable next-week return rankings. Ridge F3 did slightly reduce squared error against the zero forecast. This conclusion concerns the next week's relative returns in this universe. It leaves open whether past prices help at other horizons or in other markets.
 
 \subsection*{What information might the price history miss?}
 With four trailing returns, holdout Rank IC averaged $-.00859$ for Ridge and $-.01646$ for LightGBM. With all 15 price and volume features, the means were $-.00395$ and $-.00013$. The 20-session return and moving-average gap correlated at .84 in training. A similar price rise could follow unexpectedly strong earnings or temporary buying pressure. If one move persists and the other reverses, a score that treats them alike can have little ranking power. We did not identify what drove individual price moves.
 
-In \emph{Causal Factor Investing}, L\'opez de Prado [6, \S\S3.2--3.3, 7.4] distinguishes predictive value from evidence for a causal mechanism. A follow-up could test an earnings surprise: actual earnings compared with the consensus recorded before the announcement. If investors update gradually, a positive surprise could still help rank returns after the next open. Compare the same price-and-volume model with and without the publicly known surprise on fresh weeks. The present experiment did not collect earnings or test that mechanism.
+In \emph{Causal Factor Investing}, L\'opez de Prado [6, \S\S3.2--3.3, 7.4] distinguishes predictive value from evidence for a causal mechanism. A follow-up could test an earnings surprise: actual earnings compared with the consensus recorded before the announcement. If investors update gradually, a positive surprise could still help rank returns after the next open. Compare the same price-and-volume model with and without the publicly known surprise on fresh weeks. Improvement would support its predictive value. A causal claim would also require a design addressing common causes of earnings news and returns. This experiment collected no earnings data.
 
 \subsection*{What the experiment can separate}
 The zero forecast's root MSE, a measure of realised return magnitude, rose from 4.10\% in 2024 to 5.01\% in 2025. An equal shift in all returns preserves ranks even when errors rise. Choosing among eight settings can inflate development performance by chance. This holdout cannot distinguish selection effects from changing market relationships.
@@ -332,7 +333,7 @@ The zero forecast's root MSE, a measure of realised return magnitude, rose from 
 On test, PG gained only .00051 in IC over the frozen starting policy, while supervised refitting gained .02057. Post-training changed the loss while preserving the same 15 inputs and linear policy class. It could reweight observed signals but could not introduce new ones. All five seeds trailed the supervised refit. The comparisons do not isolate the effect of KL, sampling noise, intercept refitting or the inputs. A future test could hold parameter freedom fixed and vary the objective on a new point-in-time universe including delisted stocks. The present backtest also assumes proportional costs and omits order-size-dependent impact.
 
 \subsection*{Evidence, contribution and references}
-The \href{\codeurl}{\underline{run source and dependency lock}} and \href{\resultsurl}{\underline{archived experiment stock-ranking-02}} identify the Colab run. Averaging the 104 \texttt{difference} entries in \texttt{trace/T4\_weekly.csv} reproduces $+.00382$. Independent retraining requires the matching market snapshot. Prior holdout access was self-reported as untouched. Zefeng CHEN, the sole project member, selected the question and protocol, ran the experiment and assembled its evidence. Calculations used scikit-learn, LightGBM, NumPy, pandas and \texttt{exchange-calendars}. Figures used Matplotlib.
+The \href{\codeurl}{\underline{run source and dependency lock}} and \href{\resultsurl}{\underline{archived experiment stock-ranking-02}} identify the Colab run. Averaging the 104 \texttt{difference} entries in \texttt{trace/T4\_weekly.csv} reproduces $+.00382$. Independent retraining requires the matching market snapshot. Prior holdout access was self-reported as untouched. Zefeng CHEN, the sole project member, selected the question and protocol, ran the experiment and assembled its evidence. Calculations used scikit-learn [3], LightGBM [4], \href{https://numpy.org}{\underline{NumPy}}, \href{https://pandas.pydata.org}{\underline{pandas}} and \href{https://pypi.org/project/exchange-calendars/}{\underline{exchange-calendars}}. Figures used \href{https://matplotlib.org}{\underline{Matplotlib}}.
 
 {\small\setlength{\parskip}{2pt}
 [1] S. Jansen. \emph{Machine Learning for Trading}, 3rd ed. Packt, 2026. Chs. 2, 6--8, 11--12, 16.\par
