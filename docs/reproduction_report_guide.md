@@ -366,6 +366,8 @@ uv run --frozen python main.py compare-reproduction \
 
 本项目已确认的组名为 `CS5487_Individual`，成员为 **Zefeng CHEN**。展示标题采用 **Group Individual: Weekly Stock Return Prediction and Ranking**，开场说出姓名与组名，不填虚构的数字组号。[六页可编辑 PPT](submission/spotlight.pptx)与[英文讲稿和录制清单](submission/spotlight_script.md)提供当前展示内容。讲稿的预计时长需通过实际排练确认，保留关键负结果与限制。录制视频保存在本地后上传至 **CS5487 Project Presentations [assignments]**；已生成 PPT 和讲稿不等于已经录制或上传。
 
+**2026-12-07 展示复查。** 对照 Canvas 五分钟展示要求和 PA-3，第 1–2 页说明选股问题、模型、时间切分与 192 次开发拟合。第 3–5 页给出典型成功与失败周、主比较的区间、扣费后由盈转亏的案例和 Powell 后训练对照，第 6 页区分训练数据中的特征相关与有待验证的解释。已逐页渲染，核对三张可编辑图表与留出期结果、六段演讲者备注与英文讲稿。讲稿共 444 词，按每分钟 100 词、每页另留 2 秒估算为 4 分 38 秒。实际时长以录屏计时为准。
+
 引用包括课程任务书、scikit-learn/LightGBM、数据来源、MLFT 与 Powell 对应方法，实际复制或改编代码另留许可。教材方法与本项目自定协议的区别见[对照文档](learning/book_alignment.md)。报告、源码及展示分别按 Canvas 当前入口提交，并记录真实提交状态。
 
 ## 12. 验证与证据边界

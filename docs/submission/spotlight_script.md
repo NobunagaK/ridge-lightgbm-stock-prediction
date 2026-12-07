@@ -1,72 +1,69 @@
-# Spotlight presentation script
+# Weekly Stock Return Prediction and Ranking
 
-## Recording checklist — not spoken
+## Recording checklist
 
-- Presenter: **Zefeng CHEN**. Canvas group: **CS5487_Individual**.
-- Recommended video display title: **Group Individual: Weekly Stock Return Prediction and Ranking**. This follows the course’s “Group X: Y” naming example.
-- Say your name and **“CS5487 Individual”** aloud at the beginning, as written below.
-- Record with your **camera on**, alongside the slide presentation. Check microphone level, slide readability, camera placement, and that notifications/private files are hidden.
-- Editable slides: `docs/submission/spotlight.pptx`. Keep this script at `docs/submission/spotlight_script.md`.
-- Save the recording locally as `CS5487_Individual_Weekly_Stock_Return_Prediction_and_Ranking.mp4`, then upload it to **CS5487 Project Presentations [assignments]**.
-- PowerPoint charts contain editable embedded data. The timeline, labels, and cards are native objects; no result chart is a screenshot.
-- Timing: **484 spoken words**, target **105 words/minute**, plus a two-second pause/advance per slide: **approximately 4:49**. Keep the final video below five minutes; rehearse numbers at this pace.
-- Read only the “Spoken” paragraphs. Headings, timing, stage cues, evidence references, and this checklist are not spoken.
+- **Presenter and group.** Zefeng CHEN, CS5487_Individual. Use the video display title **Group Individual: Weekly Stock Return Prediction and Ranking**. The opening names the group aloud.
+- **Recording.** Use the [editable PowerPoint](spotlight.pptx) with the camera on and microphone enabled. Keep the camera overlay in the empty upper-right corner, within roughly the rightmost one-sixth and top fifth of the slide. Preview the first slide and both interval charts in recording mode.
+- **Timing.** 444 spoken words counted by spaces. At 100 words per minute plus two seconds per slide for pauses and advances, the estimated duration is **4:38**. At 95 words per minute it is **4:52**. Rehearse with the timer and check that the exported video runs at most 5:00.
+- **Delivery.** The six passages under *Spoken* also appear in PowerPoint presenter notes. Time ranges, cues and evidence below are for preparation. Say “rank eye-see” for Rank IC and say the letters in SPSA.
+- **Submission.** Save an MP4 with “Group Individual” in the file name. Upload the camera-on video to **CS5487 Project Presentations [assignments]** as instructed on the [Canvas presentation page](https://cityu-dg.instructure.com/courses/806/assignments/3169).
 
 ## Timed script
 
-### Slide 1 — 0:00–0:43 · Question and scope
+### Slide 1 · 0:00–0:42 · The choice at the next open
 
-**Stage cue, not spoken:** Face the camera for your name, then indicate the question. Allow about two seconds to pause and advance. (71 spoken words.)
+*Cue.* Open on camera and say your name and group.
 
-**Spoken:**
+**Spoken**
 
-Hello, I am Zefeng Chen, from CS5487 Individual. My project compares Ridge and LightGBM for weekly stock return prediction and ranking. The research question is simple: does LightGBM improve ranking over Ridge when both use the same information and evaluation rules? I study fifty US stocks with fifteen predefined price and volume features. The main finding is that extra model flexibility did not produce a confirmed ranking improvement in this test.
+Which ten of fifty stocks would you buy next Monday? I’m Zefeng Chen, presenting for Group Individual in C S five four eight seven. I used past prices and trading volume to compare Ridge regression with LightGBM. Choosing ten stocks makes the distinction between two tasks clear. Predicting tiny returns can give a low error, even when the model puts the wrong stocks at the top.
 
-### Slide 2 — 0:43–1:33 · Chronology and fair comparison
+### Slide 2 · 0:42–1:35 · Chronology and the two models
 
-**Stage cue, not spoken:** Trace the timeline left to right; point to the freeze before test. Allow about two seconds to pause and advance. (84 spoken words.)
+*Cue.* Point from the last weekly close to the exit open on the bottom line.
 
-**Spoken:**
+**Spoken**
 
-Chronology is central to the design. Data from twenty fifteen support universe selection and feature warmup. Four expanding windows validate on twenty twenty through twenty twenty three. Preprocessing uses training data only, and every split respects label maturity. I evaluate one hundred ninety two mainline fits, select hyperparameters, freeze both research protocols, and refit final models before testing. The test contains one hundred four weekly periods in twenty twenty four and twenty twenty five. Test exposure is a researcher declaration, not independently proven history.
+I formed each signal at the week’s final close. The return starts at the next open and ends at the following weekly rebalance open. Only completed returns could enter training, and preprocessing was fitted on past data. Ridge shrinks the weights in a linear forecast. LightGBM adds trees that correct earlier errors. I tested both on three feature sets across four forward validation years. After one hundred and ninety-two fits, I froze the choices, refitted the models, and tested on one hundred and four later weeks.
 
-### Slide 3 — 1:33–2:28 · Primary paired IC result
+### Slide 3 · 1:35–2:16 · Reading the paired ranking result
 
-**Stage cue, not spoken:** Point to the zero line, then the two annual bars. Allow about two seconds to pause and advance. (93 spoken words.)
+*Cue.* Indicate the zero line, then the number of weeks each model led.
 
-**Spoken:**
+**Spoken**
 
-The primary metric is weekly Rank IC: the correlation between predicted and realized stock rankings. It is neither a return nor an accuracy percentage. Both models have near zero mean IC. Comparing the same weeks, LightGBM minus Ridge averages positive zero point zero zero three eight two. However, the ninety five percent block bootstrap interval spans approximately negative zero point zero four to positive zero point zero four. The annual difference is positive in twenty twenty four and negative in twenty twenty five. These results do not establish stable superiority or prove equivalence.
+Each week, Rank I C compares forecast and actual return rankings. Typical LightGBM weeks scored plus point ten and minus point fourteen. Across all weeks, both models averaged near zero. LightGBM led by four thousandths, but the interval allows either model to lead. Each won fifty-two weeks. Jansen found small positive correlations for U S stocks using one-day forecasts. Our forecast spans a week.
 
-### Slide 4 — 2:28–3:18 · Costs and a specific week
+### Slide 4 · 2:16–2:58 · What happens after costs
 
-**Stage cue, not spoken:** Point to the cost crossover, then the weekly example. Allow about two seconds to pause and advance. (84 spoken words.)
+*Cue.* Indicate the one-week example first, then compare the blue and gold bars at ten and twenty-five basis points.
 
-**Spoken:**
+**Spoken**
 
-Portfolio results answer a different question. At ten basis points per buy or sell, cumulative returns are fifty four percent for Ridge, thirty six percent for LightGBM, and fifty one percent for equal weight. At twenty five basis points, equal weight overtakes Ridge. LightGBM has higher turnover. One predefined example runs from April twenty ninth to May sixth, twenty twenty four: its gross gain of zero point one three nine percent becomes a net loss of zero point zero four one percent after costs.
+I then bought the ten highest-ranked stocks in a simulation. In one LightGBM week, a gain of about fourteen basis points before fees became a loss of four after fees. Over the full two years, charging ten basis points on each purchase or sale left Ridge ahead of equal weight, fifty-four percent to fifty-one. At twenty-five basis points, equal weight won. The all-stock benchmark needed much less trading.
 
-### Slide 5 — 3:18–4:06 · Powell-inspired extension
+### Slide 5 · 2:58–3:51 · Powell’s ranking objective
 
-**Stage cue, not spoken:** Point to the two interval plots and the 0/5 panel. Allow about two seconds to pause and advance. (81 spoken words.)
+*Cue.* Trace the decision sequence above the plot. Point to the zero line shared by both intervals.
 
-**Spoken:**
+**Spoken**
 
-I also tested a Powell inspired extension: a linear policy initialized by Ridge, then updated using policy gradients or SPSA. The fair comparator is supervised retraining on the allowed history. Both methods have negative average IC differences, around minus zero point zero two. Their multiplicity adjusted intervals cross zero, and none of five fixed seeds improves on the comparator. This does not show that post training can never work. It shows that this registered design did not meet its improvement criteria.
+Could rewarding the ranking directly improve it? I used Powell’s policy function approximation. The state is what we know at the close, the decision is a set of scores, and the reward arrives after the holding period. I started from Ridge. Gaussian noise explores nearby orderings, and a penalty limits drift from the initial scores. Policy gradient learns from sampled rankings. S P S A compares opposite coefficient changes. Across five seeds, neither method beat Ridge retrained on the same history. Both intervals include zero.
 
-### Slide 6 — 4:06–4:49 · Takeaways and limits
+### Slide 6 · 3:51–4:38 · Why might the signal be weak?
 
-**Stage cue, not spoken:** Look toward the camera for the final sentence. Allow about two seconds to pause and advance. (71 spoken words.)
+*Cue.* Point to the first-fold feature correlation. Look back at the camera for the final sentence.
 
-**Spoken:**
+**Spoken**
 
-Three lessons follow. First, model complexity needs evidence from later data. Second, ranking, calibration, and net portfolio returns measure different outcomes; transaction costs can reverse the comparison. Third, negative results belong in the final report. The evidence is limited by fifty retrospectively selected stocks and two test years. I preserve the fixed rules, uncertainty intervals, and source records. Any new hypothesis should be registered before evaluation on new data. Thank you.
+Why might the signal be weak? In the first training window, the twenty-day return and the distance from the moving average had a correlation of about point eight four. Both may repeat the same price movement. That’s a hypothesis we can test by checking each feature against future returns in development. Any changes need a fresh test. For these fifty stocks, neither model complexity nor a new training objective produced a reliable weekly ranking advantage.
 
-## Numerical checks and evidence — not spoken
+## Sources and figures for rehearsal
 
-- Slide 2: `results/stock-ranking-02/tables/T1.csv`, `tables/T2.csv`, and `evidence/frozen_protocol.yaml`.
-- Slide 3: `tables/T4.csv` / `trace/T4_summary.json`: mean L3−R3 IC difference +0.0038209857; 95% interval [−0.0396533607, +0.0392977193]. Annual differences: +0.0221606825 (2024), −0.0152379149 (2025).
-- Slide 4: `tables/T5.csv` supplies the 0/10/25 bp cumulative-return chart. `cases/selections.json` supplies the predefined L3 example: signal 2024-04-26, entry 2024-04-29, exit 2024-05-06; gross +0.1391656%, net −0.0409409%.
-- Slide 5: `extension/outcomes.json` and `extension/bootstrap_results.json`: PG−C-SUP mean −0.0200591006, 97.5% interval [−0.0495228668, +0.0131731162]; SPSA−C-SUP mean −0.0207165943, interval [−0.0496908810, +0.0121981877]. Each method has 0/5 positive seed differences. Intervals crossing zero do not establish a significantly negative effect.
-- Treat the report’s untouched status as a self-declaration. Do not claim independent proof of prior exposure, live trading profitability, causal superiority, or cross-machine retraining.
-- Tables and charts use the retained market-result bundle. This presentation does not alter a model, a registered threshold, or the test set.
+| Slide | What the evidence supports |
+| --- | --- |
+| 1–2 | The [panel audit](../../results/stock-ranking-02/tables/T1.csv), [validation grid](../../results/stock-ranking-02/tables/T2.csv) and [frozen protocol](../../results/stock-ranking-02/evidence/frozen_protocol.yaml) document the market data, 192 fits and timing. Jansen, *Machine Learning for Trading*, 3rd ed., §§6.5, 11.2 and 12.2, describes the validation and model families. |
+| 3 | [Per-model IC](../../results/stock-ranking-02/tables/T3.csv) and [weekly paired differences](../../results/stock-ranking-02/trace/T4_weekly.csv). The 95% interval for LightGBM minus Ridge is [−0.03965, +0.03930]. The difference changed sign across years. The [representative weeks](../../results/stock-ranking-02/cases/selections.json) nearest the positive and negative within-sign medians had LightGBM IC +0.096 (29 December 2023 signal for entry in 2024) and −0.144 (5 April 2024 signal). The [textbook comparison](../../results/stock-ranking-02/mlft_comparison.md) gives the one-day U.S. equity results in Tables 11.5 and 12.3. These are individual model means for a different horizon. |
+| 4 | [Cumulative return by fee](../../results/stock-ranking-02/tables/T5.csv) and the [registered weekly examples](../../results/stock-ranking-02/cases/selections.json). The LightGBM holding from 29 April to 6 May 2024 returned +0.1392% at 0 bp and −0.0409% at 10 bp. The fee is charged on purchases and sales. |
+| 5 | Powell, *Reinforcement Learning and Stochastic Optimization*, §§2.2.1, 12.2.3, 12.5 and 12.9, supplies the framework. The Gaussian scores, Rank IC reward and KL penalty are project choices. The [primary outcomes](../../results/stock-ranking-02/extension/outcomes.json) and [paired intervals](../../results/stock-ranking-02/extension/bootstrap_results.json) give PG −0.02006 [−0.04952, +0.01317] and SPSA −0.02072 [−0.04969, +0.01220], both against supervised Ridge retraining. Intervals use 97.5% coverage after adjustment for two comparisons. |
+| 6 | The [training feature heatmap](../../results/stock-ranking-02/eda/02_feature_spearman.png) and [detailed report, p. 3](report_full.pdf#page=3) document the 0.8371 Spearman correlation between the 20-day return and 20-day moving-average gap on the 2016–2019 training window. This is a correlation between inputs. Each factor’s correlation with later returns is a separate question. |
