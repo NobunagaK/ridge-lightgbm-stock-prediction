@@ -370,7 +370,7 @@ uv run --frozen python main.py compare-reproduction \
 
 用户提供的 Canvas 最新展示通知为 **5 分钟 PPT 录屏、需开摄像头、标题按 `Group X: Y`、Week 14 周五**。原任务书的 poster 与可选展示表述保留为历史来源，具体形式与时间依当前课程通知。原任务书列报告及源码截止为 Week 14 周日，提交前再次核对 Canvas。
 
-本项目已确认的组名为 `CS5487_Individual`，成员为 **Zefeng CHEN**。展示标题采用 **Group Individual: Weekly Stock Return Prediction and Ranking**，开场说出姓名与组名，不填虚构的数字组号。[六页可编辑 PPT](submission/spotlight.pptx)与[英文讲稿和录制清单](submission/spotlight_script.md)提供当前展示内容。讲稿的预计时长需通过实际排练确认，保留关键负结果与限制。录制视频保存在本地后上传至 **CS5487 Project Presentations [assignments]**；已生成 PPT 和讲稿不等于已经录制或上传。
+本项目已确认的组名为 `CS5487_Individual`，成员为 **Zefeng CHEN**。展示标题采用 **Group Individual: Weekly Stock Return Prediction and Ranking**，开场说出姓名与组名，不填虚构的数字组号。[六页可编辑 PowerPoint](submission/spotlight.pptx)含逐页备注，[幻灯片 PDF](submission/spotlight.pdf)供预览。录制时按[英文讲稿和录制清单](submission/spotlight_script.md)核对时长。讲稿的预计时长需通过实际排练确认，保留关键负结果与限制。录制视频保存在本地后上传至 **CS5487 Project Presentations [assignments]**；已生成 PPT 和讲稿不等于已经录制或上传。
 
 **2026-12-07 展示复查。** 对照 Canvas 五分钟展示要求和 PA-3，第 1–2 页说明选股问题、模型、时间切分与 192 次开发拟合。第 3–5 页给出典型成功与失败周、主比较的区间、扣费后由盈转亏的案例和 Powell 后训练对照，第 6 页区分训练数据中的特征相关与有待验证的解释。已逐页渲染，核对三张可编辑图表与留出期结果、六段演讲者备注与英文讲稿。第 6 页从相似价格变动可能具有不同成因出发，提出盈利意外因子，以及在新时期比较同一价量模型加入该因子前后的方法。录制清单给出当前讲稿的字数、逐页用时及两种语速下的估算。实际时长以录屏计时为准。
 

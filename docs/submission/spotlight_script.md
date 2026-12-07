@@ -3,7 +3,7 @@
 ## Recording checklist
 
 - **Presenter and group.** Zefeng CHEN, CS5487_Individual. Use the video display title **Group Individual: Weekly Stock Return Prediction and Ranking**. The opening names the group aloud.
-- **Recording.** Use the [editable PowerPoint](spotlight.pptx) with the camera on and microphone enabled. Keep the camera overlay in the empty upper-right corner, within roughly the rightmost one-sixth and top fifth of the slide. Preview the first slide and both interval charts in recording mode.
+- **Recording.** Download the [editable PowerPoint](spotlight.pptx) using **Download raw file** on GitHub. The [six-slide PDF](spotlight.pdf) provides a browser preview. Record with the camera on and microphone enabled. Keep the camera overlay in the empty upper-right corner, within roughly the rightmost one-sixth and top fifth of the slide. Preview the first slide and both interval charts in recording mode.
 - **Timing.** 447 spoken words counted by spaces. At 100 words per minute plus two seconds per slide for pauses and advances, the estimated duration is **4:40**. At 95 words per minute it is **4:54**. Rehearse with the timer and check that the exported video runs at most 5:00.
 - **Delivery.** The six passages under *Spoken* also appear in PowerPoint presenter notes. Time ranges, cues and evidence below are for preparation. Say “rank eye-see” for Rank IC and say the letters in SPSA.
 - **Submission.** Save an MP4 with “Group Individual” in the file name. Upload the camera-on video to **CS5487 Project Presentations [assignments]** as instructed on the [Canvas presentation page](https://cityu-dg.instructure.com/courses/806/assignments/3169).
