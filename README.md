@@ -123,7 +123,7 @@ uv run --frozen python main.py verify-posttraining --run "E_VALIDATION_DIR"
 | --- | --- | --- |
 | 研究提案 | 第 10 周周五，至多一页，说明问题、方法、数据、评价和成功标准 | 已有[一页英文提案](docs/CS5487_Proposal.pdf)及[中文说明](docs/proposal_bilingual.md)。 |
 | 项目报告 | 第 14 周周日，至少 4 页，建议控制在 8 页以内。涵盖引言、方法、实验设置、结果与分析 | [Canvas 提交版英文报告（9 页）](docs/submission/report.pdf) · [精简版 LaTeX](docs/submission/report.tex) · [详细英文报告（17 页）](docs/submission/report_full.pdf) · [详版 LaTeX](docs/submission/report_full.tex)。两版均包含模型与参数比较、Powell 后训练对照、成本和成败案例。 |
-| 展示 | 用户提供的Canvas更新：第14周周五，5分钟录屏/PPT，开摄像头，标题`Group X: Y` | [六页可编辑 PowerPoint](docs/submission/spotlight.pptx)含逐页演讲者备注。在 GitHub 文件页点击 **Download raw file** 即可保存到电脑，也可直接查看[幻灯片 PDF](docs/submission/spotlight.pdf)。[英文讲稿与录制清单](docs/submission/spotlight_script.md)提供每页时间和图表来源。录好的视频上传到 `CS5487 Project Presentations [assignments]`。 |
+| 展示 | Canvas 要求第 14 周周五提交 5 分钟录屏，开摄像头，标题用 `Group X: Y` | Mac 录制用 [Keynote 播放版](docs/submission/spotlight_keynote.pptx)，编辑图表数据用 [PowerPoint 版](docs/submission/spotlight.pptx)。两版均为六页，附逐页演讲者备注。在 GitHub 文件页点击 **Download raw file** 下载。[PDF 预览](docs/submission/spotlight.pdf) · [英文讲稿与录制清单](docs/submission/spotlight_script.md)。录好的视频上传到 `CS5487 Project Presentations [assignments]`。 |
 | 源码 | 第 14 周周日，与报告一并提交 | [研究代码](src/stockrank)、[阶段 Notebook](notebooks/README.md) 和[离线测试](tests)可供复核。 |
 
 **当前进度。** `stock-ranking-02` 已在 Colab 完成主线与阶段 E 的开发验证、联合冻结、最终拟合、2024–2025 年留出测试和报告素材导出。云端运行记录对应提交 `03a53d9`。本次交付覆盖一个留出期，跨机器独立重训尚无结果。报告和展示材料见上表，视频由报告作者录制。[实验结果与文件索引](results/stock-ranking-02/README.md) · [本次使用的代码](https://github.com/NobunagaK/ridge-lightgbm-stock-prediction/tree/03a53d9d08b0c165b73c91221f2d46119654e3a0)

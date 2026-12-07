@@ -370,9 +370,9 @@ uv run --frozen python main.py compare-reproduction \
 
 用户提供的 Canvas 最新展示通知为 **5 分钟 PPT 录屏、需开摄像头、标题按 `Group X: Y`、Week 14 周五**。原任务书的 poster 与可选展示表述保留为历史来源，具体形式与时间依当前课程通知。原任务书列报告及源码截止为 Week 14 周日，提交前再次核对 Canvas。
 
-本项目已确认的组名为 `CS5487_Individual`，成员为 **Zefeng CHEN**。展示标题采用 **Group Individual: Weekly Stock Return Prediction and Ranking**，开场说出姓名与组名，不填虚构的数字组号。[六页可编辑 PowerPoint](submission/spotlight.pptx)含逐页备注，[幻灯片 PDF](submission/spotlight.pdf)供预览。录制时按[英文讲稿和录制清单](submission/spotlight_script.md)核对时长。讲稿的预计时长需通过实际排练确认，保留关键负结果与限制。录制视频保存在本地后上传至 **CS5487 Project Presentations [assignments]**；已生成 PPT 和讲稿不等于已经录制或上传。
+本项目在 Canvas 的组名为 `CS5487_Individual`，成员为 **Zefeng CHEN**。展示标题采用 **Group Individual: Weekly Stock Return Prediction and Ranking**，开场说出姓名与组名。用 Mac 录制时，下载 [Keynote 播放版](submission/spotlight_keynote.pptx)，在 Keynote 中选择 **文件 → 打开**。三张图以内嵌高清图片保存，页面文字和演讲者备注可编辑。要改图表底层数据，可用 [PowerPoint 版](submission/spotlight.pptx)。排练时可将各页与 [PDF 预览](submission/spotlight.pdf) 核对，并用[英文讲稿与录制清单](submission/spotlight_script.md)计时。将录好的视频上传到 **CS5487 Project Presentations [assignments]**。
 
-**2026-12-07 展示复查。** 对照 Canvas 五分钟展示要求和 PA-3，第 1–2 页说明选股问题、模型、时间切分与 192 次开发拟合。第 3–5 页给出典型成功与失败周、主比较的区间、扣费后由盈转亏的案例和 Powell 后训练对照，第 6 页区分训练数据中的特征相关与有待验证的解释。已逐页渲染，核对三张可编辑图表与留出期结果、六段演讲者备注与英文讲稿。第 6 页从相似价格变动可能具有不同成因出发，提出盈利意外因子，以及在新时期比较同一价量模型加入该因子前后的方法。录制清单给出当前讲稿的字数、逐页用时及两种语速下的估算。实际时长以录屏计时为准。
+**2026-12-07 展示复查。** 对照 Canvas 五分钟展示要求和 PA-3，第 1–2 页说明选股问题、模型、时间切分与 192 次开发拟合。第 3 页给出两模型的平均周度 Rank IC、104 周各胜 52 周，以及差值的 95% 区间，讲稿用正、负 IC 周举例。第 4 页逐柱标注三档费率下的累计回报，用百分点比较 Ridge 与等权基准，并举出一周扣费后由盈转亏的案例。第 5 页在同一零线旁展示两种后训练相对于监督重拟合的平均差值和 97.5% 区间。第 6 页区分特征相关与因果推断，说明如何用新时期的数据检验盈利意外因子。两份演示文件均已逐页渲染并核对备注；本轮使用 Linux 阅读器，尚未在 macOS Keynote 实机播放。
 
 引用包括课程任务书、scikit-learn/LightGBM、数据来源、MLFT 与 Powell 对应方法，实际复制或改编代码另留许可。教材方法与本项目自定协议的区别见[对照文档](learning/book_alignment.md)。报告、源码及展示分别按 Canvas 当前入口提交，并记录真实提交状态。
 
