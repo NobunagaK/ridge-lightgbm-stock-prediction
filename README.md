@@ -4,7 +4,7 @@
 
 在相同的股票、价量特征和预测时点下，LightGBM 能否比岭回归（Ridge）更准确地预测下一周股票收益的高低次序？两种模型都预测从下一交易日开盘到下一次周度调仓开盘的收益。主要比较指标为周度横截面秩相关（Rank IC），同时用均方误差（MSE）检查收益预测的数值误差。
 
-**真实实验结果。** 在 50 只股票、104 个留出测试周中，LightGBM 相对 Ridge 的平均 Rank IC 差为 +0.00382，95% 区间为 [−0.03965, +0.03930]。差值区间跨零，本次数据未能确认 LightGBM 的排序优势。[查看结果、成本回测与典型案例](results/stock-ranking-02/README.md)
+**真实实验结果。** 在 50 只股票、104 个留出测试周中，LightGBM 相对 Ridge 的平均 Rank IC 差为 +0.00382，95% 区间为 [−0.03965, +0.03930]。差值区间跨零，本次数据未能确认 LightGBM 的排序优势。[提交版报告](docs/submission/report.pdf) · [实验结果与典型案例](results/stock-ranking-02/README.md) · [最终展示 PPT](docs/submission/spotlight.pptx)
 
 ## 下载源码并运行第一个实验
 
@@ -117,16 +117,16 @@ uv run --frozen python main.py verify-posttraining --run "E_VALIDATION_DIR"
 
 ## 作业交付与进度
 
-原任务书按六项分别评分，提案、技术正确性、实验、结果分析、报告和展示各占 5/30；原文将展示写为海报，后续展示形式见下述 Canvas 通知。原任务书描述了 2–3 人组队的提交流程。本项目在 Canvas 登记为个人组 `CS5487_Individual`。报告须说明各成员的实际贡献，使用第三方代码须标明出处。详细要求及周次见[作业任务书 §1.2](docs/PA-3-courseproject.pdf)。展示另有用户提供的Canvas更新：5分钟录屏视频/PPT、需开摄像头、标题`Group X: Y`、第14周周五；展示安排以 Canvas 最新通知为准，详见[报告指南](docs/reproduction_report_guide.md)。
+原任务书按六项分别评分，提案、技术正确性、实验、结果分析、报告和展示各占 5/30；原文将展示写为海报，后续展示形式见下述 Canvas 通知。原任务书描述了 2–3 人组队的提交流程。本项目在 Canvas 登记为个人组 `CS5487_Individual`。报告须说明各成员的实际贡献，使用第三方代码须标明出处。详细要求及周次见[作业任务书 §1.2](docs/PA-3-courseproject.pdf)。Canvas 已将展示更新为 5 分钟录屏，具体提交要求和文件见下表与[报告指南](docs/reproduction_report_guide.md)。
 
 | 交付物 | 作业要求 | 本项目的材料与待办 |
 | --- | --- | --- |
 | 研究提案 | 第 10 周周五，至多一页，说明问题、方法、数据、评价和成功标准 | 已有[一页英文提案](docs/CS5487_Proposal.pdf)及[中文说明](docs/proposal_bilingual.md)。 |
 | 项目报告 | 第 14 周周日，至少 4 页，建议控制在 8 页以内。涵盖引言、方法、实验设置、结果与分析 | [Canvas 提交版英文报告（9 页）](docs/submission/report.pdf) · [精简版 LaTeX](docs/submission/report.tex) · [详细英文报告（17 页）](docs/submission/report_full.pdf) · [详版 LaTeX](docs/submission/report_full.tex)。两版均包含模型与参数比较、Powell 后训练对照、成本和成败案例。 |
-| 展示 | Canvas 要求第 14 周周五提交 5 分钟录屏，开摄像头，标题用 `Group X: Y` | Mac 录制请下载 [Keynote 原生文件包](docs/submission/spotlight_keynote_mac.zip)，解压后双击 `Weekly Stock Ranking.key`。六页均含演讲者备注。要编辑图表数据，请用 [PowerPoint 版](docs/submission/spotlight.pptx)。在 GitHub 文件页点击 **Download raw file** 下载。[PDF 预览](docs/submission/spotlight.pdf) · [英文讲稿与录制清单](docs/submission/spotlight_script.md)。录好的视频上传到 `CS5487 Project Presentations [assignments]`。 |
+| 展示 | Canvas 要求第 14 周周五提交 5 分钟内的录屏，开摄像头，标题用 `Group X: Y` | [最终 PPT](docs/submission/spotlight.pptx) · [Mac 原生 Keynote 包](docs/submission/spotlight_keynote_mac.zip) · [六张幻灯片同页 PDF](docs/submission/spotlight_handout.pdf) · [单页英文讲稿 PDF](docs/submission/spotlight_script_one_page.pdf)。另有[逐页 PDF](docs/submission/spotlight.pdf)和[录制说明](docs/submission/spotlight_script.md)。 |
 | 源码 | 第 14 周周日，与报告一并提交 | [研究代码](src/stockrank)、[阶段 Notebook](notebooks/README.md) 和[离线测试](tests)可供复核。 |
 
-**当前进度。** `stock-ranking-02` 已在 Colab 完成主线与阶段 E 的开发验证、联合冻结、最终拟合、2024–2025 年留出测试和报告素材导出。云端运行记录对应提交 `03a53d9`。本次交付覆盖一个留出期，跨机器独立重训尚无结果。报告和展示材料见上表，视频由报告作者录制。[实验结果与文件索引](results/stock-ranking-02/README.md) · [本次使用的代码](https://github.com/NobunagaK/ridge-lightgbm-stock-prediction/tree/03a53d9d08b0c165b73c91221f2d46119654e3a0)
+**当前进度。** `stock-ranking-02` 已在 Colab 完成主线与阶段 E 的开发验证、联合冻结、最终拟合、2024–2025 年留出测试和报告素材导出。云端运行记录对应提交 `03a53d9`。本次交付覆盖一个留出期，跨机器独立重训尚无结果。书面报告、幻灯片及讲稿已定稿。录制视频与 Canvas 提交情况以作者的实际记录为准。[实验结果与文件索引](results/stock-ranking-02/README.md) · [本次使用的代码](https://github.com/NobunagaK/ridge-lightgbm-stock-prediction/tree/03a53d9d08b0c165b73c91221f2d46119654e3a0)
 
 2026-11-13 的面板审计和早先保留输出的 Colab 开发验证属于其他运行。本次结果页绑定本次冻结的快照和模型选择。阶段规格、运行方法与原理另见[实施路线](docs/implementation_roadmap.md)、[正式运行指南](docs/reproduction_report_guide.md)和[阶段交付计划](docs/stage_delivery_plan.md)。
 
@@ -154,7 +154,7 @@ python -m pytest -q
 
 [阶段 6 Notebook：组合与成本回测](notebooks/06_backtest_costs.ipynb)从两股手算、资金守恒和执行反例进入完整合成账本，配套[第 16 章](docs/learning/16_backtest_costs.md)、[技术指南](docs/backtest_guide.md)和[详细计划](docs/stage_6_development_plan.md)。默认会实际生成合法合成快照、面板及模型/预测包，因此包含合成拟合；随后回测和只读核验不再训练。合成资源与验收另行记录，不把人工标签拼接价格表作为正式来源。
 
-[阶段 7 Notebook：冻结与复现](notebooks/07_freeze_reproduction.ipynb)连接[第17章](docs/learning/17_freeze_holdout_reproduction.md)、[工程与报告指南](docs/reproduction_report_guide.md)和[详细计划](docs/stage_7_development_plan.md)。其 14 个实验步骤使用同源合成行情，实际执行两套开发/最终拟合以区分恢复与独立重训，测试域均为104周；前置训练资源单列，不能把合成结果写成股票研究成绩。九本 Notebook 的稳定入口使用 `main`；本轮工作台连续实验使用下述开发分支入口。
+[阶段 7 Notebook：冻结与复现](notebooks/07_freeze_reproduction.ipynb)连接[第17章](docs/learning/17_freeze_holdout_reproduction.md)、[工程与报告指南](docs/reproduction_report_guide.md)和[详细计划](docs/stage_7_development_plan.md)。其 14 个实验步骤使用同源合成行情，实际执行两套开发/最终拟合以区分恢复与独立重训，测试域均为104周；前置训练资源单列，不能把合成结果写成股票研究成绩。九本 Notebook 均从 `main` 打开，下方提供 Colab 工作台的运行入口。
 
 各阶段 Notebook 的最后一个单元格默认保存该次合成实验的 ZIP；在 Colab 设置 `DOWNLOAD_ZIP = True` 可请求浏览器下载。下载失败时归档仍保留，可按输出路径从文件列表保存；请核对浏览器实际下载结果。
 
