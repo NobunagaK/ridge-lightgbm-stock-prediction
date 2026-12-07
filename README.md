@@ -4,6 +4,8 @@
 
 在相同的股票、价量特征和预测时点下，LightGBM 能否比岭回归（Ridge）更准确地预测下一周股票收益的高低次序？两种模型都预测从下一交易日开盘到下一次周度调仓开盘的收益。主要比较指标为周度横截面秩相关（Rank IC），同时用均方误差（MSE）检查收益预测的数值误差。
 
+**真实实验结果。** 在 50 只股票、104 个留出测试周中，LightGBM 相对 Ridge 的平均 Rank IC 差为 +0.00382，95% 区间为 [−0.03965, +0.03930]。差值区间跨零，本次数据未能确认 LightGBM 的排序优势。[查看结果、成本回测与典型案例](results/stock-ranking-02/README.md)
+
 ## 下载源码并运行第一个实验
 
 这个 CPU 示例用 240 条合成样本分别拟合 Ridge 和 LightGBM，再对另外 80 条样本预测。[demo.py](src/stockrank/demo.py) 直接调用项目的模型和评价函数，无需 Notebook 或股票行情。
@@ -105,7 +107,7 @@ uv run --frozen python main.py verify-posttraining --run "E_VALIDATION_DIR"
 
 **4. 联合冻结、最终拟合、测试与报告。** 保留两个验证包路径，按[正式运行指南第 3–7 节](docs/reproduction_report_guide.md#3-从开发选择到联合冻结)继续调用 `main.py` 的同名子命令：`freeze` → `fit-final` / `fit-final-posttraining` → `bind-final-models` → `build-holdout-panel` → `evaluate-test` → `build-report-assets`，再按需要执行 `compare-reproduction`。指南中的 `python -m stockrank.cli` 与根入口接收相同参数。测试快照的读取或获取必须经过冻结、绑定及访问登记，不能把开发配置日期改到 2024—2025 代替此流程。
 
-报告包中的 `tables/T4.csv` 保留两模型的配对 Rank IC，`tables/T5.csv` 保留含成本回测结果；保存加载与独立重训分别比较。真实开发运行已有单独记录，完整研究的冻结、最终拟合与测试状态仍须由各阶段产物核验；仓库合成证据不能当作市场成绩。
+报告包中的 `tables/T4.csv` 保留两模型的配对 Rank IC，`tables/T5.csv` 保留含成本回测结果；保存加载与独立重训分别比较。真实实验的冻结、最终拟合和测试均已完成。[阶段完成记录](results/stock-ranking-02/evidence/state_public.json) · [正式结果](results/stock-ranking-02/README.md)
 
 ### 可选：用 Colab / Jupyter 逐步查看
 
@@ -120,15 +122,13 @@ uv run --frozen python main.py verify-posttraining --run "E_VALIDATION_DIR"
 | 交付物 | 作业要求 | 本项目的材料与待办 |
 | --- | --- | --- |
 | 研究提案 | 第 10 周周五，至多一页，说明问题、方法、数据、评价和成功标准 | 已有[一页英文提案](docs/CS5487_Proposal.pdf)及[中文说明](docs/proposal_bilingual.md)。 |
-| 项目报告 | 第 14 周周日，至少 4 页，建议控制在 8 页以内。涵盖引言、方法、实验设置、结果与分析 | 真实行情实验完成后，比较两种模型的误差、排序、分年表现与典型成败案例，并说明局限。 |
+| 项目报告 | 第 14 周周日，至少 4 页，建议控制在 8 页以内。涵盖引言、方法、实验设置、结果与分析 | 已整理真实行情的[预测结果](results/stock-ranking-02/prediction.md)和[成本回测与成败案例](results/stock-ranking-02/portfolio.md)，供撰写报告。 |
 | 展示 | 用户提供的Canvas更新：第14周周五，5分钟录屏/PPT，开摄像头，标题`Group X: Y` | 用固定素材解释问题、设计和结果。展示形式按 Canvas 最新通知执行。 |
 | 源码 | 第 14 周周日，与报告一并提交 | [研究代码](src/stockrank)、[阶段 Notebook](notebooks/README.md) 和[离线测试](tests)可供复核。 |
 
-**当前进度。** 阶段 1–7 和阶段 E 的工程已合入 `main`。已有真实开发行情上的主线验证和 E 验证运行记录，见[保留执行输出的 Colab Notebook](https://github.com/NobunagaK/ridge-lightgbm-stock-prediction/blob/feat/colab-run-cells/notebooks/colab_workflow.ipynb)；本轮没有独立重算其中的模型指标。下一步应保存并核验该次原始工程 ZIP、两类完整验证包及对应代码版本，再按[联合冻结与正式运行指南](docs/reproduction_report_guide.md)衔接最终拟合、模型绑定和受控测试。总工作台第 12–13 节从 `main` 入口使用，模板源码与既有运行记录分别保管。
+**当前进度。** `stock-ranking-02` 已在 Colab 完成主线与阶段 E 的开发验证、联合冻结、最终拟合、2024–2025 年留出测试和报告素材导出。云端运行记录对应提交 `03a53d9`。本次交付覆盖一个留出期，跨机器独立重训尚无结果。接下来可据此完成报告和 5 分钟展示。[实验结果与文件索引](results/stock-ranking-02/README.md) · [本次使用的代码](https://github.com/NobunagaK/ridge-lightgbm-stock-prediction/tree/03a53d9d08b0c165b73c91221f2d46119654e3a0)
 
-**当前证据。** 仓库保留 2026-11-13 的 50 股开发面板审计及登记哈希；该历史原包与后续 Colab 新下载的数据是不同版本。保留输出的 Colab 记录显示 `market` / `synthetic=False`，并记录主线、E 开发验证及其 ZIP 备份。保存的单元输出不能代替恢复完整包后重算选择与核对数值，也不表示联合冻结、真实最终拟合、含成本留出评价或跨机器复现已经完成。[数据审计](docs/data_audit.md) · [实验记录](docs/experiment_log.md)
-
-Powell 启发的后训练是本项目已纳入的探索性扩展。项目主线以 Ridge 与 LightGBM 的公平比较及对结果的解释为先。扩展将如实报告改进、无提升或失败。每个阶段交付计划、可运行的阶段 Notebook、工程指南和原理讲义。Notebook 记录如何从阶段输入得到可核对的结果，讲义解释方法的假设、推导和局限。[实施路线](docs/implementation_roadmap.md) · [知识讲义目录](docs/learning/README.md) · [阶段交付计划](docs/stage_delivery_plan.md)
+2026-11-13 的面板审计和早先保留输出的 Colab 开发验证属于其他运行。本次结果页绑定本次冻结的快照和模型选择。阶段规格、运行方法与原理另见[实施路线](docs/implementation_roadmap.md)、[正式运行指南](docs/reproduction_report_guide.md)和[阶段交付计划](docs/stage_delivery_plan.md)。
 
 ## 开发环境
 

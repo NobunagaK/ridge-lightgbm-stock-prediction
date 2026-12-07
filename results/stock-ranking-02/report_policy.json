@@ -1,0 +1,49 @@
+{
+  "cases": {
+    "comparison_stock": "within selected week common rows, greatest absolute difference between L3 and R3 absolute average-rank errors; ticker breaks ties",
+    "cost_stock": "greatest total actual 10bp trading fee for selected account; ticker breaks ties",
+    "extension_stock": "each registered seed separately, greatest absolute difference in absolute rank error between the selected method and C-SUP; ticker breaks ties",
+    "gross_positive_net_negative_week": "among the same weekly candidates, 0bp holding return > 0 and 10bp holding return < 0; greatest entry cost/pre_nav, earliest entry then fixed specification order; unavailable if absent",
+    "high_turnover_week": "completed 0bp/10bp account pairs among R3,L3,B1,B2: greatest actual 10bp entry cost/pre_nav at a legal calendar entry; earliest entry then fixed specification order",
+    "holding_return": "exit pre_nav / entry pre_nav minus 1; includes entry fees, excludes the next holding's entry fee; at terminal liquidation use exit post_nav to include the final exit fee; 0bp and 10bp are independent accounts",
+    "interpretation": "descriptive examples only; no significance, causal or investment claim",
+    "largest_cost_drag": "maximum completed-account cumulative return at 0bp minus 10bp, among R3,L3,B1,B2 in that order",
+    "largest_model_difference": "maximum absolute paired weekly L3 minus R3 IC; earliest signal breaks ties",
+    "ranking_calibration_disagreement": "complete-seed weekly method IC exceeds C-SUP while return MSE is worse; greatest IC gain, earliest signal, then C-RANK,E-PG,E-SPSA",
+    "typical_negative": "L3 negative weekly IC nearest the within-negative median; earliest signal breaks ties",
+    "typical_positive": "L3 positive weekly IC nearest the within-positive median; earliest signal breaks ties",
+    "typical_stock": "within selected week common eligible finite outcomes and R3/L3 scores, nearest median L3 absolute average-rank error; ticker breaks ties",
+    "unavailable": "preserve a named unavailable case and reason; never substitute another selection rule",
+    "weekly_cost_stock": "greatest actual 10bp entry fee in the selected holding, ticker then side breaks ties; retain all entry trades plus terminal exit trades when applicable"
+  },
+  "figure_3_cost_bps": 10,
+  "figures": [
+    "F1",
+    "F2",
+    "F3",
+    "F4"
+  ],
+  "portfolio_models": [
+    "R3",
+    "L3",
+    "B1",
+    "B2"
+  ],
+  "primary_models": [
+    "R3",
+    "L3"
+  ],
+  "rolling_ic_weeks": 13,
+  "schema_version": 1,
+  "sensitivity_cost_bps": [
+    0,
+    25
+  ],
+  "tables": [
+    "T1",
+    "T2",
+    "T3",
+    "T4",
+    "T5"
+  ]
+}

@@ -2,7 +2,7 @@
 
 本指南说明实际接口、输入输出、预算、恢复条件和故障定位。原理、完整推导、手算、反例及练习见[第 14 章深入讲义](learning/14_powell_posttraining.md)；逐步实验见 [08_powell_extension.ipynb](../notebooks/08_powell_extension.ipynb)。[阶段 E 展开计划](stage_e_development_plan.md)负责范围与验收，[扩展协议](powell_prediction_posttraining_research_plan.md)负责研究口径，四者分别维护。
 
-阶段 E 是 Ridge/LightGBM 课程主线之外的研究扩展，顺序为 **4 → E → 5 → 6 → 7**。登记的方法、对照与预算完整实现，效果由实验检验，不预设成功。以下命令描述接口；本指南没有宣称已运行真实股票后训练。全部约定研究代码和离线检查完成后，才进入云端真实训练与本地独立复现。阶段7主线/E联合冻结和测试入口已合入main，验收证据按版本单独登记；见[完整工程指南](reproduction_report_guide.md)。复核问题、源码/文档证据与待验边界统一登记在[阶段 E 审核清单](stage_e_review_checklist.md)，修复已落盘和复验通过分别记录。
+阶段 E 是 Ridge/LightGBM 课程主线之外的研究扩展，顺序为 **4 → E → 5 → 6 → 7**。登记的方法、对照与预算完整实现，效果由实验检验，不预设成功。以下命令描述接口；真实云端实验 `stock-ranking-02` 已完成，结果和证据见[实验索引](../results/stock-ranking-02/README.md)，本地独立重训证据尚未提供。方法定义、合成检查和市场结果分别登记。阶段7主线/E联合冻结和测试入口已合入main，验收证据按版本单独登记；见[完整工程指南](reproduction_report_guide.md)。复核问题、源码/文档证据与待验边界统一登记在[阶段 E 审核清单](stage_e_review_checklist.md)，修复已落盘和复验通过分别记录。
 
 ## 1. 运行环境与三种计算用途
 

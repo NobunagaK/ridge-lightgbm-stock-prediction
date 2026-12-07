@@ -1,0 +1,805 @@
+{
+  "aggregation": "equal_week_weight_after_complete_seed_average",
+  "auxiliary_comparisons": [
+    {
+      "by_entry_year": [
+        {
+          "entry_year": 2024,
+          "mean_difference": 0.0008451380552220859
+        },
+        {
+          "entry_year": 2025,
+          "mean_difference": 0.00046249087870442674
+        }
+      ],
+      "comparison": "E-PG-minus-E-SPSA",
+      "excluded_weeks": 0,
+      "exclusion_causes": {
+        "data": {},
+        "method": {}
+      },
+      "expected_weeks": 104,
+      "interval_policy": "descriptive_only_not_registered_primary_inference",
+      "method": "E-PG",
+      "mse_relative_to_reference": {
+        "method_mean": 0.0020770681735268826,
+        "paired_weeks": 104,
+        "ratio": 0.9993549090393877,
+        "reference_mean": 0.002078408936344174,
+        "status": "ok"
+      },
+      "paired_weeks": 104,
+      "point_estimate": 0.0006574937667374645,
+      "reference": "E-SPSA"
+    },
+    {
+      "by_entry_year": [
+        {
+          "entry_year": 2024,
+          "mean_difference": 0.0008512990101700996
+        },
+        {
+          "entry_year": 2025,
+          "mean_difference": -0.0008620860108749415
+        }
+      ],
+      "comparison": "E-PG-minus-C-RANK",
+      "excluded_weeks": 0,
+      "exclusion_causes": {
+        "data": {},
+        "method": {}
+      },
+      "expected_weeks": 104,
+      "interval_policy": "descriptive_only_not_registered_primary_inference",
+      "method": "E-PG",
+      "mse_relative_to_reference": {
+        "method_mean": 0.0020770681735268826,
+        "paired_weeks": 104,
+        "ratio": 1.0029737987686538,
+        "reference_mean": 0.002070909704796765,
+        "status": "ok"
+      },
+      "paired_weeks": 104,
+      "point_estimate": 1.1081355619165894e-05,
+      "reference": "C-RANK"
+    },
+    {
+      "by_entry_year": [
+        {
+          "entry_year": 2024,
+          "mean_difference": 6.1609549480141705e-06
+        },
+        {
+          "entry_year": 2025,
+          "mean_difference": -0.0013245768895793683
+        }
+      ],
+      "comparison": "E-SPSA-minus-C-RANK",
+      "excluded_weeks": 0,
+      "exclusion_causes": {
+        "data": {},
+        "method": {}
+      },
+      "expected_weeks": 104,
+      "interval_policy": "descriptive_only_not_registered_primary_inference",
+      "method": "E-SPSA",
+      "mse_relative_to_reference": {
+        "method_mean": 0.002078408936344174,
+        "paired_weeks": 104,
+        "ratio": 1.0036212257492632,
+        "reference_mean": 0.002070909704796765,
+        "status": "ok"
+      },
+      "paired_weeks": 104,
+      "point_estimate": -0.0006464124111182981,
+      "reference": "C-RANK"
+    },
+    {
+      "by_entry_year": [
+        {
+          "entry_year": 2024,
+          "mean_difference": 0.0006244309044372428
+        },
+        {
+          "entry_year": 2025,
+          "mean_difference": 0.0003905562224889923
+        }
+      ],
+      "comparison": "E-PG-minus-C-FROZEN",
+      "excluded_weeks": 0,
+      "exclusion_causes": {
+        "data": {},
+        "method": {}
+      },
+      "expected_weeks": 104,
+      "interval_policy": "descriptive_only_not_registered_primary_inference",
+      "method": "E-PG",
+      "mse_relative_to_reference": {
+        "method_mean": 0.0020770681735268826,
+        "paired_weeks": 104,
+        "ratio": 0.9992541965855465,
+        "reference_mean": 0.002078618414237567,
+        "status": "ok"
+      },
+      "paired_weeks": 104,
+      "point_estimate": 0.0005097423584818506,
+      "reference": "C-FROZEN"
+    },
+    {
+      "by_entry_year": [
+        {
+          "entry_year": 2024,
+          "mean_difference": -0.0002207071507848431
+        },
+        {
+          "entry_year": 2025,
+          "mean_difference": -7.193465621543454e-05
+        }
+      ],
+      "comparison": "E-SPSA-minus-C-FROZEN",
+      "excluded_weeks": 0,
+      "exclusion_causes": {
+        "data": {},
+        "method": {}
+      },
+      "expected_weeks": 104,
+      "interval_policy": "descriptive_only_not_registered_primary_inference",
+      "method": "E-SPSA",
+      "mse_relative_to_reference": {
+        "method_mean": 0.002078408936344174,
+        "paired_weeks": 104,
+        "ratio": 0.9998992225355273,
+        "reference_mean": 0.002078618414237567,
+        "status": "ok"
+      },
+      "paired_weeks": 104,
+      "point_estimate": -0.0001477514082556139,
+      "reference": "C-FROZEN"
+    },
+    {
+      "by_entry_year": [
+        {
+          "entry_year": 2024,
+          "mean_difference": -0.021971414981086772
+        },
+        {
+          "entry_year": 2025,
+          "mean_difference": -0.018094390697455453
+        }
+      ],
+      "comparison": "C-RANK-minus-C-SUP",
+      "excluded_weeks": 0,
+      "exclusion_causes": {
+        "data": {},
+        "method": {}
+      },
+      "expected_weeks": 104,
+      "interval_policy": "descriptive_only_not_registered_primary_inference",
+      "method": "C-RANK",
+      "mse_relative_to_reference": {
+        "method_mean": 0.002070909704796765,
+        "paired_weeks": 104,
+        "ratio": 1.0040246821227818,
+        "reference_mean": 0.002062608361796741,
+        "status": "ok"
+      },
+      "paired_weeks": 104,
+      "point_estimate": -0.020070181918921418,
+      "reference": "C-SUP"
+    }
+  ],
+  "expected_calendar_weeks": 104,
+  "family": "posttraining",
+  "formal_interpretation_authorized": true,
+  "holdout_access_status": "untouched",
+  "holdout_access_status_is_self_declared": true,
+  "holdout_accessed": true,
+  "inference_scope": "confirmatory_under_self_declared_untouched_status",
+  "interpretation_scope": "confirmatory_under_self_declared_untouched_status",
+  "missing_policy": "no_stock_deletion_for_bad_predictions; all_registered_seeds_required_per_method_week",
+  "origin": "market",
+  "primary_comparisons": [
+    {
+      "by_entry_year": [
+        {
+          "entry_year": 2024,
+          "expected_weeks": 53,
+          "mean_difference": -0.02112011597091668,
+          "paired_weeks": 53
+        },
+        {
+          "entry_year": 2025,
+          "expected_weeks": 51,
+          "mean_difference": -0.01895647670833039,
+          "paired_weeks": 51
+        }
+      ],
+      "comparison": "H1",
+      "confirmation_status": "registered_improvement_criteria_not_met",
+      "coverage_status": "within_registered_tolerance",
+      "descriptive_criteria": {
+        "all_reported_entry_year_differences_positive": false,
+        "at_least_4_of_5_seeds_positive": false,
+        "bonferroni_interval_above_zero": false,
+        "coverage_within_5_percent": true,
+        "formal_verdict": "registered_improvement_criteria_not_met",
+        "point_at_least_0_005": false
+      },
+      "excluded_by_shared_primary_support": 0,
+      "excluded_for_own_evidence": 0,
+      "excluded_fraction": 0.0,
+      "excluded_weeks": 0,
+      "expected_weeks": 104,
+      "formal_interpretation_authorized": true,
+      "improvement_claim_authorized": false,
+      "mae_relative_to_c_sup": {
+        "method_mean": 0.03144409745816631,
+        "paired_weeks": 104,
+        "ratio": 1.0064107079830311,
+        "reference_mean": 0.03124380256365126,
+        "status": "ok"
+      },
+      "method": "E-PG",
+      "mse_deterioration_over_5_percent": false,
+      "mse_relative_to_c_sup": {
+        "method_mean": 0.0020770681735268826,
+        "paired_weeks": 104,
+        "ratio": 1.0070104494861767,
+        "reference_mean": 0.002062608361796741,
+        "status": "ok"
+      },
+      "observed_criteria": {
+        "all_reported_entry_year_differences_positive": false,
+        "at_least_4_of_5_seeds_positive": false,
+        "bonferroni_interval_above_zero": false,
+        "coverage_within_5_percent": true,
+        "point_at_least_0_005": false
+      },
+      "own_exclusion_causes": {
+        "data": {},
+        "method": {}
+      },
+      "own_pair_available_weeks": 104,
+      "paired_weeks": 104,
+      "point_estimate": -0.020059100563302252,
+      "positive_seed_count": 0,
+      "practical_ic_threshold": 0.005,
+      "primary_block_length": 8,
+      "ranking_and_calibration_tradeoff": false,
+      "reference": "C-SUP",
+      "required_seed_count": 5,
+      "seed_mean_differences": [
+        {
+          "mean_difference": -0.01829070089574291,
+          "seed": 11
+        },
+        {
+          "mean_difference": -0.019867947178871546,
+          "seed": 29
+        },
+        {
+          "mean_difference": -0.019952904238618525,
+          "seed": 47
+        },
+        {
+          "mean_difference": -0.020979776525995017,
+          "seed": 71
+        },
+        {
+          "mean_difference": -0.021204173977283223,
+          "seed": 101
+        }
+      ],
+      "shared_exclusion_causes": {
+        "data": {},
+        "method": {}
+      },
+      "thresholds": {
+        "confirmation_entry_years": [
+          2024,
+          2025
+        ],
+        "coverage_loss_fraction": 0.05,
+        "final_positive_seed_requirement": {
+          "positive": 4,
+          "total": 5
+        },
+        "mse_ratio": 1.05,
+        "practical_ic_difference": 0.005
+      },
+      "unstable_coverage": false
+    },
+    {
+      "by_entry_year": [
+        {
+          "entry_year": 2024,
+          "expected_weeks": 53,
+          "mean_difference": -0.021965254026138758,
+          "paired_weeks": 53
+        },
+        {
+          "entry_year": 2025,
+          "expected_weeks": 51,
+          "mean_difference": -0.019418967587034822,
+          "paired_weeks": 51
+        }
+      ],
+      "comparison": "H2",
+      "confirmation_status": "registered_improvement_criteria_not_met",
+      "coverage_status": "within_registered_tolerance",
+      "descriptive_criteria": {
+        "all_reported_entry_year_differences_positive": false,
+        "at_least_4_of_5_seeds_positive": false,
+        "bonferroni_interval_above_zero": false,
+        "coverage_within_5_percent": true,
+        "formal_verdict": "registered_improvement_criteria_not_met",
+        "point_at_least_0_005": false
+      },
+      "excluded_by_shared_primary_support": 0,
+      "excluded_for_own_evidence": 0,
+      "excluded_fraction": 0.0,
+      "excluded_weeks": 0,
+      "expected_weeks": 104,
+      "formal_interpretation_authorized": true,
+      "improvement_claim_authorized": false,
+      "mae_relative_to_c_sup": {
+        "method_mean": 0.03145415596318967,
+        "paired_weeks": 104,
+        "ratio": 1.006732643989472,
+        "reference_mean": 0.03124380256365126,
+        "status": "ok"
+      },
+      "method": "E-SPSA",
+      "mse_deterioration_over_5_percent": false,
+      "mse_relative_to_c_sup": {
+        "method_mean": 0.002078408936344174,
+        "paired_weeks": 104,
+        "ratio": 1.0076604821545807,
+        "reference_mean": 0.002062608361796741,
+        "status": "ok"
+      },
+      "observed_criteria": {
+        "all_reported_entry_year_differences_positive": false,
+        "at_least_4_of_5_seeds_positive": false,
+        "bonferroni_interval_above_zero": false,
+        "coverage_within_5_percent": true,
+        "point_at_least_0_005": false
+      },
+      "own_exclusion_causes": {
+        "data": {},
+        "method": {}
+      },
+      "own_pair_available_weeks": 104,
+      "paired_weeks": 104,
+      "point_estimate": -0.020716594330039712,
+      "positive_seed_count": 0,
+      "practical_ic_threshold": 0.005,
+      "primary_block_length": 8,
+      "ranking_and_calibration_tradeoff": false,
+      "reference": "C-SUP",
+      "required_seed_count": 5,
+      "seed_mean_differences": [
+        {
+          "mean_difference": -0.020806168621294675,
+          "seed": 11
+        },
+        {
+          "mean_difference": -0.020656570320435868,
+          "seed": 29
+        },
+        {
+          "mean_difference": -0.020968695170375848,
+          "seed": 47
+        },
+        {
+          "mean_difference": -0.02069073783359498,
+          "seed": 71
+        },
+        {
+          "mean_difference": -0.02046079970449718,
+          "seed": 101
+        }
+      ],
+      "shared_exclusion_causes": {
+        "data": {},
+        "method": {}
+      },
+      "thresholds": {
+        "confirmation_entry_years": [
+          2024,
+          2025
+        ],
+        "coverage_loss_fraction": 0.05,
+        "final_positive_seed_requirement": {
+          "positive": 4,
+          "total": 5
+        },
+        "mse_ratio": 1.05,
+        "practical_ic_difference": 0.005
+      },
+      "unstable_coverage": false
+    }
+  ],
+  "purpose": "final_test",
+  "ranking_gate": "signal_eligible_count_at_least_40",
+  "rolling_window": {
+    "cross_gaps": false,
+    "minimum_valid_weeks": 13,
+    "weeks": 13
+  },
+  "schema_version": 1,
+  "specifications": [
+    {
+      "allowed_metrics": [
+        "rank_ic",
+        "mse",
+        "mae"
+      ],
+      "by_entry_year": [
+        {
+          "defined_rank_weeks": 53,
+          "entry_year": 2024,
+          "expected_weeks": 53,
+          "ic_distribution": {
+            "0.05": -0.34261704681872746,
+            "0.25": -0.20653061224489797,
+            "0.5": -0.01992797118847539,
+            "0.75": 0.15342136854741897,
+            "0.95": 0.27829051620648254
+          },
+          "mae_weeks": 53,
+          "mean_rank_ic": -0.03534304287752838,
+          "mean_weekly_mae": 0.028774774404297307,
+          "mean_weekly_mse": 0.0016991276611580152,
+          "mse_weeks": 53,
+          "rank_ic_std": 0.22417462724345766
+        },
+        {
+          "defined_rank_weeks": 51,
+          "entry_year": 2025,
+          "expected_weeks": 51,
+          "ic_distribution": {
+            "0.05": -0.353421368547419,
+            "0.25": -0.1628811524609844,
+            "0.5": 0.024057623049219688,
+            "0.75": 0.14794717887154862,
+            "0.95": 0.4389915966386555
+          },
+          "mae_weeks": 51,
+          "mean_rank_ic": 0.014907610102864677,
+          "mean_weekly_mae": 0.03424336761278074,
+          "mean_weekly_mse": 0.002472991157633964,
+          "mse_weeks": 51,
+          "rank_ic_std": 0.24768807066084195
+        }
+      ],
+      "constant_prediction_seed_weeks": 0,
+      "constant_target_seed_weeks": 0,
+      "defined_rank_weeks": 104,
+      "expected_weeks": 104,
+      "ic_distribution": {
+        "0.05": -0.36311644657863146,
+        "0.25": -0.19310924369747898,
+        "0.5": -4.801920768307327e-05,
+        "0.75": 0.15627851140456184,
+        "0.95": 0.4049651860744295
+      },
+      "mae_weeks": 104,
+      "mean_rank_ic": -0.010700895742912548,
+      "mean_score_std": 1.0741650220336696,
+      "mean_weekly_mae": 0.03145648838153437,
+      "mean_weekly_mse": 0.002078618414237567,
+      "mse_status_counts_by_seed_week": {
+        "ok": 104
+      },
+      "mse_weeks": 104,
+      "rank_ic_std": 0.2361980362648219,
+      "rank_status_counts_by_seed_week": {
+        "ok": 104
+      },
+      "required_seed_count": 1,
+      "score_std_scope": "all_signal_eligible_rows_ddof0",
+      "seed_aggregation": "mean_of_seed_metrics_not_prediction_ensemble",
+      "source_missing_weeks": 0,
+      "specification": "C-FROZEN"
+    },
+    {
+      "allowed_metrics": [
+        "rank_ic",
+        "mse",
+        "mae"
+      ],
+      "by_entry_year": [
+        {
+          "defined_rank_weeks": 53,
+          "entry_year": 2024,
+          "expected_weeks": 53,
+          "ic_distribution": {
+            "0.05": -0.3281152460984394,
+            "0.25": -0.18175270108043218,
+            "0.5": -0.024345738295318126,
+            "0.75": 0.1569747899159664,
+            "0.95": 0.312
+          },
+          "mae_weeks": 53,
+          "mean_rank_ic": -0.013598496002174458,
+          "mean_weekly_mae": 0.028452162864930054,
+          "mean_weekly_mse": 0.0016732219578578476,
+          "mse_weeks": 53,
+          "rank_ic_std": 0.21212259530936012
+        },
+        {
+          "defined_rank_weeks": 51,
+          "entry_year": 2025,
+          "expected_weeks": 51,
+          "ic_distribution": {
+            "0.05": -0.3734933973589436,
+            "0.25": -0.20777911164465784,
+            "0.5": 0.04441776710684274,
+            "0.75": 0.2522448979591837,
+            "0.95": 0.4968547418967587
+          },
+          "mae_weeks": 51,
+          "mean_rank_ic": 0.034254643033684064,
+          "mean_weekly_mae": 0.03414491832898898,
+          "mean_weekly_mse": 0.002467264820792061,
+          "mse_weeks": 51,
+          "rank_ic_std": 0.29158999308095707
+        }
+      ],
+      "constant_prediction_seed_weeks": 0,
+      "constant_target_seed_weeks": 0,
+      "defined_rank_weeks": 104,
+      "expected_weeks": 104,
+      "ic_distribution": {
+        "0.05": -0.36179111644657863,
+        "0.25": -0.1896278511404562,
+        "0.5": -0.001872749099639856,
+        "0.75": 0.17217286914765906,
+        "0.95": 0.42662184873949577
+      },
+      "mae_weeks": 104,
+      "mean_rank_ic": 0.009867947178871555,
+      "mean_score_std": 0.46192086626402773,
+      "mean_weekly_mae": 0.03124380256365126,
+      "mean_weekly_mse": 0.002062608361796741,
+      "mse_status_counts_by_seed_week": {
+        "ok": 104
+      },
+      "mse_weeks": 104,
+      "rank_ic_std": 0.25410310466582886,
+      "rank_status_counts_by_seed_week": {
+        "ok": 104
+      },
+      "required_seed_count": 1,
+      "score_std_scope": "all_signal_eligible_rows_ddof0",
+      "seed_aggregation": "mean_of_seed_metrics_not_prediction_ensemble",
+      "source_missing_weeks": 0,
+      "specification": "C-SUP"
+    },
+    {
+      "allowed_metrics": [
+        "rank_ic",
+        "mse",
+        "mae"
+      ],
+      "by_entry_year": [
+        {
+          "defined_rank_weeks": 53,
+          "entry_year": 2024,
+          "expected_weeks": 53,
+          "ic_distribution": {
+            "0.05": -0.3323908763505402,
+            "0.25": -0.211812725090036,
+            "0.5": -0.03871308523409363,
+            "0.75": 0.14631452581032411,
+            "0.95": 0.2849248499399759
+          },
+          "mae_weeks": 53,
+          "mean_rank_ic": -0.035569910983261226,
+          "mean_weekly_mae": 0.028647205864905836,
+          "mean_weekly_mse": 0.0016886253216094338,
+          "mse_weeks": 53,
+          "rank_ic_std": 0.22250286360872623
+        },
+        {
+          "defined_rank_weeks": 51,
+          "entry_year": 2025,
+          "expected_weeks": 51,
+          "ic_distribution": {
+            "0.05": -0.3524705882352941,
+            "0.25": -0.15727250900360146,
+            "0.5": 0.030857142857142857,
+            "0.75": 0.14144537815126051,
+            "0.95": 0.44519567827130846
+          },
+          "mae_weeks": 51,
+          "mean_rank_ic": 0.01616025233622861,
+          "mean_weekly_mae": 0.03416808489505154,
+          "mean_weekly_mse": 0.002468185632422815,
+          "mse_weeks": 51,
+          "rank_ic_std": 0.24647585390714244
+        }
+      ],
+      "constant_prediction_seed_weeks": 0,
+      "constant_target_seed_weeks": 0,
+      "defined_rank_weeks": 104,
+      "expected_weeks": 104,
+      "ic_distribution": {
+        "0.05": -0.3535961584633854,
+        "0.25": -0.18998319327731092,
+        "0.5": 0.0008547418967587038,
+        "0.75": 0.1487202881152461,
+        "0.95": 0.41036062424969966
+      },
+      "mae_weeks": 104,
+      "mean_rank_ic": -0.01020223474004986,
+      "mean_score_std": 0.8952588031042458,
+      "mean_weekly_mae": 0.03135456000468883,
+      "mean_weekly_mse": 0.002070909704796765,
+      "mse_status_counts_by_seed_week": {
+        "ok": 520
+      },
+      "mse_weeks": 104,
+      "rank_ic_std": 0.2348612297596725,
+      "rank_status_counts_by_seed_week": {
+        "ok": 520
+      },
+      "required_seed_count": 5,
+      "score_std_scope": "all_signal_eligible_rows_ddof0",
+      "seed_aggregation": "mean_of_seed_metrics_not_prediction_ensemble",
+      "source_missing_weeks": 0,
+      "specification": "C-RANK"
+    },
+    {
+      "allowed_metrics": [
+        "rank_ic",
+        "mse",
+        "mae"
+      ],
+      "by_entry_year": [
+        {
+          "defined_rank_weeks": 53,
+          "entry_year": 2024,
+          "expected_weeks": 53,
+          "ic_distribution": {
+            "0.05": -0.341721968787515,
+            "0.25": -0.1959471788715486,
+            "0.5": -0.02230972388955582,
+            "0.75": 0.14539255702280912,
+            "0.95": 0.2841027611044417
+          },
+          "mae_weeks": 53,
+          "mean_rank_ic": -0.03471861197309112,
+          "mean_weekly_mae": 0.028764489468272824,
+          "mean_weekly_mse": 0.0016976695872872932,
+          "mse_weeks": 53,
+          "rank_ic_std": 0.22532801110836329
+        },
+        {
+          "defined_rank_weeks": 51,
+          "entry_year": 2025,
+          "expected_weeks": 51,
+          "ic_distribution": {
+            "0.05": -0.359327731092437,
+            "0.25": -0.1577623049219688,
+            "0.5": 0.026324129651860744,
+            "0.75": 0.14464345738295314,
+            "0.95": 0.45390636254501804
+          },
+          "mae_weeks": 51,
+          "mean_rank_ic": 0.015298166325353661,
+          "mean_weekly_mae": 0.034228788114330125,
+          "mean_weekly_mse": 0.002471345135697437,
+          "mse_weeks": 51,
+          "rank_ic_std": 0.250809116041503
+        }
+      ],
+      "constant_prediction_seed_weeks": 0,
+      "constant_target_seed_weeks": 0,
+      "defined_rank_weeks": 104,
+      "expected_weeks": 104,
+      "ic_distribution": {
+        "0.05": -0.3563265306122449,
+        "0.25": -0.1920144057623049,
+        "0.5": 0.008028811524609845,
+        "0.75": 0.14554621848739496,
+        "0.95": 0.412700120048019
+      },
+      "mae_weeks": 104,
+      "mean_rank_ic": -0.0101911533844307,
+      "mean_score_std": 1.0700675069752423,
+      "mean_weekly_mae": 0.03144409745816631,
+      "mean_weekly_mse": 0.0020770681735268826,
+      "mse_status_counts_by_seed_week": {
+        "ok": 520
+      },
+      "mse_weeks": 104,
+      "rank_ic_std": 0.23832875363719525,
+      "rank_status_counts_by_seed_week": {
+        "ok": 520
+      },
+      "required_seed_count": 5,
+      "score_std_scope": "all_signal_eligible_rows_ddof0",
+      "seed_aggregation": "mean_of_seed_metrics_not_prediction_ensemble",
+      "source_missing_weeks": 0,
+      "specification": "E-PG"
+    },
+    {
+      "allowed_metrics": [
+        "rank_ic",
+        "mse",
+        "mae"
+      ],
+      "by_entry_year": [
+        {
+          "defined_rank_weeks": 53,
+          "entry_year": 2024,
+          "expected_weeks": 53,
+          "ic_distribution": {
+            "0.05": -0.3407923169267707,
+            "0.25": -0.20731812725090035,
+            "0.5": -0.023462184873949576,
+            "0.75": 0.15230732292917168,
+            "0.95": 0.28077983193277306
+          },
+          "mae_weeks": 53,
+          "mean_rank_ic": -0.03556375002831321,
+          "mean_weekly_mae": 0.028773510469587326,
+          "mean_weekly_mse": 0.001699008176275891,
+          "mse_weeks": 53,
+          "rank_ic_std": 0.22392502223488217
+        },
+        {
+          "defined_rank_weeks": 51,
+          "entry_year": 2025,
+          "expected_weeks": 51,
+          "ic_distribution": {
+            "0.05": -0.355764705882353,
+            "0.25": -0.16017286914765905,
+            "0.5": 0.027534213685474193,
+            "0.75": 0.14336614645858342,
+            "0.95": 0.4400672268907563
+          },
+          "mae_weeks": 51,
+          "mean_rank_ic": 0.01483567544664924,
+          "mean_weekly_mae": 0.03423992480948228,
+          "mean_weekly_mse": 0.002472688157591606,
+          "mse_weeks": 51,
+          "rank_ic_std": 0.24765330790762802
+        }
+      ],
+      "constant_prediction_seed_weeks": 0,
+      "constant_target_seed_weeks": 0,
+      "defined_rank_weeks": 104,
+      "expected_weeks": 104,
+      "ic_distribution": {
+        "0.05": -0.35897527010804325,
+        "0.25": -0.19359903961584635,
+        "0.5": 0.0023913565426170466,
+        "0.75": 0.15394477791116445,
+        "0.95": 0.4060379351740694
+      },
+      "mae_weeks": 104,
+      "mean_rank_ic": -0.010848647151168166,
+      "mean_score_std": 1.0744616523450323,
+      "mean_weekly_mae": 0.03145415596318967,
+      "mean_weekly_mse": 0.002078408936344174,
+      "mse_status_counts_by_seed_week": {
+        "ok": 520
+      },
+      "mse_weeks": 104,
+      "rank_ic_std": 0.23606877158308162,
+      "rank_status_counts_by_seed_week": {
+        "ok": 520
+      },
+      "required_seed_count": 5,
+      "score_std_scope": "all_signal_eligible_rows_ddof0",
+      "seed_aggregation": "mean_of_seed_metrics_not_prediction_ensemble",
+      "source_missing_weeks": 0,
+      "specification": "E-SPSA"
+    }
+  ],
+  "training_resource_policy": "upstream_fit_and_inference_costs_are_not_recreated_by_statistics",
+  "untouched_status_independently_proven": false
+}

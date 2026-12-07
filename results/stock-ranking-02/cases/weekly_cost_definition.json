@@ -1,0 +1,5 @@
+{
+  "return_definition": "exit pre_nav / entry pre_nav minus 1; includes entry fees, excludes the next holding's entry fee; at terminal liquidation use exit post_nav to include the final exit fee; 0bp and 10bp are independent accounts",
+  "selection_rule": "completed 0bp/10bp account pairs among R3,L3,B1,B2: greatest actual 10bp entry cost/pre_nav at a legal calendar entry; earliest entry then fixed specification order",
+  "two_accounts_not_a_causal_decomposition": true
+}

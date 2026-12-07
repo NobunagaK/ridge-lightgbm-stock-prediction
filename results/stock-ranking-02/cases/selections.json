@@ -1,0 +1,85 @@
+{
+  "cases": [
+    {
+      "case": "typical_positive",
+      "method": "L3",
+      "rank_ic": 0.09609566389231915,
+      "signal_session": "2023-12-29",
+      "status": "available",
+      "within_sign_median": 0.09801181754039727
+    },
+    {
+      "case": "typical_negative",
+      "method": "L3",
+      "rank_ic": -0.14448979591836736,
+      "signal_session": "2024-04-05",
+      "status": "available",
+      "within_sign_median": -0.14506777487998
+    },
+    {
+      "case": "largest_model_difference",
+      "difference": 0.8091236494597839,
+      "method": "L3",
+      "reference": "R3",
+      "signal_session": "2025-03-21",
+      "status": "available"
+    },
+    {
+      "case": "largest_cost_drag",
+      "drag": 0.197573020394201,
+      "order": 1,
+      "segment": "test_2024_2025",
+      "specification": "L3",
+      "status": "available"
+    },
+    {
+      "case": "ranking_calibration_disagreement",
+      "ic_gain": 0.21537575030012004,
+      "method": "C-RANK",
+      "method_mse": 0.0020810963108725505,
+      "order": 0,
+      "reference_mse": 0.0020451764826139663,
+      "signal_session": "2024-12-13",
+      "status": "available"
+    },
+    {
+      "case": "high_turnover_week",
+      "entry_cost_fraction": 0.0019980019980019984,
+      "entry_fee": 0.002066521742291434,
+      "entry_post_nav": 1.0322276102745715,
+      "entry_pre_nav": 1.0342941320168626,
+      "entry_session": "2024-06-03",
+      "exit_session": "2024-06-10",
+      "gross_0bp_return": 0.0026560516775451237,
+      "gross_traded": 2.066521742291434,
+      "net_10bp_return": 0.0006527428829847803,
+      "order": 1,
+      "segment": "test_2024_2025",
+      "signal_session": "2024-05-31",
+      "specification": "L3",
+      "status": "available",
+      "terminal_exit_fee_included": false,
+      "traded_fraction": 1.998001998001998
+    },
+    {
+      "case": "gross_positive_net_negative_week",
+      "entry_cost_fraction": 0.001798561151079137,
+      "entry_fee": 0.0018412499666090457,
+      "entry_post_nav": 1.0218937314680203,
+      "entry_pre_nav": 1.0237349814346293,
+      "entry_session": "2024-04-29",
+      "exit_session": "2024-05-06",
+      "gross_0bp_return": 0.0013916555668778141,
+      "gross_traded": 1.8412499666090456,
+      "net_10bp_return": -0.00040940856183946384,
+      "order": 1,
+      "segment": "test_2024_2025",
+      "signal_session": "2024-04-26",
+      "specification": "L3",
+      "status": "available",
+      "terminal_exit_fee_included": false,
+      "traded_fraction": 1.7985611510791368
+    }
+  ],
+  "interpretation": "descriptive examples only; no significance, causal or investment claim"
+}

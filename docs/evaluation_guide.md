@@ -2,7 +2,7 @@
 
 本指南解释实际输入契约、调用方式、输出、核验和错误处理。统计原理、推导、反例与练习见[第 15 章](learning/15_evaluation_uncertainty.md)；详细范围与验收见[阶段 5 开发计划](stage_5_development_plan.md)；逐步合成实验见 [05_evaluation_uncertainty.ipynb](../notebooks/05_evaluation_uncertainty.ipynb)。四类材料分别维护，不能用一组命令代替完整学习。
 
-阶段 5 提供固定预测的统计评价，已记录的工程验证使用合成输入与已有产物的受控评价。没有运行真实股票研究、没有解封测试或回测交易。代码落盘、定向/完整测试、Notebook 顺跑、人工审查与合并分开记录，实际状态见[开发记录](experiment_log.md)。
+阶段 5 提供固定预测的统计评价，工程交付时使用合成输入与已有产物核验。真实云端实验 `stock-ranking-02` 的开发评价、阶段 7 受控测试及报告证据另见[结果索引](../results/stock-ranking-02/README.md)；阶段 5 本身仍不提供测试解封或交易执行。代码落盘、定向/完整测试、Notebook 顺跑、人工审查与合并分开记录，实际状态见[开发记录](experiment_log.md)。
 
 ## 1. 环境与计算范围
 

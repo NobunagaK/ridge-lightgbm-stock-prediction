@@ -7,7 +7,7 @@
 
 **仓库位置：** `docs/research_development_plan.md`
 
-**状态：** 阶段1—7及必做E已实现并合入main；股票池、15 特征、四折预处理、192 项固定开发验证、六规格最终拟合及持久化已有合成检查，真实股票研究训练尚未运行。阶段 5 已交付固定预测评价与统计不确定性工具，完整范围见[阶段 5 计划](stage_5_development_plan.md)。不改变主线 192 次拟合、六规格或原统计参数；阶段 6 成本回测、阶段 Notebook 与配套文档已完成技术审查并合入 main；阶段7联合冻结/测试及复现入口已合入main，详见[阶段7计划](stage_7_development_plan.md)；真实研究尚未执行。实际测试与 Notebook、CI、审查证据见开发记录，不将合成区间作为市场结果。已提交 proposal 保留历史版本。
+**状态：** 阶段1—7及必做E已实现并合入main；股票池、15 特征、四折预处理、192 项固定开发验证、六规格最终拟合及持久化已有合成检查。2026-12-07，真实云端实验 `stock-ranking-02` 已完成主线与 E 的开发验证、联合冻结、最终拟合、受控测试及报告素材生成，见[结果与证据索引](../results/stock-ranking-02/README.md)；本地独立重训证据尚未提供。阶段 5 已交付固定预测评价与统计不确定性工具，完整范围见[阶段 5 计划](stage_5_development_plan.md)。不改变主线 192 次拟合、六规格或原统计参数；阶段 6 成本回测、阶段 Notebook 与配套文档已完成技术审查并合入 main；阶段7联合冻结/测试及复现入口已合入main，详见[阶段7计划](stage_7_development_plan.md)。实际测试与 Notebook、CI、审查证据见开发记录，不将合成区间作为市场结果，也不将云端完成等同于跨机器复现完成。已提交 proposal 保留历史版本。
 
 本项目以课程内的 Ridge 回归为理论基础，以 LightGBM 为非线性比较模型，采用 Stefan Jansen 的 *Machine Learning for Trading* 第三版研究流程。核心成果是可信、可复现的模型比较，并据此完成课程报告、展示及源码交付。课程要求与研究协议优先明确；详尽 Notebook、深入知识讲义、工程技术指南和阶段计划作为本项目既定交付继续完整保留，各阶段 Notebook 按“输入 → 实验/核验 → 输出”组织执行，知识讲义与技术指南保留方法推导、反例、练习和工程说明，支持技术核验及结果分析。交易回测是预测信号的辅助检验，不能代替机器学习实验，也不预设能够盈利。
 
@@ -316,7 +316,7 @@ model = Ridge(alpha=alpha_sklearn, fit_intercept=True, solver="svd")
 
 计划搜索量为 `2 模型 × 3 特征组 × 8 配置 × 4 folds = 192 次拟合`，之后对 6 个选定规格各做一次最终拟合。任务清单先登记全部 192 项为待执行，随后保留实际状态、失败原因、取消与未运行项，不只记录胜者。收到中断时，将当前任务记为取消，剩余任务记为未运行，保存已有日志，不生成一个声称完整成功的选择结果。追加诊断另行登记，不悄悄扩充固定网格。
 
-当前阶段先完成代码与合成数据检查，不执行真实股票上的 192 次拟合；真实计时与运行要等全部约定研究模块就绪后再开始，不承诺未经测量的运行分钟数。
+代码与合成检查完成后，`stock-ranking-02` 已执行真实股票上的固定开发搜索及最终拟合；实际状态与计时以[本次运行证据](../results/stock-ranking-02/README.md)为准，不承诺未经测量的运行分钟数。
 
 ### 8.4 最终拟合与模型持久化
 
@@ -334,7 +334,7 @@ model = Ridge(alpha=alpha_sklearn, fit_intercept=True, solver="svd")
 
 已实现的 `predict` 仅接收经核验的 development 面板，输出六模型与 B0/B1 的共同逐行预测，不拟合、不评分、不解封测试。保留信号合格但缺未来标签的预测；不合格行保留 `NaN` 和状态。`verify_predictions` 核对来源、样本/资格与政策，重算 B0/B1 固定公式；六个学习模型若要重新推理核对，仍需要原模型包，不能由预测文件的哈希推断数值一定来自该模型。
 
-工程命令与异常处理见[最终拟合指南](final_fit_guide.md)，原理、手算、反例与练习见[第 13 章](learning/13_final_fit_persistence.md)，[阶段 4 Notebook](../notebooks/04_final_fit_persistence.ipynb)提供十三步从合成输入、开发验证与最终拟合到预测、核验和导出的流程。该本默认实际运行完整合成 192 次开发拟合加六次最终拟合，重复相应步骤核验后复用本会话产物。合成检查不属于正式行情实验；主线与 E 的约定代码已经实现，真实实验尚未执行，先按第 4.1 节恢复或登记开发输入。主线和 E 的开发选择及最终模型包各自保存，阶段7提供独立的统一冻结、测试访问和报告门控，不能把某个模型包已完成等同于全项目已冻结。
+工程命令与异常处理见[最终拟合指南](final_fit_guide.md)，原理、手算、反例与练习见[第 13 章](learning/13_final_fit_persistence.md)，[阶段 4 Notebook](../notebooks/04_final_fit_persistence.ipynb)提供十三步从合成输入、开发验证与最终拟合到预测、核验和导出的流程。该本默认实际运行完整合成 192 次开发拟合加六次最终拟合，重复相应步骤核验后复用本会话产物。合成检查不属于正式行情实验；主线与 E 的真实云端运行另见[结果索引](../results/stock-ranking-02/README.md)，本地独立重训仍须取得该次固定输入和版本。主线和 E 的开发选择及最终模型包各自保存，阶段7提供独立的统一冻结、测试访问和报告门控，不能把某个模型包已完成等同于全项目已冻结。
 
 ## 9. 基准与实验矩阵
 
@@ -473,7 +473,7 @@ $$
 - [Proposal source and Chinese notes](docs/proposal_bilingual.md)
 - [Research and development plan](docs/research_development_plan.md)
 
-Status: data, preprocessing and development-validation code implemented; real-market experiments and final evaluation pending.
+- [Market experiment results](results/stock-ranking-02/README.md)
 ```
 
 ### 12.1 数据及密钥忽略规则
@@ -529,7 +529,7 @@ python -m stockrank.cli predict --models artifacts/final_models/<运行目录> -
 
 `validation_plan()`、`run_validation()` 和 `verify_validation()` 对应计划、执行和产物检查。执行包保留完整 fold 输入副本、192 项任务状态、每年共同评价掩码、逐行预测、周指标、候选汇总和六个规格的选择或失败。文件哈希验证不等于实验成功；中断或失败包也应能保留并检查。阶段 3 验证包本身不保存最终模型权重，阶段 4 从它核验选择后另建最终模型包，具体契约见 §8.4。
 
-阶段7已合入main，提供`freeze`、`bind-final-models`、`build-holdout-panel`、`evaluate-test`、`build-report-assets`与`compare-reproduction`，具体契约及验证见[工程指南](reproduction_report_guide.md)。阶段 6 成本回测已实现并合入 main，命令与产物见[回测技术指南](backtest_guide.md)。阶段 5 新增 `evaluate-mainline`、`evaluate-posttraining` 及各自 `verify-evaluation-*`，只接受核验后的开发预测或开发验证包，不开放测试。输入用途、单位与完整示例见[评价技术指南](evaluation_guide.md)。真实 192 次拟合与最终重训尚未执行，需先核验开发数据与当前源码/依赖，再按联合冻结顺序运行；九本Notebook（01—08及总工作台）默认main，运行证据与合并状态分别登记。
+阶段7已合入main，提供`freeze`、`bind-final-models`、`build-holdout-panel`、`evaluate-test`、`build-report-assets`与`compare-reproduction`，具体契约及验证见[工程指南](reproduction_report_guide.md)。阶段 6 成本回测已实现并合入 main，命令与产物见[回测技术指南](backtest_guide.md)。阶段 5 新增 `evaluate-mainline`、`evaluate-posttraining` 及各自 `verify-evaluation-*`，只接受核验后的开发预测或开发验证包，不开放测试。输入用途、单位与完整示例见[评价技术指南](evaluation_guide.md)。真实 192 次拟合、最终重训与受控测试已在 `stock-ranking-02` 云端运行完成，本地独立复现尚未提供，见[结果索引](../results/stock-ranking-02/README.md)；九本Notebook（01—08及总工作台）默认main，运行证据与合并状态分别登记。
 
 最终 README 必须给出从干净环境安装依赖的真实步骤、实际命令和数据访问条件。CI 只跑小型合成数据上的正确性测试，不在每次提交时下载完整股票数据或重复解封测试集。
 

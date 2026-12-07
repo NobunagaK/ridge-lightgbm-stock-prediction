@@ -1,6 +1,6 @@
 # 阶段7工程指南：冻结、测试获取、报告素材与云端/本地复现
 
-[详细计划](stage_7_development_plan.md)说明范围与验收；[第17章](learning/17_freeze_holdout_reproduction.md)解释选择偏差、哈希、时间、容差、T4追溯和迁移练习；[阶段 7 Notebook](../notebooks/07_freeze_reproduction.ipynb)用完整同源合成链执行冻结、最终拟合、受控测试和复现验证。阶段7已合入main，原开发分支`feat/freeze-reproduction`及实际检查、合并记录见[开发记录](experiment_log.md)。真实开发期主线/E训练已有[Colab保存输出记录](https://github.com/NobunagaK/ridge-lightgbm-stock-prediction/blob/feat/colab-run-cells/notebooks/colab_workflow.ipynb)；本轮没有独立重算该记录中的指标，正式冻结、最终拟合与留出期评价仍须逐包核验，不能从记录分支推定已经完成。
+[详细计划](stage_7_development_plan.md)说明范围与验收；[第17章](learning/17_freeze_holdout_reproduction.md)解释选择偏差、哈希、时间、容差、T4追溯和迁移练习；[阶段 7 Notebook](../notebooks/07_freeze_reproduction.ipynb)用完整同源合成链执行冻结、最终拟合、受控测试和复现验证。阶段7已合入main，原开发分支`feat/freeze-reproduction`及实际检查、合并记录见[开发记录](experiment_log.md)。2026-12-07 上传的 `stock-ranking-02` 运行记录标记 `origin=market`、`status=completed`，包含联合冻结、最终拟合、模型绑定、受控测试及报告素材，测试与报告步骤已记录核验通过，见[结果与证据索引](../results/stock-ranking-02/README.md)。本地独立重训及跨机器比较证据尚未提供；此次报告素材生成不等于完成课程报告或提交。
 
 ## 1. 环境与操作边界
 

@@ -1,0 +1,47 @@
+{
+  "by_entry_year": [
+    {
+      "entry_year": 2024,
+      "expected_weeks": 53,
+      "mean_difference": 0.022160682477038326,
+      "paired_weeks": 53
+    },
+    {
+      "entry_year": 2025,
+      "expected_weeks": 51,
+      "mean_difference": -0.015237914944862431,
+      "paired_weeks": 51
+    }
+  ],
+  "comparison": "L3-R3",
+  "confirmation_status": "registered_improvement_criteria_not_met",
+  "coverage_status": "within_registered_tolerance",
+  "excluded_by_shared_primary_support": 0,
+  "excluded_for_own_evidence": 0,
+  "excluded_fraction": 0.0,
+  "excluded_weeks": 0,
+  "expected_weeks": 104,
+  "formal_interpretation_authorized": true,
+  "improvement_claim_authorized": false,
+  "method": "L3",
+  "observed_criteria": {
+    "both_2024_2025_differences_positive": false,
+    "coverage_within_5_percent": true,
+    "interval_95_percent_above_zero": false,
+    "mean_difference_positive": true
+  },
+  "own_exclusion_causes": {
+    "data": {},
+    "method": {}
+  },
+  "own_pair_available_weeks": 104,
+  "paired_weeks": 104,
+  "point_estimate": 0.003820985664375456,
+  "primary_block_length": 4,
+  "reference": "R3",
+  "shared_exclusion_causes": {
+    "data": {},
+    "method": {}
+  },
+  "unstable_coverage": false
+}

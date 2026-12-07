@@ -1,0 +1,158 @@
+{
+  "interpretation": "Retained costs, not a rerun or sum that hides unknown interrupted work",
+  "report_models_fitted": false,
+  "upstream": {
+    "extension_development": {
+      "manifest_sha256": "6f5396be881151f839c7dae3577a4eea041c6df028071fa79e8357eb5a0f3cf8",
+      "missing_fields_are_unknown_not_zero": true,
+      "recorded": {
+        "elapsed_seconds": 3351.6843748899996,
+        "resources": {
+          "all_calls_known": true,
+          "calls_known_by_kind": {
+            "diagnostic": 0,
+            "internal_validation": 3272,
+            "retry": 0,
+            "validation": 30702
+          },
+          "completed_events": 611,
+          "curve_diagnostic_rank_ic_calls_known": 42768,
+          "curve_phase_seconds_known": {
+            "diagnostic_seconds": 7.186230052997416,
+            "training_seconds": 777.8642619469983
+          },
+          "diagnostic_rank_ic_calls_known": 42768,
+          "event_count": 611,
+          "ledger_calls_known": true,
+          "purpose": "posttraining_cost_ledger",
+          "retry_rank_ic_calls_known": 0,
+          "running_events": 0,
+          "schema_version": 1,
+          "training": {
+            "actual_pair_evals": 240844800,
+            "actual_reward_calls": 3268608,
+            "training_pair_evals": 240844800,
+            "training_reward_calls": 3268608,
+            "training_steps": 53808
+          },
+          "training_actual_costs_complete": true,
+          "training_unknown_events": 0,
+          "unknown_event_ids": [],
+          "unknown_events": 0,
+          "unknown_events_by_kind": {
+            "diagnostic": 0,
+            "internal_validation": 0,
+            "retry": 0,
+            "validation": 0
+          },
+          "validation_rank_ic_calls_known": 33974
+        },
+        "runtime": {
+          "attempt_count": 1,
+          "elapsed_seconds": 3351.6843748899996,
+          "elapsed_seconds_known": 3351.6843748899996,
+          "peak_scope": "process lifetime at recorded boundaries; unavailable platforms report null",
+          "phase_seconds_known": {
+            "curve_execution": 2925.0903101059994,
+            "data_loading": 2.9657858609998584,
+            "data_preparation": 25.105758646999675,
+            "initialization": 51.58652218699899,
+            "validation": 279.40944307499876
+          },
+          "process_peak_rss_bytes_observed": 390373376,
+          "unknown_tail_attempts": 0
+        }
+      }
+    },
+    "extension_final": {
+      "manifest_sha256": "89723d901fd52e210512e4ac705d71d5130b610c0289ae59d552ebe2232baaca",
+      "missing_fields_are_unknown_not_zero": true,
+      "recorded": {
+        "elapsed_seconds": 533.1508704409989,
+        "resources": {
+          "all_calls_known": true,
+          "calls_known_by_kind": {
+            "diagnostic": 0,
+            "internal_validation": 816,
+            "retry": 0,
+            "validation": 0
+          },
+          "completed_events": 2,
+          "curve_diagnostic_rank_ic_calls_known": 1080,
+          "curve_phase_seconds_known": {
+            "diagnostic_seconds": 0.17120839900235296,
+            "training_seconds": 36.24943888309281
+          },
+          "diagnostic_rank_ic_calls_known": 1080,
+          "event_count": 2,
+          "ledger_calls_known": true,
+          "purpose": "posttraining_cost_ledger",
+          "retry_rank_ic_calls_known": 0,
+          "running_events": 0,
+          "schema_version": 1,
+          "training": {
+            "actual_pair_evals": 25088000,
+            "actual_reward_calls": 61440,
+            "training_pair_evals": 25088000,
+            "training_reward_calls": 61440,
+            "training_steps": 3240
+          },
+          "training_actual_costs_complete": true,
+          "training_unknown_events": 0,
+          "unknown_event_ids": [],
+          "unknown_events": 0,
+          "unknown_events_by_kind": {
+            "diagnostic": 0,
+            "internal_validation": 0,
+            "retry": 0,
+            "validation": 0
+          },
+          "validation_rank_ic_calls_known": 816
+        },
+        "runtime": {
+          "attempt_count": 1,
+          "elapsed_seconds": 533.1508704409989,
+          "elapsed_seconds_known": 533.1508704409989,
+          "peak_scope": "process lifetime at recorded boundaries; unavailable platforms report null",
+          "phase_seconds_known": {
+            "curve_execution": 141.8547012220024,
+            "data_copy": 0.26688112700139754,
+            "data_loading": 1.3549679259995173,
+            "data_preparation": 8.445627560000503,
+            "initialization": 15.255996273999699,
+            "persistence": 2.00161779300106,
+            "prediction_roundtrip": 1.316195039995364,
+            "source_verification": 337.9733168720013
+          },
+          "process_peak_rss_bytes_observed": 434561024,
+          "unknown_tail_attempts": 0
+        }
+      }
+    },
+    "mainline_development": {
+      "manifest_sha256": "eb5625ecc303db7f0826e800bb2bd3faeb9f07f5089f5e45f65454ff5c9c3664",
+      "missing_fields_are_unknown_not_zero": true,
+      "recorded": {
+        "elapsed_seconds": 180.74011047399972,
+        "models_fitted": 192,
+        "planned_fits": 192
+      }
+    },
+    "mainline_final": {
+      "manifest_sha256": "b8bf982d92ce30b75680e4f758322aefd1d983aa20883298aa2988c0bbff620d",
+      "missing_fields_are_unknown_not_zero": true,
+      "recorded": {
+        "elapsed_seconds": 6.914084421001462,
+        "models_fitted": 6,
+        "planned_fits": 6
+      }
+    },
+    "test": {
+      "manifest_sha256": "f7059cf1604b7acbc2512cd9d717079cb2a133b0ecdf48b7f5c09ff968095a8d",
+      "missing_fields_are_unknown_not_zero": true,
+      "recorded": {
+        "models_fitted": false
+      }
+    }
+  }
+}

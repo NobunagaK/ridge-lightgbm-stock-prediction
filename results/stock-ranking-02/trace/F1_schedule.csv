@@ -1,0 +1,11 @@
+phase,start,end_exclusive,kind
+V1 training,2016-01-01,2020-01-01,training
+V2 training,2016-01-01,2021-01-01,training
+V3 training,2016-01-01,2022-01-01,training
+V4 training,2016-01-01,2023-01-01,training
+V1 validation,2020-01-01,2021-01-01,validation
+V2 validation,2021-01-01,2022-01-01,validation
+V3 validation,2022-01-01,2023-01-01,validation
+V4 validation,2023-01-01,2024-01-01,validation
+Final fit,2016-01-01,2024-01-01,training
+Controlled test,2024-01-01,2026-01-01,test

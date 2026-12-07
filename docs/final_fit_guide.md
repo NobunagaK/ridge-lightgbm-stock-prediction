@@ -2,7 +2,7 @@
 
 本指南说明输入输出契约、运行流程、持久化格式、兼容策略与故障诊断。原理、数学、手算和迁移练习见[深入知识讲义](learning/13_final_fit_persistence.md)，逐步合成实验见[阶段 4 Notebook](../notebooks/04_final_fit_persistence.ipynb)。项目范围与验收仍以[阶段计划](stage_delivery_plan.md)、[主协议](research_development_plan.md)和开发记录为准。
 
-**当前边界：** 阶段 4 补齐从开发选择到六规格最终拟合、模型恢复及预测的工程链。工程检查使用合成输入；阶段 1—7 与 E 已合入 main，真实股票开发搜索与最终训练尚未执行。`predict` 只接受经审计的 development 面板，输出预测，不计算 IC、MSE、区间或组合收益。联合 `freeze`、`evaluate-test` 及回测接口均已实现；正式研究须先完成两条开发选择并联合冻结，再最终拟合、绑定模型与访问测试，见[完整工程指南](reproduction_report_guide.md)。本指南的直接拟合示例用于独立合成教学，不代替该顺序。
+**当前边界：** 阶段 4 补齐从开发选择到六规格最终拟合、模型恢复及预测的工程链。工程检查使用合成输入；阶段 1—7 与 E 已合入 main，真实云端开发搜索与最终拟合已完成，见[结果索引](../results/stock-ranking-02/README.md)，本地独立重训证据尚未提供。`predict` 只接受经审计的 development 面板，输出预测，不计算 IC、MSE、区间或组合收益。联合 `freeze`、`evaluate-test` 及回测接口均已实现；正式研究须先完成两条开发选择并联合冻结，再最终拟合、绑定模型与访问测试，见[完整工程指南](reproduction_report_guide.md)。本指南的直接拟合示例用于独立合成教学，不代替该顺序。
 
 ## 1. 交付与组件职责
 

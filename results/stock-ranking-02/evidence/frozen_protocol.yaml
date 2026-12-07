@@ -1,0 +1,3969 @@
+development:
+  development_panel_manifest_sha256: 18a700dc558401fe2f51526d36a6a805634c691064422b59046070b579ac0cf4
+  development_panel_sha256: b6f6a863855ea416c8f2e6cf3ef4c0816fbcaa73efa94b265ae148b366c43cd6
+  development_snapshot_manifest_sha256: d8518d394143e36660e01bbf5dd7ae6996857e2b107bb71b9b0b1e06f89b3fc7
+  development_snapshot_run_id: 20261207T043927232914Z-6a26e0c0
+  extension_selection_sha256: dc415e67dee9b0a15d17186bc9e12106f78a36b959423b30487e93246fa9703d
+  extension_validation_manifest_sha256: 6f5396be881151f839c7dae3577a4eea041c6df028071fa79e8357eb5a0f3cf8
+  mainline_selection_sha256: 0332c0d519ac4b9f074c23dc6ac67fbadde5680809e0c7485758bcf88d95c933
+  mainline_validation_manifest_sha256: eb5625ecc303db7f0826e800bb2bd3faeb9f07f5089f5e45f65454ff5c9c3664
+  mode: research
+  origin: market
+  universe_sha256: bd28c074a61a06d1f8f4ed25c42533d7d825ae9e9f76df69969dabfa33c108dd
+holdout_access:
+  evidence: researcher_self_declaration
+  external_history_independently_attested: false
+  status: untouched
+rules:
+  backtest:
+    B0_portfolio: false
+    B2: all signal-eligible stocks equally weighted
+    cagr_year_days: 365.25
+    cash_return: 0.0
+    cost_bps:
+    - 0
+    - 10
+    - 25
+    cost_equation: z + c*sum(abs(z*target-pre)) = 1
+    execution: next XNYS open after signal close
+    initial_and_terminal_costs: true
+    leverage: false
+    main_figure_cost_bps: 10
+    main_table:
+    - R3
+    - L3
+    - B1
+    - B2
+    minimum_eligible: 40
+    missing_held_quote_or_required_score: invalid account; retain prefix, no full-period
+      metrics
+    missing_new_open: leave selected allocation in cash; no substitute or renormalization
+    seed_aggregation: account metrics first; no ensemble
+    selected_count: ceil(0.2*N)
+    shorting: false
+    target: equal weight
+    terminal: last complete holding period exit open
+    test_segments: 1
+    ties: ticker ascending
+    top_fraction: 0.2
+    valuation: adjusted close
+    volatility: sample ddof=1 close returns times sqrt(252)
+  calendar: XNYS
+  development:
+    end_exclusive: '2024-01-01'
+    entry_start: '2016-01-01'
+    validation_years:
+    - 2020
+    - 2021
+    - 2022
+    - 2023
+    warmup_start: '2015-01-01'
+  evaluation:
+    active_rank_minimum: 2
+    bootstrap: PCG64; overlapping noncircular blocks; preserve each contiguous segment
+      length
+    common_sample: prediction independent; eligible + available label; constant target
+      undefined
+    coverage:
+      denominator: complete expected XNYS holdout calendar
+      unstable: shared excluded weeks * 20 > expected weeks
+    extension:
+      block_length: 8
+      comparisons:
+        H1: E-PG-C-SUP
+        H2: E-SPSA-C-SUP
+      confidence: 0.975
+      correction: Bonferroni over H1/H2
+      repetitions: 5000
+      seed: 20261109
+      sensitivity_blocks:
+      - 4
+      - 13
+      support: C-SUP and all PG/SPSA seeds shared valid weeks; own losses also disclosed
+    extension_confirmation:
+      interval_lower_strictly_positive: true
+      minimum_ic_difference: 0.005
+      mse_tradeoff_ratio_strictly_greater: 1.05
+      positive_entry_years:
+      - 2024
+      - 2025
+      positive_seeds: 4
+      required_seeds: 5
+    extension_metrics:
+    - rank_ic
+    - mse
+    - mae
+    mainline:
+      block_length: 4
+      comparison: L3-R3
+      confidence: 0.95
+      repetitions: 2000
+      seed: 42
+    mainline_confirmation:
+      confidence: 0.95
+      interval_lower_strictly_positive: true
+      maximum_shared_coverage_loss_fraction: 0.05
+      mean_difference_strictly_positive: true
+      positive_entry_years:
+      - 2024
+      - 2025
+      requires_independent_eligible_test: true
+    mainline_metrics:
+      B0:
+      - mse
+      B1:
+      - rank_ic
+      learned:
+      - rank_ic
+      - mse
+    missing_prediction: do not delete individual stocks; record invalid predictor/week
+    quantile_method: linear
+    rank_ic: cross-sectional Spearman; mean ranks for ties; equal weeks
+    rolling_ic_weeks: 13
+    seed_aggregation: weekly mean of all seed ICs, then equal-week mean; not a score
+      ensemble
+    short_segment_policy: no interval if any segment shorter than block or resampling
+      structurally degenerate
+    signal_minimum: 40
+  extension:
+    adam:
+      beta1: 0.9
+      beta2: 0.999
+      epsilon: 1.0e-08
+      weight_decay: 0
+    controls:
+    - C-FROZEN
+    - C-SUP
+    development_seeds:
+    - 11
+    - 29
+    - 47
+    failure_policy: retain failure; no replacement seeds or partial success
+    final_fit_count: 17
+    final_seeds:
+    - 11
+    - 29
+    - 47
+    - 71
+    - 101
+    fixed_intercept_and_A_scale: true
+    gradient_clip_norm: 5.0
+    initial_scale_minimum_exclusive: 1.0e-08
+    initialization:
+      C-SUP: all legal mature A-start to V/test cutoff rows, including internal A/B-crossing
+        labels; A preprocessing
+      d0: sqrt(equal-week mean of ddof=0 prediction cross-sectional variances on valid
+        A weeks)
+      internal_validation: last complete year of the relevant A or C-SUP interval
+      lambda_grid:
+      - 1.0e-06
+      - 1.0e-05
+      - 0.0001
+      - 0.001
+      - 0.01
+      - 0.1
+      - 1.0
+      - 10.0
+      model: Ridge; alpha=n*lambda; independent intercept
+      mu: b0/d0 + x@theta
+      return_prediction: d0*mu
+      selection: equal-week Rank IC; ties within 1e-6 choose larger lambda
+      theta0: beta0/d0
+    kl_reduction: mean over active stocks, then equal-weight mean over sampled weeks
+    loo: other K-1 actions from the same week; fixed-action score gradient
+    methods:
+    - C-RANK
+    - E-PG
+    - E-SPSA
+    objectives:
+      C-RANK: minimize equal-week mean unequal-label-pair logistic loss plus mean
+        per-stock Gaussian KL
+      E-PG: maximize equal-week expected Rank IC minus mean per-stock Gaussian KL
+      E-SPSA: maximize equal-week expected Rank IC minus mean per-stock Gaussian KL
+    parameter_count: 15
+    pg_score_reduction: joint log probability sums active stocks; no extra division
+      by stock count
+    plan:
+      ablation_count: 18
+      active_minimum: 2
+      backend: numpy_cpu_float64
+      batch_size: 8
+      curve_count: 144
+      curves:
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-01
+        learning_rate: 0.001
+        max_steps: 512
+        method: C-RANK
+        seed: 11
+        trial_id: C-RANK-01-2020-11
+        validation_year: 2020
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-01
+        learning_rate: 0.001
+        max_steps: 512
+        method: C-RANK
+        seed: 29
+        trial_id: C-RANK-01-2020-29
+        validation_year: 2020
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-01
+        learning_rate: 0.001
+        max_steps: 512
+        method: C-RANK
+        seed: 47
+        trial_id: C-RANK-01-2020-47
+        validation_year: 2020
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-01
+        learning_rate: 0.001
+        max_steps: 512
+        method: C-RANK
+        seed: 11
+        trial_id: C-RANK-01-2021-11
+        validation_year: 2021
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-01
+        learning_rate: 0.001
+        max_steps: 512
+        method: C-RANK
+        seed: 29
+        trial_id: C-RANK-01-2021-29
+        validation_year: 2021
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-01
+        learning_rate: 0.001
+        max_steps: 512
+        method: C-RANK
+        seed: 47
+        trial_id: C-RANK-01-2021-47
+        validation_year: 2021
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-01
+        learning_rate: 0.001
+        max_steps: 512
+        method: C-RANK
+        seed: 11
+        trial_id: C-RANK-01-2022-11
+        validation_year: 2022
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-01
+        learning_rate: 0.001
+        max_steps: 512
+        method: C-RANK
+        seed: 29
+        trial_id: C-RANK-01-2022-29
+        validation_year: 2022
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-01
+        learning_rate: 0.001
+        max_steps: 512
+        method: C-RANK
+        seed: 47
+        trial_id: C-RANK-01-2022-47
+        validation_year: 2022
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-01
+        learning_rate: 0.001
+        max_steps: 512
+        method: C-RANK
+        seed: 11
+        trial_id: C-RANK-01-2023-11
+        validation_year: 2023
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-01
+        learning_rate: 0.001
+        max_steps: 512
+        method: C-RANK
+        seed: 29
+        trial_id: C-RANK-01-2023-29
+        validation_year: 2023
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-01
+        learning_rate: 0.001
+        max_steps: 512
+        method: C-RANK
+        seed: 47
+        trial_id: C-RANK-01-2023-47
+        validation_year: 2023
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-02
+        learning_rate: 0.001
+        max_steps: 512
+        method: C-RANK
+        seed: 11
+        trial_id: C-RANK-02-2020-11
+        validation_year: 2020
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-02
+        learning_rate: 0.001
+        max_steps: 512
+        method: C-RANK
+        seed: 29
+        trial_id: C-RANK-02-2020-29
+        validation_year: 2020
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-02
+        learning_rate: 0.001
+        max_steps: 512
+        method: C-RANK
+        seed: 47
+        trial_id: C-RANK-02-2020-47
+        validation_year: 2020
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-02
+        learning_rate: 0.001
+        max_steps: 512
+        method: C-RANK
+        seed: 11
+        trial_id: C-RANK-02-2021-11
+        validation_year: 2021
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-02
+        learning_rate: 0.001
+        max_steps: 512
+        method: C-RANK
+        seed: 29
+        trial_id: C-RANK-02-2021-29
+        validation_year: 2021
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-02
+        learning_rate: 0.001
+        max_steps: 512
+        method: C-RANK
+        seed: 47
+        trial_id: C-RANK-02-2021-47
+        validation_year: 2021
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-02
+        learning_rate: 0.001
+        max_steps: 512
+        method: C-RANK
+        seed: 11
+        trial_id: C-RANK-02-2022-11
+        validation_year: 2022
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-02
+        learning_rate: 0.001
+        max_steps: 512
+        method: C-RANK
+        seed: 29
+        trial_id: C-RANK-02-2022-29
+        validation_year: 2022
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-02
+        learning_rate: 0.001
+        max_steps: 512
+        method: C-RANK
+        seed: 47
+        trial_id: C-RANK-02-2022-47
+        validation_year: 2022
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-02
+        learning_rate: 0.001
+        max_steps: 512
+        method: C-RANK
+        seed: 11
+        trial_id: C-RANK-02-2023-11
+        validation_year: 2023
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-02
+        learning_rate: 0.001
+        max_steps: 512
+        method: C-RANK
+        seed: 29
+        trial_id: C-RANK-02-2023-29
+        validation_year: 2023
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-02
+        learning_rate: 0.001
+        max_steps: 512
+        method: C-RANK
+        seed: 47
+        trial_id: C-RANK-02-2023-47
+        validation_year: 2023
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-03
+        learning_rate: 0.003
+        max_steps: 512
+        method: C-RANK
+        seed: 11
+        trial_id: C-RANK-03-2020-11
+        validation_year: 2020
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-03
+        learning_rate: 0.003
+        max_steps: 512
+        method: C-RANK
+        seed: 29
+        trial_id: C-RANK-03-2020-29
+        validation_year: 2020
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-03
+        learning_rate: 0.003
+        max_steps: 512
+        method: C-RANK
+        seed: 47
+        trial_id: C-RANK-03-2020-47
+        validation_year: 2020
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-03
+        learning_rate: 0.003
+        max_steps: 512
+        method: C-RANK
+        seed: 11
+        trial_id: C-RANK-03-2021-11
+        validation_year: 2021
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-03
+        learning_rate: 0.003
+        max_steps: 512
+        method: C-RANK
+        seed: 29
+        trial_id: C-RANK-03-2021-29
+        validation_year: 2021
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-03
+        learning_rate: 0.003
+        max_steps: 512
+        method: C-RANK
+        seed: 47
+        trial_id: C-RANK-03-2021-47
+        validation_year: 2021
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-03
+        learning_rate: 0.003
+        max_steps: 512
+        method: C-RANK
+        seed: 11
+        trial_id: C-RANK-03-2022-11
+        validation_year: 2022
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-03
+        learning_rate: 0.003
+        max_steps: 512
+        method: C-RANK
+        seed: 29
+        trial_id: C-RANK-03-2022-29
+        validation_year: 2022
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-03
+        learning_rate: 0.003
+        max_steps: 512
+        method: C-RANK
+        seed: 47
+        trial_id: C-RANK-03-2022-47
+        validation_year: 2022
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-03
+        learning_rate: 0.003
+        max_steps: 512
+        method: C-RANK
+        seed: 11
+        trial_id: C-RANK-03-2023-11
+        validation_year: 2023
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-03
+        learning_rate: 0.003
+        max_steps: 512
+        method: C-RANK
+        seed: 29
+        trial_id: C-RANK-03-2023-29
+        validation_year: 2023
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-03
+        learning_rate: 0.003
+        max_steps: 512
+        method: C-RANK
+        seed: 47
+        trial_id: C-RANK-03-2023-47
+        validation_year: 2023
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-04
+        learning_rate: 0.003
+        max_steps: 512
+        method: C-RANK
+        seed: 11
+        trial_id: C-RANK-04-2020-11
+        validation_year: 2020
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-04
+        learning_rate: 0.003
+        max_steps: 512
+        method: C-RANK
+        seed: 29
+        trial_id: C-RANK-04-2020-29
+        validation_year: 2020
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-04
+        learning_rate: 0.003
+        max_steps: 512
+        method: C-RANK
+        seed: 47
+        trial_id: C-RANK-04-2020-47
+        validation_year: 2020
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-04
+        learning_rate: 0.003
+        max_steps: 512
+        method: C-RANK
+        seed: 11
+        trial_id: C-RANK-04-2021-11
+        validation_year: 2021
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-04
+        learning_rate: 0.003
+        max_steps: 512
+        method: C-RANK
+        seed: 29
+        trial_id: C-RANK-04-2021-29
+        validation_year: 2021
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-04
+        learning_rate: 0.003
+        max_steps: 512
+        method: C-RANK
+        seed: 47
+        trial_id: C-RANK-04-2021-47
+        validation_year: 2021
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-04
+        learning_rate: 0.003
+        max_steps: 512
+        method: C-RANK
+        seed: 11
+        trial_id: C-RANK-04-2022-11
+        validation_year: 2022
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-04
+        learning_rate: 0.003
+        max_steps: 512
+        method: C-RANK
+        seed: 29
+        trial_id: C-RANK-04-2022-29
+        validation_year: 2022
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-04
+        learning_rate: 0.003
+        max_steps: 512
+        method: C-RANK
+        seed: 47
+        trial_id: C-RANK-04-2022-47
+        validation_year: 2022
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-04
+        learning_rate: 0.003
+        max_steps: 512
+        method: C-RANK
+        seed: 11
+        trial_id: C-RANK-04-2023-11
+        validation_year: 2023
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-04
+        learning_rate: 0.003
+        max_steps: 512
+        method: C-RANK
+        seed: 29
+        trial_id: C-RANK-04-2023-29
+        validation_year: 2023
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: C-RANK-04
+        learning_rate: 0.003
+        max_steps: 512
+        method: C-RANK
+        seed: 47
+        trial_id: C-RANK-04-2023-47
+        validation_year: 2023
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-01
+        learning_rate: 0.001
+        max_steps: 512
+        method: E-PG
+        seed: 11
+        trial_id: E-PG-01-2020-11
+        validation_year: 2020
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-01
+        learning_rate: 0.001
+        max_steps: 512
+        method: E-PG
+        seed: 29
+        trial_id: E-PG-01-2020-29
+        validation_year: 2020
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-01
+        learning_rate: 0.001
+        max_steps: 512
+        method: E-PG
+        seed: 47
+        trial_id: E-PG-01-2020-47
+        validation_year: 2020
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-01
+        learning_rate: 0.001
+        max_steps: 512
+        method: E-PG
+        seed: 11
+        trial_id: E-PG-01-2021-11
+        validation_year: 2021
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-01
+        learning_rate: 0.001
+        max_steps: 512
+        method: E-PG
+        seed: 29
+        trial_id: E-PG-01-2021-29
+        validation_year: 2021
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-01
+        learning_rate: 0.001
+        max_steps: 512
+        method: E-PG
+        seed: 47
+        trial_id: E-PG-01-2021-47
+        validation_year: 2021
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-01
+        learning_rate: 0.001
+        max_steps: 512
+        method: E-PG
+        seed: 11
+        trial_id: E-PG-01-2022-11
+        validation_year: 2022
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-01
+        learning_rate: 0.001
+        max_steps: 512
+        method: E-PG
+        seed: 29
+        trial_id: E-PG-01-2022-29
+        validation_year: 2022
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-01
+        learning_rate: 0.001
+        max_steps: 512
+        method: E-PG
+        seed: 47
+        trial_id: E-PG-01-2022-47
+        validation_year: 2022
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-01
+        learning_rate: 0.001
+        max_steps: 512
+        method: E-PG
+        seed: 11
+        trial_id: E-PG-01-2023-11
+        validation_year: 2023
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-01
+        learning_rate: 0.001
+        max_steps: 512
+        method: E-PG
+        seed: 29
+        trial_id: E-PG-01-2023-29
+        validation_year: 2023
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-01
+        learning_rate: 0.001
+        max_steps: 512
+        method: E-PG
+        seed: 47
+        trial_id: E-PG-01-2023-47
+        validation_year: 2023
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-02
+        learning_rate: 0.001
+        max_steps: 512
+        method: E-PG
+        seed: 11
+        trial_id: E-PG-02-2020-11
+        validation_year: 2020
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-02
+        learning_rate: 0.001
+        max_steps: 512
+        method: E-PG
+        seed: 29
+        trial_id: E-PG-02-2020-29
+        validation_year: 2020
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-02
+        learning_rate: 0.001
+        max_steps: 512
+        method: E-PG
+        seed: 47
+        trial_id: E-PG-02-2020-47
+        validation_year: 2020
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-02
+        learning_rate: 0.001
+        max_steps: 512
+        method: E-PG
+        seed: 11
+        trial_id: E-PG-02-2021-11
+        validation_year: 2021
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-02
+        learning_rate: 0.001
+        max_steps: 512
+        method: E-PG
+        seed: 29
+        trial_id: E-PG-02-2021-29
+        validation_year: 2021
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-02
+        learning_rate: 0.001
+        max_steps: 512
+        method: E-PG
+        seed: 47
+        trial_id: E-PG-02-2021-47
+        validation_year: 2021
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-02
+        learning_rate: 0.001
+        max_steps: 512
+        method: E-PG
+        seed: 11
+        trial_id: E-PG-02-2022-11
+        validation_year: 2022
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-02
+        learning_rate: 0.001
+        max_steps: 512
+        method: E-PG
+        seed: 29
+        trial_id: E-PG-02-2022-29
+        validation_year: 2022
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-02
+        learning_rate: 0.001
+        max_steps: 512
+        method: E-PG
+        seed: 47
+        trial_id: E-PG-02-2022-47
+        validation_year: 2022
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-02
+        learning_rate: 0.001
+        max_steps: 512
+        method: E-PG
+        seed: 11
+        trial_id: E-PG-02-2023-11
+        validation_year: 2023
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-02
+        learning_rate: 0.001
+        max_steps: 512
+        method: E-PG
+        seed: 29
+        trial_id: E-PG-02-2023-29
+        validation_year: 2023
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-02
+        learning_rate: 0.001
+        max_steps: 512
+        method: E-PG
+        seed: 47
+        trial_id: E-PG-02-2023-47
+        validation_year: 2023
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-03
+        learning_rate: 0.003
+        max_steps: 512
+        method: E-PG
+        seed: 11
+        trial_id: E-PG-03-2020-11
+        validation_year: 2020
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-03
+        learning_rate: 0.003
+        max_steps: 512
+        method: E-PG
+        seed: 29
+        trial_id: E-PG-03-2020-29
+        validation_year: 2020
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-03
+        learning_rate: 0.003
+        max_steps: 512
+        method: E-PG
+        seed: 47
+        trial_id: E-PG-03-2020-47
+        validation_year: 2020
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-03
+        learning_rate: 0.003
+        max_steps: 512
+        method: E-PG
+        seed: 11
+        trial_id: E-PG-03-2021-11
+        validation_year: 2021
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-03
+        learning_rate: 0.003
+        max_steps: 512
+        method: E-PG
+        seed: 29
+        trial_id: E-PG-03-2021-29
+        validation_year: 2021
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-03
+        learning_rate: 0.003
+        max_steps: 512
+        method: E-PG
+        seed: 47
+        trial_id: E-PG-03-2021-47
+        validation_year: 2021
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-03
+        learning_rate: 0.003
+        max_steps: 512
+        method: E-PG
+        seed: 11
+        trial_id: E-PG-03-2022-11
+        validation_year: 2022
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-03
+        learning_rate: 0.003
+        max_steps: 512
+        method: E-PG
+        seed: 29
+        trial_id: E-PG-03-2022-29
+        validation_year: 2022
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-03
+        learning_rate: 0.003
+        max_steps: 512
+        method: E-PG
+        seed: 47
+        trial_id: E-PG-03-2022-47
+        validation_year: 2022
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-03
+        learning_rate: 0.003
+        max_steps: 512
+        method: E-PG
+        seed: 11
+        trial_id: E-PG-03-2023-11
+        validation_year: 2023
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-03
+        learning_rate: 0.003
+        max_steps: 512
+        method: E-PG
+        seed: 29
+        trial_id: E-PG-03-2023-29
+        validation_year: 2023
+      - beta_kl: 0.01
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-03
+        learning_rate: 0.003
+        max_steps: 512
+        method: E-PG
+        seed: 47
+        trial_id: E-PG-03-2023-47
+        validation_year: 2023
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-04
+        learning_rate: 0.003
+        max_steps: 512
+        method: E-PG
+        seed: 11
+        trial_id: E-PG-04-2020-11
+        validation_year: 2020
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-04
+        learning_rate: 0.003
+        max_steps: 512
+        method: E-PG
+        seed: 29
+        trial_id: E-PG-04-2020-29
+        validation_year: 2020
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-04
+        learning_rate: 0.003
+        max_steps: 512
+        method: E-PG
+        seed: 47
+        trial_id: E-PG-04-2020-47
+        validation_year: 2020
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-04
+        learning_rate: 0.003
+        max_steps: 512
+        method: E-PG
+        seed: 11
+        trial_id: E-PG-04-2021-11
+        validation_year: 2021
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-04
+        learning_rate: 0.003
+        max_steps: 512
+        method: E-PG
+        seed: 29
+        trial_id: E-PG-04-2021-29
+        validation_year: 2021
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-04
+        learning_rate: 0.003
+        max_steps: 512
+        method: E-PG
+        seed: 47
+        trial_id: E-PG-04-2021-47
+        validation_year: 2021
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-04
+        learning_rate: 0.003
+        max_steps: 512
+        method: E-PG
+        seed: 11
+        trial_id: E-PG-04-2022-11
+        validation_year: 2022
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-04
+        learning_rate: 0.003
+        max_steps: 512
+        method: E-PG
+        seed: 29
+        trial_id: E-PG-04-2022-29
+        validation_year: 2022
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-04
+        learning_rate: 0.003
+        max_steps: 512
+        method: E-PG
+        seed: 47
+        trial_id: E-PG-04-2022-47
+        validation_year: 2022
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-04
+        learning_rate: 0.003
+        max_steps: 512
+        method: E-PG
+        seed: 11
+        trial_id: E-PG-04-2023-11
+        validation_year: 2023
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-04
+        learning_rate: 0.003
+        max_steps: 512
+        method: E-PG
+        seed: 29
+        trial_id: E-PG-04-2023-29
+        validation_year: 2023
+      - beta_kl: 0.1
+        checkpoints:
+        - 64
+        - 128
+        - 256
+        - 512
+        configuration: E-PG-04
+        learning_rate: 0.003
+        max_steps: 512
+        method: E-PG
+        seed: 47
+        trial_id: E-PG-04-2023-47
+        validation_year: 2023
+      - beta_kl: 0.01
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-01
+        learning_rate: 0.03
+        max_steps: 64
+        method: E-SPSA
+        seed: 11
+        trial_id: E-SPSA-01-2020-11
+        validation_year: 2020
+      - beta_kl: 0.01
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-01
+        learning_rate: 0.03
+        max_steps: 64
+        method: E-SPSA
+        seed: 29
+        trial_id: E-SPSA-01-2020-29
+        validation_year: 2020
+      - beta_kl: 0.01
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-01
+        learning_rate: 0.03
+        max_steps: 64
+        method: E-SPSA
+        seed: 47
+        trial_id: E-SPSA-01-2020-47
+        validation_year: 2020
+      - beta_kl: 0.01
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-01
+        learning_rate: 0.03
+        max_steps: 64
+        method: E-SPSA
+        seed: 11
+        trial_id: E-SPSA-01-2021-11
+        validation_year: 2021
+      - beta_kl: 0.01
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-01
+        learning_rate: 0.03
+        max_steps: 64
+        method: E-SPSA
+        seed: 29
+        trial_id: E-SPSA-01-2021-29
+        validation_year: 2021
+      - beta_kl: 0.01
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-01
+        learning_rate: 0.03
+        max_steps: 64
+        method: E-SPSA
+        seed: 47
+        trial_id: E-SPSA-01-2021-47
+        validation_year: 2021
+      - beta_kl: 0.01
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-01
+        learning_rate: 0.03
+        max_steps: 64
+        method: E-SPSA
+        seed: 11
+        trial_id: E-SPSA-01-2022-11
+        validation_year: 2022
+      - beta_kl: 0.01
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-01
+        learning_rate: 0.03
+        max_steps: 64
+        method: E-SPSA
+        seed: 29
+        trial_id: E-SPSA-01-2022-29
+        validation_year: 2022
+      - beta_kl: 0.01
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-01
+        learning_rate: 0.03
+        max_steps: 64
+        method: E-SPSA
+        seed: 47
+        trial_id: E-SPSA-01-2022-47
+        validation_year: 2022
+      - beta_kl: 0.01
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-01
+        learning_rate: 0.03
+        max_steps: 64
+        method: E-SPSA
+        seed: 11
+        trial_id: E-SPSA-01-2023-11
+        validation_year: 2023
+      - beta_kl: 0.01
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-01
+        learning_rate: 0.03
+        max_steps: 64
+        method: E-SPSA
+        seed: 29
+        trial_id: E-SPSA-01-2023-29
+        validation_year: 2023
+      - beta_kl: 0.01
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-01
+        learning_rate: 0.03
+        max_steps: 64
+        method: E-SPSA
+        seed: 47
+        trial_id: E-SPSA-01-2023-47
+        validation_year: 2023
+      - beta_kl: 0.1
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-02
+        learning_rate: 0.03
+        max_steps: 64
+        method: E-SPSA
+        seed: 11
+        trial_id: E-SPSA-02-2020-11
+        validation_year: 2020
+      - beta_kl: 0.1
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-02
+        learning_rate: 0.03
+        max_steps: 64
+        method: E-SPSA
+        seed: 29
+        trial_id: E-SPSA-02-2020-29
+        validation_year: 2020
+      - beta_kl: 0.1
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-02
+        learning_rate: 0.03
+        max_steps: 64
+        method: E-SPSA
+        seed: 47
+        trial_id: E-SPSA-02-2020-47
+        validation_year: 2020
+      - beta_kl: 0.1
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-02
+        learning_rate: 0.03
+        max_steps: 64
+        method: E-SPSA
+        seed: 11
+        trial_id: E-SPSA-02-2021-11
+        validation_year: 2021
+      - beta_kl: 0.1
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-02
+        learning_rate: 0.03
+        max_steps: 64
+        method: E-SPSA
+        seed: 29
+        trial_id: E-SPSA-02-2021-29
+        validation_year: 2021
+      - beta_kl: 0.1
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-02
+        learning_rate: 0.03
+        max_steps: 64
+        method: E-SPSA
+        seed: 47
+        trial_id: E-SPSA-02-2021-47
+        validation_year: 2021
+      - beta_kl: 0.1
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-02
+        learning_rate: 0.03
+        max_steps: 64
+        method: E-SPSA
+        seed: 11
+        trial_id: E-SPSA-02-2022-11
+        validation_year: 2022
+      - beta_kl: 0.1
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-02
+        learning_rate: 0.03
+        max_steps: 64
+        method: E-SPSA
+        seed: 29
+        trial_id: E-SPSA-02-2022-29
+        validation_year: 2022
+      - beta_kl: 0.1
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-02
+        learning_rate: 0.03
+        max_steps: 64
+        method: E-SPSA
+        seed: 47
+        trial_id: E-SPSA-02-2022-47
+        validation_year: 2022
+      - beta_kl: 0.1
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-02
+        learning_rate: 0.03
+        max_steps: 64
+        method: E-SPSA
+        seed: 11
+        trial_id: E-SPSA-02-2023-11
+        validation_year: 2023
+      - beta_kl: 0.1
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-02
+        learning_rate: 0.03
+        max_steps: 64
+        method: E-SPSA
+        seed: 29
+        trial_id: E-SPSA-02-2023-29
+        validation_year: 2023
+      - beta_kl: 0.1
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-02
+        learning_rate: 0.03
+        max_steps: 64
+        method: E-SPSA
+        seed: 47
+        trial_id: E-SPSA-02-2023-47
+        validation_year: 2023
+      - beta_kl: 0.01
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-03
+        learning_rate: 0.1
+        max_steps: 64
+        method: E-SPSA
+        seed: 11
+        trial_id: E-SPSA-03-2020-11
+        validation_year: 2020
+      - beta_kl: 0.01
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-03
+        learning_rate: 0.1
+        max_steps: 64
+        method: E-SPSA
+        seed: 29
+        trial_id: E-SPSA-03-2020-29
+        validation_year: 2020
+      - beta_kl: 0.01
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-03
+        learning_rate: 0.1
+        max_steps: 64
+        method: E-SPSA
+        seed: 47
+        trial_id: E-SPSA-03-2020-47
+        validation_year: 2020
+      - beta_kl: 0.01
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-03
+        learning_rate: 0.1
+        max_steps: 64
+        method: E-SPSA
+        seed: 11
+        trial_id: E-SPSA-03-2021-11
+        validation_year: 2021
+      - beta_kl: 0.01
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-03
+        learning_rate: 0.1
+        max_steps: 64
+        method: E-SPSA
+        seed: 29
+        trial_id: E-SPSA-03-2021-29
+        validation_year: 2021
+      - beta_kl: 0.01
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-03
+        learning_rate: 0.1
+        max_steps: 64
+        method: E-SPSA
+        seed: 47
+        trial_id: E-SPSA-03-2021-47
+        validation_year: 2021
+      - beta_kl: 0.01
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-03
+        learning_rate: 0.1
+        max_steps: 64
+        method: E-SPSA
+        seed: 11
+        trial_id: E-SPSA-03-2022-11
+        validation_year: 2022
+      - beta_kl: 0.01
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-03
+        learning_rate: 0.1
+        max_steps: 64
+        method: E-SPSA
+        seed: 29
+        trial_id: E-SPSA-03-2022-29
+        validation_year: 2022
+      - beta_kl: 0.01
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-03
+        learning_rate: 0.1
+        max_steps: 64
+        method: E-SPSA
+        seed: 47
+        trial_id: E-SPSA-03-2022-47
+        validation_year: 2022
+      - beta_kl: 0.01
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-03
+        learning_rate: 0.1
+        max_steps: 64
+        method: E-SPSA
+        seed: 11
+        trial_id: E-SPSA-03-2023-11
+        validation_year: 2023
+      - beta_kl: 0.01
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-03
+        learning_rate: 0.1
+        max_steps: 64
+        method: E-SPSA
+        seed: 29
+        trial_id: E-SPSA-03-2023-29
+        validation_year: 2023
+      - beta_kl: 0.01
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-03
+        learning_rate: 0.1
+        max_steps: 64
+        method: E-SPSA
+        seed: 47
+        trial_id: E-SPSA-03-2023-47
+        validation_year: 2023
+      - beta_kl: 0.1
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-04
+        learning_rate: 0.1
+        max_steps: 64
+        method: E-SPSA
+        seed: 11
+        trial_id: E-SPSA-04-2020-11
+        validation_year: 2020
+      - beta_kl: 0.1
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-04
+        learning_rate: 0.1
+        max_steps: 64
+        method: E-SPSA
+        seed: 29
+        trial_id: E-SPSA-04-2020-29
+        validation_year: 2020
+      - beta_kl: 0.1
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-04
+        learning_rate: 0.1
+        max_steps: 64
+        method: E-SPSA
+        seed: 47
+        trial_id: E-SPSA-04-2020-47
+        validation_year: 2020
+      - beta_kl: 0.1
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-04
+        learning_rate: 0.1
+        max_steps: 64
+        method: E-SPSA
+        seed: 11
+        trial_id: E-SPSA-04-2021-11
+        validation_year: 2021
+      - beta_kl: 0.1
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-04
+        learning_rate: 0.1
+        max_steps: 64
+        method: E-SPSA
+        seed: 29
+        trial_id: E-SPSA-04-2021-29
+        validation_year: 2021
+      - beta_kl: 0.1
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-04
+        learning_rate: 0.1
+        max_steps: 64
+        method: E-SPSA
+        seed: 47
+        trial_id: E-SPSA-04-2021-47
+        validation_year: 2021
+      - beta_kl: 0.1
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-04
+        learning_rate: 0.1
+        max_steps: 64
+        method: E-SPSA
+        seed: 11
+        trial_id: E-SPSA-04-2022-11
+        validation_year: 2022
+      - beta_kl: 0.1
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-04
+        learning_rate: 0.1
+        max_steps: 64
+        method: E-SPSA
+        seed: 29
+        trial_id: E-SPSA-04-2022-29
+        validation_year: 2022
+      - beta_kl: 0.1
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-04
+        learning_rate: 0.1
+        max_steps: 64
+        method: E-SPSA
+        seed: 47
+        trial_id: E-SPSA-04-2022-47
+        validation_year: 2022
+      - beta_kl: 0.1
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-04
+        learning_rate: 0.1
+        max_steps: 64
+        method: E-SPSA
+        seed: 11
+        trial_id: E-SPSA-04-2023-11
+        validation_year: 2023
+      - beta_kl: 0.1
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-04
+        learning_rate: 0.1
+        max_steps: 64
+        method: E-SPSA
+        seed: 29
+        trial_id: E-SPSA-04-2023-29
+        validation_year: 2023
+      - beta_kl: 0.1
+        checkpoints:
+        - 8
+        - 16
+        - 32
+        - 64
+        configuration: E-SPSA-04
+        learning_rate: 0.1
+        max_steps: 64
+        method: E-SPSA
+        seed: 47
+        trial_id: E-SPSA-04-2023-47
+        validation_year: 2023
+      development_seeds:
+      - 11
+      - 29
+      - 47
+      directions: 4
+      feature_group: F3
+      final_seeds:
+      - 11
+      - 29
+      - 47
+      - 71
+      - 101
+      final_stochastic_fits: 15
+      holdout_accessed: false
+      purpose: research
+      ridge_development_fit_limit: 72
+      ridge_final_fit_limit: 18
+      samples: 8
+      sampling: without_replacement_within_update; independent_between_updates
+      schema_version: 1
+      sigma: 0.3
+      signal_minimum: 40
+      training_reward_call_limit: 3145728
+      validation_nodes: 576
+    required_ablations:
+      budget: inherit selected method endpoint
+      count: 18
+      holdout_enabled: false
+      seeds:
+      - 11
+      - 29
+      - 47
+      variants:
+      - E-PG:no_kl
+      - E-SPSA:no_kl
+      - E-PG:no_loo
+      years:
+      - 2022
+      - 2023
+    reward_mask: signal eligible_count>=40, then mature finite labeled eligible stocks;
+      at least 2 and nonconstant labels
+    splits:
+    - a_end: '2018-01-01T05:00:00+00:00'
+      a_internal_validation_year: 2017
+      a_start: '2016-01-01T05:00:00+00:00'
+      b_end: '2020-01-01T05:00:00+00:00'
+      b_start: '2018-01-01T05:00:00+00:00'
+      c_sup_end: '2020-01-01T05:00:00+00:00'
+      c_sup_internal_validation_year: 2019
+      c_sup_start: '2016-01-01T05:00:00+00:00'
+      mode: development
+      timezone: America/New_York
+      validation_end: '2021-01-01T05:00:00+00:00'
+      validation_start: '2020-01-01T05:00:00+00:00'
+      validation_year: 2020
+    - a_end: '2019-01-01T05:00:00+00:00'
+      a_internal_validation_year: 2018
+      a_start: '2016-01-01T05:00:00+00:00'
+      b_end: '2021-01-01T05:00:00+00:00'
+      b_start: '2019-01-01T05:00:00+00:00'
+      c_sup_end: '2021-01-01T05:00:00+00:00'
+      c_sup_internal_validation_year: 2020
+      c_sup_start: '2016-01-01T05:00:00+00:00'
+      mode: development
+      timezone: America/New_York
+      validation_end: '2022-01-01T05:00:00+00:00'
+      validation_start: '2021-01-01T05:00:00+00:00'
+      validation_year: 2021
+    - a_end: '2020-01-01T05:00:00+00:00'
+      a_internal_validation_year: 2019
+      a_start: '2016-01-01T05:00:00+00:00'
+      b_end: '2022-01-01T05:00:00+00:00'
+      b_start: '2020-01-01T05:00:00+00:00'
+      c_sup_end: '2022-01-01T05:00:00+00:00'
+      c_sup_internal_validation_year: 2021
+      c_sup_start: '2016-01-01T05:00:00+00:00'
+      mode: development
+      timezone: America/New_York
+      validation_end: '2023-01-01T05:00:00+00:00'
+      validation_start: '2022-01-01T05:00:00+00:00'
+      validation_year: 2022
+    - a_end: '2021-01-01T05:00:00+00:00'
+      a_internal_validation_year: 2020
+      a_start: '2016-01-01T05:00:00+00:00'
+      b_end: '2023-01-01T05:00:00+00:00'
+      b_start: '2021-01-01T05:00:00+00:00'
+      c_sup_end: '2023-01-01T05:00:00+00:00'
+      c_sup_internal_validation_year: 2022
+      c_sup_start: '2016-01-01T05:00:00+00:00'
+      mode: development
+      timezone: America/New_York
+      validation_end: '2024-01-01T05:00:00+00:00'
+      validation_start: '2023-01-01T05:00:00+00:00'
+      validation_year: 2023
+    - a_end: '2022-01-01T05:00:00+00:00'
+      a_internal_validation_year: 2021
+      a_start: '2016-01-01T05:00:00+00:00'
+      b_end: '2024-01-01T05:00:00+00:00'
+      b_start: '2022-01-01T05:00:00+00:00'
+      c_sup_end: '2024-01-01T05:00:00+00:00'
+      c_sup_internal_validation_year: 2023
+      c_sup_start: '2016-01-01T05:00:00+00:00'
+      mode: final
+      timezone: America/New_York
+      validation_end: null
+      validation_start: '2024-01-01T05:00:00+00:00'
+      validation_year: null
+    spsa_noise: common actions/noise for each positive-negative pair; independent
+      across directions
+    spsa_radius: 0.05 / (iteration+1)**0.101
+    spsa_rate: selected_a / (iteration+10)**0.602
+    tie_break:
+    - smaller budget
+    - larger beta_kl
+    - smaller learning_rate
+    tie_tolerance: 1.0e-06
+  feature_groups:
+    F1:
+    - ret_1
+    - ret_5
+    - ret_20
+    - ret_60
+    F2:
+    - ret_1
+    - ret_5
+    - ret_20
+    - ret_60
+    - ma_gap_5
+    - ma_gap_20
+    - ma_gap_60
+    - vol_5
+    - vol_20
+    - vol_60
+    - price_position_20
+    F3:
+    - ret_1
+    - ret_5
+    - ret_20
+    - ret_60
+    - ma_gap_5
+    - ma_gap_20
+    - ma_gap_60
+    - vol_5
+    - vol_20
+    - vol_60
+    - price_position_20
+    - rel_volume_5
+    - rel_volume_20
+    - rel_volume_60
+    - volume_trend_5_20
+  holdout:
+    allow_internal_cross_year: true
+    calibration: false
+    early_stopping: false
+    entry_end_exclusive: '2026-01-01'
+    entry_start: '2024-01-01'
+    exit_last_session: '2025-12-31'
+    include_only_complete_holding_periods: true
+    parameter_updates: false
+  mainline:
+    final_specifications:
+    - R1
+    - R2
+    - R3
+    - L1
+    - L2
+    - L3
+    lightgbm_tie_break:
+    - fewer leaves
+    - more minimum child samples
+    - fewer trees
+    ridge_alpha: n_training_rows * lambda_normalized
+    ridge_tie_break: larger lambda
+    tie_tolerance: 1.0e-06
+    validation_plan:
+    - candidate_id: ridge_01
+      feature_group: F1
+      model: ridge
+      parameters: &id001
+        lambda_normalized: 1.0e-06
+      trial_id: ridge-F1-ridge_01-2020
+      validation_year: 2020
+    - candidate_id: ridge_01
+      feature_group: F1
+      model: ridge
+      parameters: *id001
+      trial_id: ridge-F1-ridge_01-2021
+      validation_year: 2021
+    - candidate_id: ridge_01
+      feature_group: F1
+      model: ridge
+      parameters: *id001
+      trial_id: ridge-F1-ridge_01-2022
+      validation_year: 2022
+    - candidate_id: ridge_01
+      feature_group: F1
+      model: ridge
+      parameters: *id001
+      trial_id: ridge-F1-ridge_01-2023
+      validation_year: 2023
+    - candidate_id: ridge_02
+      feature_group: F1
+      model: ridge
+      parameters: &id002
+        lambda_normalized: 1.0e-05
+      trial_id: ridge-F1-ridge_02-2020
+      validation_year: 2020
+    - candidate_id: ridge_02
+      feature_group: F1
+      model: ridge
+      parameters: *id002
+      trial_id: ridge-F1-ridge_02-2021
+      validation_year: 2021
+    - candidate_id: ridge_02
+      feature_group: F1
+      model: ridge
+      parameters: *id002
+      trial_id: ridge-F1-ridge_02-2022
+      validation_year: 2022
+    - candidate_id: ridge_02
+      feature_group: F1
+      model: ridge
+      parameters: *id002
+      trial_id: ridge-F1-ridge_02-2023
+      validation_year: 2023
+    - candidate_id: ridge_03
+      feature_group: F1
+      model: ridge
+      parameters: &id003
+        lambda_normalized: 0.0001
+      trial_id: ridge-F1-ridge_03-2020
+      validation_year: 2020
+    - candidate_id: ridge_03
+      feature_group: F1
+      model: ridge
+      parameters: *id003
+      trial_id: ridge-F1-ridge_03-2021
+      validation_year: 2021
+    - candidate_id: ridge_03
+      feature_group: F1
+      model: ridge
+      parameters: *id003
+      trial_id: ridge-F1-ridge_03-2022
+      validation_year: 2022
+    - candidate_id: ridge_03
+      feature_group: F1
+      model: ridge
+      parameters: *id003
+      trial_id: ridge-F1-ridge_03-2023
+      validation_year: 2023
+    - candidate_id: ridge_04
+      feature_group: F1
+      model: ridge
+      parameters: &id004
+        lambda_normalized: 0.001
+      trial_id: ridge-F1-ridge_04-2020
+      validation_year: 2020
+    - candidate_id: ridge_04
+      feature_group: F1
+      model: ridge
+      parameters: *id004
+      trial_id: ridge-F1-ridge_04-2021
+      validation_year: 2021
+    - candidate_id: ridge_04
+      feature_group: F1
+      model: ridge
+      parameters: *id004
+      trial_id: ridge-F1-ridge_04-2022
+      validation_year: 2022
+    - candidate_id: ridge_04
+      feature_group: F1
+      model: ridge
+      parameters: *id004
+      trial_id: ridge-F1-ridge_04-2023
+      validation_year: 2023
+    - candidate_id: ridge_05
+      feature_group: F1
+      model: ridge
+      parameters: &id005
+        lambda_normalized: 0.01
+      trial_id: ridge-F1-ridge_05-2020
+      validation_year: 2020
+    - candidate_id: ridge_05
+      feature_group: F1
+      model: ridge
+      parameters: *id005
+      trial_id: ridge-F1-ridge_05-2021
+      validation_year: 2021
+    - candidate_id: ridge_05
+      feature_group: F1
+      model: ridge
+      parameters: *id005
+      trial_id: ridge-F1-ridge_05-2022
+      validation_year: 2022
+    - candidate_id: ridge_05
+      feature_group: F1
+      model: ridge
+      parameters: *id005
+      trial_id: ridge-F1-ridge_05-2023
+      validation_year: 2023
+    - candidate_id: ridge_06
+      feature_group: F1
+      model: ridge
+      parameters: &id006
+        lambda_normalized: 0.1
+      trial_id: ridge-F1-ridge_06-2020
+      validation_year: 2020
+    - candidate_id: ridge_06
+      feature_group: F1
+      model: ridge
+      parameters: *id006
+      trial_id: ridge-F1-ridge_06-2021
+      validation_year: 2021
+    - candidate_id: ridge_06
+      feature_group: F1
+      model: ridge
+      parameters: *id006
+      trial_id: ridge-F1-ridge_06-2022
+      validation_year: 2022
+    - candidate_id: ridge_06
+      feature_group: F1
+      model: ridge
+      parameters: *id006
+      trial_id: ridge-F1-ridge_06-2023
+      validation_year: 2023
+    - candidate_id: ridge_07
+      feature_group: F1
+      model: ridge
+      parameters: &id007
+        lambda_normalized: 1.0
+      trial_id: ridge-F1-ridge_07-2020
+      validation_year: 2020
+    - candidate_id: ridge_07
+      feature_group: F1
+      model: ridge
+      parameters: *id007
+      trial_id: ridge-F1-ridge_07-2021
+      validation_year: 2021
+    - candidate_id: ridge_07
+      feature_group: F1
+      model: ridge
+      parameters: *id007
+      trial_id: ridge-F1-ridge_07-2022
+      validation_year: 2022
+    - candidate_id: ridge_07
+      feature_group: F1
+      model: ridge
+      parameters: *id007
+      trial_id: ridge-F1-ridge_07-2023
+      validation_year: 2023
+    - candidate_id: ridge_08
+      feature_group: F1
+      model: ridge
+      parameters: &id008
+        lambda_normalized: 10.0
+      trial_id: ridge-F1-ridge_08-2020
+      validation_year: 2020
+    - candidate_id: ridge_08
+      feature_group: F1
+      model: ridge
+      parameters: *id008
+      trial_id: ridge-F1-ridge_08-2021
+      validation_year: 2021
+    - candidate_id: ridge_08
+      feature_group: F1
+      model: ridge
+      parameters: *id008
+      trial_id: ridge-F1-ridge_08-2022
+      validation_year: 2022
+    - candidate_id: ridge_08
+      feature_group: F1
+      model: ridge
+      parameters: *id008
+      trial_id: ridge-F1-ridge_08-2023
+      validation_year: 2023
+    - candidate_id: ridge_01
+      feature_group: F2
+      model: ridge
+      parameters: &id009
+        lambda_normalized: 1.0e-06
+      trial_id: ridge-F2-ridge_01-2020
+      validation_year: 2020
+    - candidate_id: ridge_01
+      feature_group: F2
+      model: ridge
+      parameters: *id009
+      trial_id: ridge-F2-ridge_01-2021
+      validation_year: 2021
+    - candidate_id: ridge_01
+      feature_group: F2
+      model: ridge
+      parameters: *id009
+      trial_id: ridge-F2-ridge_01-2022
+      validation_year: 2022
+    - candidate_id: ridge_01
+      feature_group: F2
+      model: ridge
+      parameters: *id009
+      trial_id: ridge-F2-ridge_01-2023
+      validation_year: 2023
+    - candidate_id: ridge_02
+      feature_group: F2
+      model: ridge
+      parameters: &id010
+        lambda_normalized: 1.0e-05
+      trial_id: ridge-F2-ridge_02-2020
+      validation_year: 2020
+    - candidate_id: ridge_02
+      feature_group: F2
+      model: ridge
+      parameters: *id010
+      trial_id: ridge-F2-ridge_02-2021
+      validation_year: 2021
+    - candidate_id: ridge_02
+      feature_group: F2
+      model: ridge
+      parameters: *id010
+      trial_id: ridge-F2-ridge_02-2022
+      validation_year: 2022
+    - candidate_id: ridge_02
+      feature_group: F2
+      model: ridge
+      parameters: *id010
+      trial_id: ridge-F2-ridge_02-2023
+      validation_year: 2023
+    - candidate_id: ridge_03
+      feature_group: F2
+      model: ridge
+      parameters: &id011
+        lambda_normalized: 0.0001
+      trial_id: ridge-F2-ridge_03-2020
+      validation_year: 2020
+    - candidate_id: ridge_03
+      feature_group: F2
+      model: ridge
+      parameters: *id011
+      trial_id: ridge-F2-ridge_03-2021
+      validation_year: 2021
+    - candidate_id: ridge_03
+      feature_group: F2
+      model: ridge
+      parameters: *id011
+      trial_id: ridge-F2-ridge_03-2022
+      validation_year: 2022
+    - candidate_id: ridge_03
+      feature_group: F2
+      model: ridge
+      parameters: *id011
+      trial_id: ridge-F2-ridge_03-2023
+      validation_year: 2023
+    - candidate_id: ridge_04
+      feature_group: F2
+      model: ridge
+      parameters: &id012
+        lambda_normalized: 0.001
+      trial_id: ridge-F2-ridge_04-2020
+      validation_year: 2020
+    - candidate_id: ridge_04
+      feature_group: F2
+      model: ridge
+      parameters: *id012
+      trial_id: ridge-F2-ridge_04-2021
+      validation_year: 2021
+    - candidate_id: ridge_04
+      feature_group: F2
+      model: ridge
+      parameters: *id012
+      trial_id: ridge-F2-ridge_04-2022
+      validation_year: 2022
+    - candidate_id: ridge_04
+      feature_group: F2
+      model: ridge
+      parameters: *id012
+      trial_id: ridge-F2-ridge_04-2023
+      validation_year: 2023
+    - candidate_id: ridge_05
+      feature_group: F2
+      model: ridge
+      parameters: &id013
+        lambda_normalized: 0.01
+      trial_id: ridge-F2-ridge_05-2020
+      validation_year: 2020
+    - candidate_id: ridge_05
+      feature_group: F2
+      model: ridge
+      parameters: *id013
+      trial_id: ridge-F2-ridge_05-2021
+      validation_year: 2021
+    - candidate_id: ridge_05
+      feature_group: F2
+      model: ridge
+      parameters: *id013
+      trial_id: ridge-F2-ridge_05-2022
+      validation_year: 2022
+    - candidate_id: ridge_05
+      feature_group: F2
+      model: ridge
+      parameters: *id013
+      trial_id: ridge-F2-ridge_05-2023
+      validation_year: 2023
+    - candidate_id: ridge_06
+      feature_group: F2
+      model: ridge
+      parameters: &id014
+        lambda_normalized: 0.1
+      trial_id: ridge-F2-ridge_06-2020
+      validation_year: 2020
+    - candidate_id: ridge_06
+      feature_group: F2
+      model: ridge
+      parameters: *id014
+      trial_id: ridge-F2-ridge_06-2021
+      validation_year: 2021
+    - candidate_id: ridge_06
+      feature_group: F2
+      model: ridge
+      parameters: *id014
+      trial_id: ridge-F2-ridge_06-2022
+      validation_year: 2022
+    - candidate_id: ridge_06
+      feature_group: F2
+      model: ridge
+      parameters: *id014
+      trial_id: ridge-F2-ridge_06-2023
+      validation_year: 2023
+    - candidate_id: ridge_07
+      feature_group: F2
+      model: ridge
+      parameters: &id015
+        lambda_normalized: 1.0
+      trial_id: ridge-F2-ridge_07-2020
+      validation_year: 2020
+    - candidate_id: ridge_07
+      feature_group: F2
+      model: ridge
+      parameters: *id015
+      trial_id: ridge-F2-ridge_07-2021
+      validation_year: 2021
+    - candidate_id: ridge_07
+      feature_group: F2
+      model: ridge
+      parameters: *id015
+      trial_id: ridge-F2-ridge_07-2022
+      validation_year: 2022
+    - candidate_id: ridge_07
+      feature_group: F2
+      model: ridge
+      parameters: *id015
+      trial_id: ridge-F2-ridge_07-2023
+      validation_year: 2023
+    - candidate_id: ridge_08
+      feature_group: F2
+      model: ridge
+      parameters: &id016
+        lambda_normalized: 10.0
+      trial_id: ridge-F2-ridge_08-2020
+      validation_year: 2020
+    - candidate_id: ridge_08
+      feature_group: F2
+      model: ridge
+      parameters: *id016
+      trial_id: ridge-F2-ridge_08-2021
+      validation_year: 2021
+    - candidate_id: ridge_08
+      feature_group: F2
+      model: ridge
+      parameters: *id016
+      trial_id: ridge-F2-ridge_08-2022
+      validation_year: 2022
+    - candidate_id: ridge_08
+      feature_group: F2
+      model: ridge
+      parameters: *id016
+      trial_id: ridge-F2-ridge_08-2023
+      validation_year: 2023
+    - candidate_id: ridge_01
+      feature_group: F3
+      model: ridge
+      parameters: &id017
+        lambda_normalized: 1.0e-06
+      trial_id: ridge-F3-ridge_01-2020
+      validation_year: 2020
+    - candidate_id: ridge_01
+      feature_group: F3
+      model: ridge
+      parameters: *id017
+      trial_id: ridge-F3-ridge_01-2021
+      validation_year: 2021
+    - candidate_id: ridge_01
+      feature_group: F3
+      model: ridge
+      parameters: *id017
+      trial_id: ridge-F3-ridge_01-2022
+      validation_year: 2022
+    - candidate_id: ridge_01
+      feature_group: F3
+      model: ridge
+      parameters: *id017
+      trial_id: ridge-F3-ridge_01-2023
+      validation_year: 2023
+    - candidate_id: ridge_02
+      feature_group: F3
+      model: ridge
+      parameters: &id018
+        lambda_normalized: 1.0e-05
+      trial_id: ridge-F3-ridge_02-2020
+      validation_year: 2020
+    - candidate_id: ridge_02
+      feature_group: F3
+      model: ridge
+      parameters: *id018
+      trial_id: ridge-F3-ridge_02-2021
+      validation_year: 2021
+    - candidate_id: ridge_02
+      feature_group: F3
+      model: ridge
+      parameters: *id018
+      trial_id: ridge-F3-ridge_02-2022
+      validation_year: 2022
+    - candidate_id: ridge_02
+      feature_group: F3
+      model: ridge
+      parameters: *id018
+      trial_id: ridge-F3-ridge_02-2023
+      validation_year: 2023
+    - candidate_id: ridge_03
+      feature_group: F3
+      model: ridge
+      parameters: &id019
+        lambda_normalized: 0.0001
+      trial_id: ridge-F3-ridge_03-2020
+      validation_year: 2020
+    - candidate_id: ridge_03
+      feature_group: F3
+      model: ridge
+      parameters: *id019
+      trial_id: ridge-F3-ridge_03-2021
+      validation_year: 2021
+    - candidate_id: ridge_03
+      feature_group: F3
+      model: ridge
+      parameters: *id019
+      trial_id: ridge-F3-ridge_03-2022
+      validation_year: 2022
+    - candidate_id: ridge_03
+      feature_group: F3
+      model: ridge
+      parameters: *id019
+      trial_id: ridge-F3-ridge_03-2023
+      validation_year: 2023
+    - candidate_id: ridge_04
+      feature_group: F3
+      model: ridge
+      parameters: &id020
+        lambda_normalized: 0.001
+      trial_id: ridge-F3-ridge_04-2020
+      validation_year: 2020
+    - candidate_id: ridge_04
+      feature_group: F3
+      model: ridge
+      parameters: *id020
+      trial_id: ridge-F3-ridge_04-2021
+      validation_year: 2021
+    - candidate_id: ridge_04
+      feature_group: F3
+      model: ridge
+      parameters: *id020
+      trial_id: ridge-F3-ridge_04-2022
+      validation_year: 2022
+    - candidate_id: ridge_04
+      feature_group: F3
+      model: ridge
+      parameters: *id020
+      trial_id: ridge-F3-ridge_04-2023
+      validation_year: 2023
+    - candidate_id: ridge_05
+      feature_group: F3
+      model: ridge
+      parameters: &id021
+        lambda_normalized: 0.01
+      trial_id: ridge-F3-ridge_05-2020
+      validation_year: 2020
+    - candidate_id: ridge_05
+      feature_group: F3
+      model: ridge
+      parameters: *id021
+      trial_id: ridge-F3-ridge_05-2021
+      validation_year: 2021
+    - candidate_id: ridge_05
+      feature_group: F3
+      model: ridge
+      parameters: *id021
+      trial_id: ridge-F3-ridge_05-2022
+      validation_year: 2022
+    - candidate_id: ridge_05
+      feature_group: F3
+      model: ridge
+      parameters: *id021
+      trial_id: ridge-F3-ridge_05-2023
+      validation_year: 2023
+    - candidate_id: ridge_06
+      feature_group: F3
+      model: ridge
+      parameters: &id022
+        lambda_normalized: 0.1
+      trial_id: ridge-F3-ridge_06-2020
+      validation_year: 2020
+    - candidate_id: ridge_06
+      feature_group: F3
+      model: ridge
+      parameters: *id022
+      trial_id: ridge-F3-ridge_06-2021
+      validation_year: 2021
+    - candidate_id: ridge_06
+      feature_group: F3
+      model: ridge
+      parameters: *id022
+      trial_id: ridge-F3-ridge_06-2022
+      validation_year: 2022
+    - candidate_id: ridge_06
+      feature_group: F3
+      model: ridge
+      parameters: *id022
+      trial_id: ridge-F3-ridge_06-2023
+      validation_year: 2023
+    - candidate_id: ridge_07
+      feature_group: F3
+      model: ridge
+      parameters: &id023
+        lambda_normalized: 1.0
+      trial_id: ridge-F3-ridge_07-2020
+      validation_year: 2020
+    - candidate_id: ridge_07
+      feature_group: F3
+      model: ridge
+      parameters: *id023
+      trial_id: ridge-F3-ridge_07-2021
+      validation_year: 2021
+    - candidate_id: ridge_07
+      feature_group: F3
+      model: ridge
+      parameters: *id023
+      trial_id: ridge-F3-ridge_07-2022
+      validation_year: 2022
+    - candidate_id: ridge_07
+      feature_group: F3
+      model: ridge
+      parameters: *id023
+      trial_id: ridge-F3-ridge_07-2023
+      validation_year: 2023
+    - candidate_id: ridge_08
+      feature_group: F3
+      model: ridge
+      parameters: &id024
+        lambda_normalized: 10.0
+      trial_id: ridge-F3-ridge_08-2020
+      validation_year: 2020
+    - candidate_id: ridge_08
+      feature_group: F3
+      model: ridge
+      parameters: *id024
+      trial_id: ridge-F3-ridge_08-2021
+      validation_year: 2021
+    - candidate_id: ridge_08
+      feature_group: F3
+      model: ridge
+      parameters: *id024
+      trial_id: ridge-F3-ridge_08-2022
+      validation_year: 2022
+    - candidate_id: ridge_08
+      feature_group: F3
+      model: ridge
+      parameters: *id024
+      trial_id: ridge-F3-ridge_08-2023
+      validation_year: 2023
+    - candidate_id: lightgbm_01
+      feature_group: F1
+      model: lightgbm
+      parameters: &id025
+        colsample_bytree: 1.0
+        deterministic: true
+        device_type: cpu
+        force_col_wise: true
+        learning_rate: 0.05
+        max_depth: -1
+        min_child_samples: 50
+        n_estimators: 100
+        n_jobs: 4
+        num_leaves: 7
+        objective: regression
+        random_state: 42
+        reg_lambda: 1.0
+        subsample: 1.0
+        verbosity: -1
+      trial_id: lightgbm-F1-lightgbm_01-2020
+      validation_year: 2020
+    - candidate_id: lightgbm_01
+      feature_group: F1
+      model: lightgbm
+      parameters: *id025
+      trial_id: lightgbm-F1-lightgbm_01-2021
+      validation_year: 2021
+    - candidate_id: lightgbm_01
+      feature_group: F1
+      model: lightgbm
+      parameters: *id025
+      trial_id: lightgbm-F1-lightgbm_01-2022
+      validation_year: 2022
+    - candidate_id: lightgbm_01
+      feature_group: F1
+      model: lightgbm
+      parameters: *id025
+      trial_id: lightgbm-F1-lightgbm_01-2023
+      validation_year: 2023
+    - candidate_id: lightgbm_02
+      feature_group: F1
+      model: lightgbm
+      parameters: &id026
+        colsample_bytree: 1.0
+        deterministic: true
+        device_type: cpu
+        force_col_wise: true
+        learning_rate: 0.05
+        max_depth: -1
+        min_child_samples: 50
+        n_estimators: 300
+        n_jobs: 4
+        num_leaves: 7
+        objective: regression
+        random_state: 42
+        reg_lambda: 1.0
+        subsample: 1.0
+        verbosity: -1
+      trial_id: lightgbm-F1-lightgbm_02-2020
+      validation_year: 2020
+    - candidate_id: lightgbm_02
+      feature_group: F1
+      model: lightgbm
+      parameters: *id026
+      trial_id: lightgbm-F1-lightgbm_02-2021
+      validation_year: 2021
+    - candidate_id: lightgbm_02
+      feature_group: F1
+      model: lightgbm
+      parameters: *id026
+      trial_id: lightgbm-F1-lightgbm_02-2022
+      validation_year: 2022
+    - candidate_id: lightgbm_02
+      feature_group: F1
+      model: lightgbm
+      parameters: *id026
+      trial_id: lightgbm-F1-lightgbm_02-2023
+      validation_year: 2023
+    - candidate_id: lightgbm_03
+      feature_group: F1
+      model: lightgbm
+      parameters: &id027
+        colsample_bytree: 1.0
+        deterministic: true
+        device_type: cpu
+        force_col_wise: true
+        learning_rate: 0.05
+        max_depth: -1
+        min_child_samples: 200
+        n_estimators: 100
+        n_jobs: 4
+        num_leaves: 7
+        objective: regression
+        random_state: 42
+        reg_lambda: 1.0
+        subsample: 1.0
+        verbosity: -1
+      trial_id: lightgbm-F1-lightgbm_03-2020
+      validation_year: 2020
+    - candidate_id: lightgbm_03
+      feature_group: F1
+      model: lightgbm
+      parameters: *id027
+      trial_id: lightgbm-F1-lightgbm_03-2021
+      validation_year: 2021
+    - candidate_id: lightgbm_03
+      feature_group: F1
+      model: lightgbm
+      parameters: *id027
+      trial_id: lightgbm-F1-lightgbm_03-2022
+      validation_year: 2022
+    - candidate_id: lightgbm_03
+      feature_group: F1
+      model: lightgbm
+      parameters: *id027
+      trial_id: lightgbm-F1-lightgbm_03-2023
+      validation_year: 2023
+    - candidate_id: lightgbm_04
+      feature_group: F1
+      model: lightgbm
+      parameters: &id028
+        colsample_bytree: 1.0
+        deterministic: true
+        device_type: cpu
+        force_col_wise: true
+        learning_rate: 0.05
+        max_depth: -1
+        min_child_samples: 200
+        n_estimators: 300
+        n_jobs: 4
+        num_leaves: 7
+        objective: regression
+        random_state: 42
+        reg_lambda: 1.0
+        subsample: 1.0
+        verbosity: -1
+      trial_id: lightgbm-F1-lightgbm_04-2020
+      validation_year: 2020
+    - candidate_id: lightgbm_04
+      feature_group: F1
+      model: lightgbm
+      parameters: *id028
+      trial_id: lightgbm-F1-lightgbm_04-2021
+      validation_year: 2021
+    - candidate_id: lightgbm_04
+      feature_group: F1
+      model: lightgbm
+      parameters: *id028
+      trial_id: lightgbm-F1-lightgbm_04-2022
+      validation_year: 2022
+    - candidate_id: lightgbm_04
+      feature_group: F1
+      model: lightgbm
+      parameters: *id028
+      trial_id: lightgbm-F1-lightgbm_04-2023
+      validation_year: 2023
+    - candidate_id: lightgbm_05
+      feature_group: F1
+      model: lightgbm
+      parameters: &id029
+        colsample_bytree: 1.0
+        deterministic: true
+        device_type: cpu
+        force_col_wise: true
+        learning_rate: 0.05
+        max_depth: -1
+        min_child_samples: 50
+        n_estimators: 100
+        n_jobs: 4
+        num_leaves: 15
+        objective: regression
+        random_state: 42
+        reg_lambda: 1.0
+        subsample: 1.0
+        verbosity: -1
+      trial_id: lightgbm-F1-lightgbm_05-2020
+      validation_year: 2020
+    - candidate_id: lightgbm_05
+      feature_group: F1
+      model: lightgbm
+      parameters: *id029
+      trial_id: lightgbm-F1-lightgbm_05-2021
+      validation_year: 2021
+    - candidate_id: lightgbm_05
+      feature_group: F1
+      model: lightgbm
+      parameters: *id029
+      trial_id: lightgbm-F1-lightgbm_05-2022
+      validation_year: 2022
+    - candidate_id: lightgbm_05
+      feature_group: F1
+      model: lightgbm
+      parameters: *id029
+      trial_id: lightgbm-F1-lightgbm_05-2023
+      validation_year: 2023
+    - candidate_id: lightgbm_06
+      feature_group: F1
+      model: lightgbm
+      parameters: &id030
+        colsample_bytree: 1.0
+        deterministic: true
+        device_type: cpu
+        force_col_wise: true
+        learning_rate: 0.05
+        max_depth: -1
+        min_child_samples: 50
+        n_estimators: 300
+        n_jobs: 4
+        num_leaves: 15
+        objective: regression
+        random_state: 42
+        reg_lambda: 1.0
+        subsample: 1.0
+        verbosity: -1
+      trial_id: lightgbm-F1-lightgbm_06-2020
+      validation_year: 2020
+    - candidate_id: lightgbm_06
+      feature_group: F1
+      model: lightgbm
+      parameters: *id030
+      trial_id: lightgbm-F1-lightgbm_06-2021
+      validation_year: 2021
+    - candidate_id: lightgbm_06
+      feature_group: F1
+      model: lightgbm
+      parameters: *id030
+      trial_id: lightgbm-F1-lightgbm_06-2022
+      validation_year: 2022
+    - candidate_id: lightgbm_06
+      feature_group: F1
+      model: lightgbm
+      parameters: *id030
+      trial_id: lightgbm-F1-lightgbm_06-2023
+      validation_year: 2023
+    - candidate_id: lightgbm_07
+      feature_group: F1
+      model: lightgbm
+      parameters: &id031
+        colsample_bytree: 1.0
+        deterministic: true
+        device_type: cpu
+        force_col_wise: true
+        learning_rate: 0.05
+        max_depth: -1
+        min_child_samples: 200
+        n_estimators: 100
+        n_jobs: 4
+        num_leaves: 15
+        objective: regression
+        random_state: 42
+        reg_lambda: 1.0
+        subsample: 1.0
+        verbosity: -1
+      trial_id: lightgbm-F1-lightgbm_07-2020
+      validation_year: 2020
+    - candidate_id: lightgbm_07
+      feature_group: F1
+      model: lightgbm
+      parameters: *id031
+      trial_id: lightgbm-F1-lightgbm_07-2021
+      validation_year: 2021
+    - candidate_id: lightgbm_07
+      feature_group: F1
+      model: lightgbm
+      parameters: *id031
+      trial_id: lightgbm-F1-lightgbm_07-2022
+      validation_year: 2022
+    - candidate_id: lightgbm_07
+      feature_group: F1
+      model: lightgbm
+      parameters: *id031
+      trial_id: lightgbm-F1-lightgbm_07-2023
+      validation_year: 2023
+    - candidate_id: lightgbm_08
+      feature_group: F1
+      model: lightgbm
+      parameters: &id032
+        colsample_bytree: 1.0
+        deterministic: true
+        device_type: cpu
+        force_col_wise: true
+        learning_rate: 0.05
+        max_depth: -1
+        min_child_samples: 200
+        n_estimators: 300
+        n_jobs: 4
+        num_leaves: 15
+        objective: regression
+        random_state: 42
+        reg_lambda: 1.0
+        subsample: 1.0
+        verbosity: -1
+      trial_id: lightgbm-F1-lightgbm_08-2020
+      validation_year: 2020
+    - candidate_id: lightgbm_08
+      feature_group: F1
+      model: lightgbm
+      parameters: *id032
+      trial_id: lightgbm-F1-lightgbm_08-2021
+      validation_year: 2021
+    - candidate_id: lightgbm_08
+      feature_group: F1
+      model: lightgbm
+      parameters: *id032
+      trial_id: lightgbm-F1-lightgbm_08-2022
+      validation_year: 2022
+    - candidate_id: lightgbm_08
+      feature_group: F1
+      model: lightgbm
+      parameters: *id032
+      trial_id: lightgbm-F1-lightgbm_08-2023
+      validation_year: 2023
+    - candidate_id: lightgbm_01
+      feature_group: F2
+      model: lightgbm
+      parameters: &id033
+        colsample_bytree: 1.0
+        deterministic: true
+        device_type: cpu
+        force_col_wise: true
+        learning_rate: 0.05
+        max_depth: -1
+        min_child_samples: 50
+        n_estimators: 100
+        n_jobs: 4
+        num_leaves: 7
+        objective: regression
+        random_state: 42
+        reg_lambda: 1.0
+        subsample: 1.0
+        verbosity: -1
+      trial_id: lightgbm-F2-lightgbm_01-2020
+      validation_year: 2020
+    - candidate_id: lightgbm_01
+      feature_group: F2
+      model: lightgbm
+      parameters: *id033
+      trial_id: lightgbm-F2-lightgbm_01-2021
+      validation_year: 2021
+    - candidate_id: lightgbm_01
+      feature_group: F2
+      model: lightgbm
+      parameters: *id033
+      trial_id: lightgbm-F2-lightgbm_01-2022
+      validation_year: 2022
+    - candidate_id: lightgbm_01
+      feature_group: F2
+      model: lightgbm
+      parameters: *id033
+      trial_id: lightgbm-F2-lightgbm_01-2023
+      validation_year: 2023
+    - candidate_id: lightgbm_02
+      feature_group: F2
+      model: lightgbm
+      parameters: &id034
+        colsample_bytree: 1.0
+        deterministic: true
+        device_type: cpu
+        force_col_wise: true
+        learning_rate: 0.05
+        max_depth: -1
+        min_child_samples: 50
+        n_estimators: 300
+        n_jobs: 4
+        num_leaves: 7
+        objective: regression
+        random_state: 42
+        reg_lambda: 1.0
+        subsample: 1.0
+        verbosity: -1
+      trial_id: lightgbm-F2-lightgbm_02-2020
+      validation_year: 2020
+    - candidate_id: lightgbm_02
+      feature_group: F2
+      model: lightgbm
+      parameters: *id034
+      trial_id: lightgbm-F2-lightgbm_02-2021
+      validation_year: 2021
+    - candidate_id: lightgbm_02
+      feature_group: F2
+      model: lightgbm
+      parameters: *id034
+      trial_id: lightgbm-F2-lightgbm_02-2022
+      validation_year: 2022
+    - candidate_id: lightgbm_02
+      feature_group: F2
+      model: lightgbm
+      parameters: *id034
+      trial_id: lightgbm-F2-lightgbm_02-2023
+      validation_year: 2023
+    - candidate_id: lightgbm_03
+      feature_group: F2
+      model: lightgbm
+      parameters: &id035
+        colsample_bytree: 1.0
+        deterministic: true
+        device_type: cpu
+        force_col_wise: true
+        learning_rate: 0.05
+        max_depth: -1
+        min_child_samples: 200
+        n_estimators: 100
+        n_jobs: 4
+        num_leaves: 7
+        objective: regression
+        random_state: 42
+        reg_lambda: 1.0
+        subsample: 1.0
+        verbosity: -1
+      trial_id: lightgbm-F2-lightgbm_03-2020
+      validation_year: 2020
+    - candidate_id: lightgbm_03
+      feature_group: F2
+      model: lightgbm
+      parameters: *id035
+      trial_id: lightgbm-F2-lightgbm_03-2021
+      validation_year: 2021
+    - candidate_id: lightgbm_03
+      feature_group: F2
+      model: lightgbm
+      parameters: *id035
+      trial_id: lightgbm-F2-lightgbm_03-2022
+      validation_year: 2022
+    - candidate_id: lightgbm_03
+      feature_group: F2
+      model: lightgbm
+      parameters: *id035
+      trial_id: lightgbm-F2-lightgbm_03-2023
+      validation_year: 2023
+    - candidate_id: lightgbm_04
+      feature_group: F2
+      model: lightgbm
+      parameters: &id036
+        colsample_bytree: 1.0
+        deterministic: true
+        device_type: cpu
+        force_col_wise: true
+        learning_rate: 0.05
+        max_depth: -1
+        min_child_samples: 200
+        n_estimators: 300
+        n_jobs: 4
+        num_leaves: 7
+        objective: regression
+        random_state: 42
+        reg_lambda: 1.0
+        subsample: 1.0
+        verbosity: -1
+      trial_id: lightgbm-F2-lightgbm_04-2020
+      validation_year: 2020
+    - candidate_id: lightgbm_04
+      feature_group: F2
+      model: lightgbm
+      parameters: *id036
+      trial_id: lightgbm-F2-lightgbm_04-2021
+      validation_year: 2021
+    - candidate_id: lightgbm_04
+      feature_group: F2
+      model: lightgbm
+      parameters: *id036
+      trial_id: lightgbm-F2-lightgbm_04-2022
+      validation_year: 2022
+    - candidate_id: lightgbm_04
+      feature_group: F2
+      model: lightgbm
+      parameters: *id036
+      trial_id: lightgbm-F2-lightgbm_04-2023
+      validation_year: 2023
+    - candidate_id: lightgbm_05
+      feature_group: F2
+      model: lightgbm
+      parameters: &id037
+        colsample_bytree: 1.0
+        deterministic: true
+        device_type: cpu
+        force_col_wise: true
+        learning_rate: 0.05
+        max_depth: -1
+        min_child_samples: 50
+        n_estimators: 100
+        n_jobs: 4
+        num_leaves: 15
+        objective: regression
+        random_state: 42
+        reg_lambda: 1.0
+        subsample: 1.0
+        verbosity: -1
+      trial_id: lightgbm-F2-lightgbm_05-2020
+      validation_year: 2020
+    - candidate_id: lightgbm_05
+      feature_group: F2
+      model: lightgbm
+      parameters: *id037
+      trial_id: lightgbm-F2-lightgbm_05-2021
+      validation_year: 2021
+    - candidate_id: lightgbm_05
+      feature_group: F2
+      model: lightgbm
+      parameters: *id037
+      trial_id: lightgbm-F2-lightgbm_05-2022
+      validation_year: 2022
+    - candidate_id: lightgbm_05
+      feature_group: F2
+      model: lightgbm
+      parameters: *id037
+      trial_id: lightgbm-F2-lightgbm_05-2023
+      validation_year: 2023
+    - candidate_id: lightgbm_06
+      feature_group: F2
+      model: lightgbm
+      parameters: &id038
+        colsample_bytree: 1.0
+        deterministic: true
+        device_type: cpu
+        force_col_wise: true
+        learning_rate: 0.05
+        max_depth: -1
+        min_child_samples: 50
+        n_estimators: 300
+        n_jobs: 4
+        num_leaves: 15
+        objective: regression
+        random_state: 42
+        reg_lambda: 1.0
+        subsample: 1.0
+        verbosity: -1
+      trial_id: lightgbm-F2-lightgbm_06-2020
+      validation_year: 2020
+    - candidate_id: lightgbm_06
+      feature_group: F2
+      model: lightgbm
+      parameters: *id038
+      trial_id: lightgbm-F2-lightgbm_06-2021
+      validation_year: 2021
+    - candidate_id: lightgbm_06
+      feature_group: F2
+      model: lightgbm
+      parameters: *id038
+      trial_id: lightgbm-F2-lightgbm_06-2022
+      validation_year: 2022
+    - candidate_id: lightgbm_06
+      feature_group: F2
+      model: lightgbm
+      parameters: *id038
+      trial_id: lightgbm-F2-lightgbm_06-2023
+      validation_year: 2023
+    - candidate_id: lightgbm_07
+      feature_group: F2
+      model: lightgbm
+      parameters: &id039
+        colsample_bytree: 1.0
+        deterministic: true
+        device_type: cpu
+        force_col_wise: true
+        learning_rate: 0.05
+        max_depth: -1
+        min_child_samples: 200
+        n_estimators: 100
+        n_jobs: 4
+        num_leaves: 15
+        objective: regression
+        random_state: 42
+        reg_lambda: 1.0
+        subsample: 1.0
+        verbosity: -1
+      trial_id: lightgbm-F2-lightgbm_07-2020
+      validation_year: 2020
+    - candidate_id: lightgbm_07
+      feature_group: F2
+      model: lightgbm
+      parameters: *id039
+      trial_id: lightgbm-F2-lightgbm_07-2021
+      validation_year: 2021
+    - candidate_id: lightgbm_07
+      feature_group: F2
+      model: lightgbm
+      parameters: *id039
+      trial_id: lightgbm-F2-lightgbm_07-2022
+      validation_year: 2022
+    - candidate_id: lightgbm_07
+      feature_group: F2
+      model: lightgbm
+      parameters: *id039
+      trial_id: lightgbm-F2-lightgbm_07-2023
+      validation_year: 2023
+    - candidate_id: lightgbm_08
+      feature_group: F2
+      model: lightgbm
+      parameters: &id040
+        colsample_bytree: 1.0
+        deterministic: true
+        device_type: cpu
+        force_col_wise: true
+        learning_rate: 0.05
+        max_depth: -1
+        min_child_samples: 200
+        n_estimators: 300
+        n_jobs: 4
+        num_leaves: 15
+        objective: regression
+        random_state: 42
+        reg_lambda: 1.0
+        subsample: 1.0
+        verbosity: -1
+      trial_id: lightgbm-F2-lightgbm_08-2020
+      validation_year: 2020
+    - candidate_id: lightgbm_08
+      feature_group: F2
+      model: lightgbm
+      parameters: *id040
+      trial_id: lightgbm-F2-lightgbm_08-2021
+      validation_year: 2021
+    - candidate_id: lightgbm_08
+      feature_group: F2
+      model: lightgbm
+      parameters: *id040
+      trial_id: lightgbm-F2-lightgbm_08-2022
+      validation_year: 2022
+    - candidate_id: lightgbm_08
+      feature_group: F2
+      model: lightgbm
+      parameters: *id040
+      trial_id: lightgbm-F2-lightgbm_08-2023
+      validation_year: 2023
+    - candidate_id: lightgbm_01
+      feature_group: F3
+      model: lightgbm
+      parameters: &id041
+        colsample_bytree: 1.0
+        deterministic: true
+        device_type: cpu
+        force_col_wise: true
+        learning_rate: 0.05
+        max_depth: -1
+        min_child_samples: 50
+        n_estimators: 100
+        n_jobs: 4
+        num_leaves: 7
+        objective: regression
+        random_state: 42
+        reg_lambda: 1.0
+        subsample: 1.0
+        verbosity: -1
+      trial_id: lightgbm-F3-lightgbm_01-2020
+      validation_year: 2020
+    - candidate_id: lightgbm_01
+      feature_group: F3
+      model: lightgbm
+      parameters: *id041
+      trial_id: lightgbm-F3-lightgbm_01-2021
+      validation_year: 2021
+    - candidate_id: lightgbm_01
+      feature_group: F3
+      model: lightgbm
+      parameters: *id041
+      trial_id: lightgbm-F3-lightgbm_01-2022
+      validation_year: 2022
+    - candidate_id: lightgbm_01
+      feature_group: F3
+      model: lightgbm
+      parameters: *id041
+      trial_id: lightgbm-F3-lightgbm_01-2023
+      validation_year: 2023
+    - candidate_id: lightgbm_02
+      feature_group: F3
+      model: lightgbm
+      parameters: &id042
+        colsample_bytree: 1.0
+        deterministic: true
+        device_type: cpu
+        force_col_wise: true
+        learning_rate: 0.05
+        max_depth: -1
+        min_child_samples: 50
+        n_estimators: 300
+        n_jobs: 4
+        num_leaves: 7
+        objective: regression
+        random_state: 42
+        reg_lambda: 1.0
+        subsample: 1.0
+        verbosity: -1
+      trial_id: lightgbm-F3-lightgbm_02-2020
+      validation_year: 2020
+    - candidate_id: lightgbm_02
+      feature_group: F3
+      model: lightgbm
+      parameters: *id042
+      trial_id: lightgbm-F3-lightgbm_02-2021
+      validation_year: 2021
+    - candidate_id: lightgbm_02
+      feature_group: F3
+      model: lightgbm
+      parameters: *id042
+      trial_id: lightgbm-F3-lightgbm_02-2022
+      validation_year: 2022
+    - candidate_id: lightgbm_02
+      feature_group: F3
+      model: lightgbm
+      parameters: *id042
+      trial_id: lightgbm-F3-lightgbm_02-2023
+      validation_year: 2023
+    - candidate_id: lightgbm_03
+      feature_group: F3
+      model: lightgbm
+      parameters: &id043
+        colsample_bytree: 1.0
+        deterministic: true
+        device_type: cpu
+        force_col_wise: true
+        learning_rate: 0.05
+        max_depth: -1
+        min_child_samples: 200
+        n_estimators: 100
+        n_jobs: 4
+        num_leaves: 7
+        objective: regression
+        random_state: 42
+        reg_lambda: 1.0
+        subsample: 1.0
+        verbosity: -1
+      trial_id: lightgbm-F3-lightgbm_03-2020
+      validation_year: 2020
+    - candidate_id: lightgbm_03
+      feature_group: F3
+      model: lightgbm
+      parameters: *id043
+      trial_id: lightgbm-F3-lightgbm_03-2021
+      validation_year: 2021
+    - candidate_id: lightgbm_03
+      feature_group: F3
+      model: lightgbm
+      parameters: *id043
+      trial_id: lightgbm-F3-lightgbm_03-2022
+      validation_year: 2022
+    - candidate_id: lightgbm_03
+      feature_group: F3
+      model: lightgbm
+      parameters: *id043
+      trial_id: lightgbm-F3-lightgbm_03-2023
+      validation_year: 2023
+    - candidate_id: lightgbm_04
+      feature_group: F3
+      model: lightgbm
+      parameters: &id044
+        colsample_bytree: 1.0
+        deterministic: true
+        device_type: cpu
+        force_col_wise: true
+        learning_rate: 0.05
+        max_depth: -1
+        min_child_samples: 200
+        n_estimators: 300
+        n_jobs: 4
+        num_leaves: 7
+        objective: regression
+        random_state: 42
+        reg_lambda: 1.0
+        subsample: 1.0
+        verbosity: -1
+      trial_id: lightgbm-F3-lightgbm_04-2020
+      validation_year: 2020
+    - candidate_id: lightgbm_04
+      feature_group: F3
+      model: lightgbm
+      parameters: *id044
+      trial_id: lightgbm-F3-lightgbm_04-2021
+      validation_year: 2021
+    - candidate_id: lightgbm_04
+      feature_group: F3
+      model: lightgbm
+      parameters: *id044
+      trial_id: lightgbm-F3-lightgbm_04-2022
+      validation_year: 2022
+    - candidate_id: lightgbm_04
+      feature_group: F3
+      model: lightgbm
+      parameters: *id044
+      trial_id: lightgbm-F3-lightgbm_04-2023
+      validation_year: 2023
+    - candidate_id: lightgbm_05
+      feature_group: F3
+      model: lightgbm
+      parameters: &id045
+        colsample_bytree: 1.0
+        deterministic: true
+        device_type: cpu
+        force_col_wise: true
+        learning_rate: 0.05
+        max_depth: -1
+        min_child_samples: 50
+        n_estimators: 100
+        n_jobs: 4
+        num_leaves: 15
+        objective: regression
+        random_state: 42
+        reg_lambda: 1.0
+        subsample: 1.0
+        verbosity: -1
+      trial_id: lightgbm-F3-lightgbm_05-2020
+      validation_year: 2020
+    - candidate_id: lightgbm_05
+      feature_group: F3
+      model: lightgbm
+      parameters: *id045
+      trial_id: lightgbm-F3-lightgbm_05-2021
+      validation_year: 2021
+    - candidate_id: lightgbm_05
+      feature_group: F3
+      model: lightgbm
+      parameters: *id045
+      trial_id: lightgbm-F3-lightgbm_05-2022
+      validation_year: 2022
+    - candidate_id: lightgbm_05
+      feature_group: F3
+      model: lightgbm
+      parameters: *id045
+      trial_id: lightgbm-F3-lightgbm_05-2023
+      validation_year: 2023
+    - candidate_id: lightgbm_06
+      feature_group: F3
+      model: lightgbm
+      parameters: &id046
+        colsample_bytree: 1.0
+        deterministic: true
+        device_type: cpu
+        force_col_wise: true
+        learning_rate: 0.05
+        max_depth: -1
+        min_child_samples: 50
+        n_estimators: 300
+        n_jobs: 4
+        num_leaves: 15
+        objective: regression
+        random_state: 42
+        reg_lambda: 1.0
+        subsample: 1.0
+        verbosity: -1
+      trial_id: lightgbm-F3-lightgbm_06-2020
+      validation_year: 2020
+    - candidate_id: lightgbm_06
+      feature_group: F3
+      model: lightgbm
+      parameters: *id046
+      trial_id: lightgbm-F3-lightgbm_06-2021
+      validation_year: 2021
+    - candidate_id: lightgbm_06
+      feature_group: F3
+      model: lightgbm
+      parameters: *id046
+      trial_id: lightgbm-F3-lightgbm_06-2022
+      validation_year: 2022
+    - candidate_id: lightgbm_06
+      feature_group: F3
+      model: lightgbm
+      parameters: *id046
+      trial_id: lightgbm-F3-lightgbm_06-2023
+      validation_year: 2023
+    - candidate_id: lightgbm_07
+      feature_group: F3
+      model: lightgbm
+      parameters: &id047
+        colsample_bytree: 1.0
+        deterministic: true
+        device_type: cpu
+        force_col_wise: true
+        learning_rate: 0.05
+        max_depth: -1
+        min_child_samples: 200
+        n_estimators: 100
+        n_jobs: 4
+        num_leaves: 15
+        objective: regression
+        random_state: 42
+        reg_lambda: 1.0
+        subsample: 1.0
+        verbosity: -1
+      trial_id: lightgbm-F3-lightgbm_07-2020
+      validation_year: 2020
+    - candidate_id: lightgbm_07
+      feature_group: F3
+      model: lightgbm
+      parameters: *id047
+      trial_id: lightgbm-F3-lightgbm_07-2021
+      validation_year: 2021
+    - candidate_id: lightgbm_07
+      feature_group: F3
+      model: lightgbm
+      parameters: *id047
+      trial_id: lightgbm-F3-lightgbm_07-2022
+      validation_year: 2022
+    - candidate_id: lightgbm_07
+      feature_group: F3
+      model: lightgbm
+      parameters: *id047
+      trial_id: lightgbm-F3-lightgbm_07-2023
+      validation_year: 2023
+    - candidate_id: lightgbm_08
+      feature_group: F3
+      model: lightgbm
+      parameters: &id048
+        colsample_bytree: 1.0
+        deterministic: true
+        device_type: cpu
+        force_col_wise: true
+        learning_rate: 0.05
+        max_depth: -1
+        min_child_samples: 200
+        n_estimators: 300
+        n_jobs: 4
+        num_leaves: 15
+        objective: regression
+        random_state: 42
+        reg_lambda: 1.0
+        subsample: 1.0
+        verbosity: -1
+      trial_id: lightgbm-F3-lightgbm_08-2020
+      validation_year: 2020
+    - candidate_id: lightgbm_08
+      feature_group: F3
+      model: lightgbm
+      parameters: *id048
+      trial_id: lightgbm-F3-lightgbm_08-2021
+      validation_year: 2021
+    - candidate_id: lightgbm_08
+      feature_group: F3
+      model: lightgbm
+      parameters: *id048
+      trial_id: lightgbm-F3-lightgbm_08-2022
+      validation_year: 2022
+    - candidate_id: lightgbm_08
+      feature_group: F3
+      model: lightgbm
+      parameters: *id048
+      trial_id: lightgbm-F3-lightgbm_08-2023
+      validation_year: 2023
+  mode: research
+  preprocessing:
+    clip_quantiles:
+    - 0.01
+    - 0.99
+    extension_fit_scope: A only, shared by all five groups
+    lightgbm_scaled: false
+    mainline_fit_scope: each legal training split; final all legal development rows
+    quantile_method: linear
+    ridge_scaler: StandardScaler; ddof=0
+  report_policy:
+    cases:
+      comparison_stock: within selected week common rows, greatest absolute difference
+        between L3 and R3 absolute average-rank errors; ticker breaks ties
+      cost_stock: greatest total actual 10bp trading fee for selected account; ticker
+        breaks ties
+      extension_stock: each registered seed separately, greatest absolute difference
+        in absolute rank error between the selected method and C-SUP; ticker breaks
+        ties
+      gross_positive_net_negative_week: among the same weekly candidates, 0bp holding
+        return > 0 and 10bp holding return < 0; greatest entry cost/pre_nav, earliest
+        entry then fixed specification order; unavailable if absent
+      high_turnover_week: 'completed 0bp/10bp account pairs among R3,L3,B1,B2: greatest
+        actual 10bp entry cost/pre_nav at a legal calendar entry; earliest entry then
+        fixed specification order'
+      holding_return: exit pre_nav / entry pre_nav minus 1; includes entry fees, excludes
+        the next holding's entry fee; at terminal liquidation use exit post_nav to
+        include the final exit fee; 0bp and 10bp are independent accounts
+      interpretation: descriptive examples only; no significance, causal or investment
+        claim
+      largest_cost_drag: maximum completed-account cumulative return at 0bp minus
+        10bp, among R3,L3,B1,B2 in that order
+      largest_model_difference: maximum absolute paired weekly L3 minus R3 IC; earliest
+        signal breaks ties
+      ranking_calibration_disagreement: complete-seed weekly method IC exceeds C-SUP
+        while return MSE is worse; greatest IC gain, earliest signal, then C-RANK,E-PG,E-SPSA
+      typical_negative: L3 negative weekly IC nearest the within-negative median;
+        earliest signal breaks ties
+      typical_positive: L3 positive weekly IC nearest the within-positive median;
+        earliest signal breaks ties
+      typical_stock: within selected week common eligible finite outcomes and R3/L3
+        scores, nearest median L3 absolute average-rank error; ticker breaks ties
+      unavailable: preserve a named unavailable case and reason; never substitute
+        another selection rule
+      weekly_cost_stock: greatest actual 10bp entry fee in the selected holding, ticker
+        then side breaks ties; retain all entry trades plus terminal exit trades when
+        applicable
+    figure_3_cost_bps: 10
+    figures:
+    - F1
+    - F2
+    - F3
+    - F4
+    portfolio_models:
+    - R3
+    - L3
+    - B1
+    - B2
+    primary_models:
+    - R3
+    - L3
+    rolling_ic_weeks: 13
+    schema_version: 1
+    sensitivity_cost_bps:
+    - 0
+    - 25
+    tables:
+    - T1
+    - T2
+    - T3
+    - T4
+    - T5
+  timezone: America/New_York
+  tolerances:
+    accounting:
+      atol: 1.0e-12
+      rtol: 1.0e-12
+    cross_hardware_forward_returns:
+      also_report_rank_changes: true
+      atol: 1.0e-06
+      rtol: 0.0001
+    extension_restore:
+      atol: 1.0e-12
+      rtol: 1.0e-12
+    extension_rng_and_counts: exact
+    lightgbm_restore:
+      atol: 1.0e-10
+      rtol: 1.0e-10
+    ridge_restore:
+      atol: 1.0e-12
+      rtol: 1.0e-12
+    ridge_to_policy:
+      atol: 1.0e-10
+      rtol: 1.0e-08
+schema_version: 1
+selected:
+  extension:
+    C-RANK:
+      beta_kl: 0.1
+      configuration: C-RANK-04
+      learning_rate: 0.003
+      method: C-RANK
+      step: 512
+    E-PG:
+      beta_kl: 0.1
+      configuration: E-PG-04
+      learning_rate: 0.003
+      method: E-PG
+      step: 128
+    E-SPSA:
+      beta_kl: 0.1
+      configuration: E-SPSA-02
+      learning_rate: 0.03
+      method: E-SPSA
+      step: 8
+  mainline:
+    L1:
+      candidate_id: lightgbm_08
+      feature_group: F1
+      model: lightgbm
+      parameters:
+        colsample_bytree: 1.0
+        deterministic: true
+        device_type: cpu
+        force_col_wise: true
+        learning_rate: 0.05
+        max_depth: -1
+        min_child_samples: 200
+        n_estimators: 300
+        n_jobs: 4
+        num_leaves: 15
+        objective: regression
+        random_state: 42
+        reg_lambda: 1.0
+        subsample: 1.0
+        verbosity: -1
+    L2:
+      candidate_id: lightgbm_06
+      feature_group: F2
+      model: lightgbm
+      parameters:
+        colsample_bytree: 1.0
+        deterministic: true
+        device_type: cpu
+        force_col_wise: true
+        learning_rate: 0.05
+        max_depth: -1
+        min_child_samples: 50
+        n_estimators: 300
+        n_jobs: 4
+        num_leaves: 15
+        objective: regression
+        random_state: 42
+        reg_lambda: 1.0
+        subsample: 1.0
+        verbosity: -1
+    L3:
+      candidate_id: lightgbm_07
+      feature_group: F3
+      model: lightgbm
+      parameters:
+        colsample_bytree: 1.0
+        deterministic: true
+        device_type: cpu
+        force_col_wise: true
+        learning_rate: 0.05
+        max_depth: -1
+        min_child_samples: 200
+        n_estimators: 100
+        n_jobs: 4
+        num_leaves: 15
+        objective: regression
+        random_state: 42
+        reg_lambda: 1.0
+        subsample: 1.0
+        verbosity: -1
+    R1:
+      candidate_id: ridge_06
+      feature_group: F1
+      model: ridge
+      parameters:
+        lambda_normalized: 0.1
+    R2:
+      candidate_id: ridge_06
+      feature_group: F2
+      model: ridge
+      parameters:
+        lambda_normalized: 0.1
+    R3:
+      candidate_id: ridge_06
+      feature_group: F3
+      model: ridge
+      parameters:
+        lambda_normalized: 0.1

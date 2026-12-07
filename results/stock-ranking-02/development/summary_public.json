@@ -1,0 +1,2097 @@
+{
+  "book_comparison": [
+    {
+      "LightGBM 平均 IC": 0.019630934031689213,
+      "Ridge 平均 IC": 0.011210131111268036,
+      "案例": "本次开发验证：50 只美股，周度开盘到开盘"
+    },
+    {
+      "LightGBM 平均 IC": 0.032,
+      "Ridge 平均 IC": 0.016,
+      "案例": "MLFT 表 12.3：美股，1 日收盘到收盘"
+    },
+    {
+      "LightGBM 平均 IC": 0.037,
+      "Ridge 平均 IC": 0.054,
+      "案例": "MLFT 表 12.3：ETF，21 日收盘到收盘"
+    }
+  ],
+  "by_entry_year": [
+    {
+      "comparison": "L3-R3",
+      "entry_year": 2020,
+      "expected_weeks": 52,
+      "mean_difference": 0.006382816922540407,
+      "paired_weeks": 51
+    },
+    {
+      "comparison": "L3-R3",
+      "entry_year": 2021,
+      "expected_weeks": 52,
+      "mean_difference": 0.024227647060413863,
+      "paired_weeks": 51
+    },
+    {
+      "comparison": "L3-R3",
+      "entry_year": 2022,
+      "expected_weeks": 52,
+      "mean_difference": 0.013868512835047588,
+      "paired_weeks": 51
+    },
+    {
+      "comparison": "L3-R3",
+      "entry_year": 2023,
+      "expected_weeks": 52,
+      "mean_difference": -0.01079576513631716,
+      "paired_weeks": 51
+    },
+    {
+      "comparison": "H1",
+      "entry_year": 2020,
+      "expected_weeks": 52,
+      "mean_difference": 0.024956178549851313,
+      "paired_weeks": 51
+    },
+    {
+      "comparison": "H1",
+      "entry_year": 2021,
+      "expected_weeks": 52,
+      "mean_difference": 0.013589121923279105,
+      "paired_weeks": 51
+    },
+    {
+      "comparison": "H1",
+      "entry_year": 2022,
+      "expected_weeks": 52,
+      "mean_difference": -0.017114924401133002,
+      "paired_weeks": 51
+    },
+    {
+      "comparison": "H1",
+      "entry_year": 2023,
+      "expected_weeks": 52,
+      "mean_difference": 0.007012687427912342,
+      "paired_weeks": 51
+    },
+    {
+      "comparison": "H2",
+      "entry_year": 2020,
+      "expected_weeks": 52,
+      "mean_difference": 0.02273976257169536,
+      "paired_weeks": 51
+    },
+    {
+      "comparison": "H2",
+      "entry_year": 2021,
+      "expected_weeks": 52,
+      "mean_difference": 0.014935542844588806,
+      "paired_weeks": 51
+    },
+    {
+      "comparison": "H2",
+      "entry_year": 2022,
+      "expected_weeks": 52,
+      "mean_difference": -0.017459532832740928,
+      "paired_weeks": 51
+    },
+    {
+      "comparison": "H2",
+      "entry_year": 2023,
+      "expected_weeks": 52,
+      "mean_difference": 0.007578874687129752,
+      "paired_weeks": 51
+    }
+  ],
+  "comparisons": [
+    {
+      "block_length": 4,
+      "comparison": "L3-R3",
+      "confidence": 0.95,
+      "confirmation_status": "not_final_test",
+      "coverage_status": "within_registered_tolerance",
+      "excluded_by_shared_primary_support": 0,
+      "excluded_fraction": 0.019230769230769232,
+      "expected_weeks": 208,
+      "family": "mainline",
+      "improvement_claim_authorized": false,
+      "interval_reason": null,
+      "interval_status": "ok",
+      "lower": -0.012564735403602447,
+      "method": "L3",
+      "method_mean_rank_ic": 0.019630934031689213,
+      "paired_weeks": 204,
+      "point_estimate": 0.008420802920421175,
+      "reference": "R3",
+      "reference_mean_rank_ic": 0.011210131111268036,
+      "repetitions": 2000,
+      "upper": 0.04233240194862164
+    },
+    {
+      "block_length": 8,
+      "comparison": "H1",
+      "confidence": 0.975,
+      "confirmation_status": "not_final_test",
+      "coverage_status": "within_registered_tolerance",
+      "excluded_by_shared_primary_support": 0,
+      "excluded_fraction": 0.019230769230769232,
+      "expected_weeks": 208,
+      "family": "posttraining",
+      "improvement_claim_authorized": false,
+      "interval_reason": null,
+      "interval_status": "ok",
+      "lower": -0.02640600946260857,
+      "method": "E-PG",
+      "method_mean_rank_ic": 0.005801065524248917,
+      "paired_weeks": 204,
+      "point_estimate": 0.0071107658749774445,
+      "reference": "C-SUP",
+      "reference_mean_rank_ic": -0.0013097003507285267,
+      "repetitions": 5000,
+      "upper": 0.03876489419297129
+    },
+    {
+      "block_length": 8,
+      "comparison": "H2",
+      "confidence": 0.975,
+      "confirmation_status": "not_final_test",
+      "coverage_status": "within_registered_tolerance",
+      "excluded_by_shared_primary_support": 0,
+      "excluded_fraction": 0.019230769230769232,
+      "expected_weeks": 208,
+      "family": "posttraining",
+      "improvement_claim_authorized": false,
+      "interval_reason": null,
+      "interval_status": "ok",
+      "lower": -0.02737828660876115,
+      "method": "E-SPSA",
+      "method_mean_rank_ic": 0.005638961466939716,
+      "paired_weeks": 204,
+      "point_estimate": 0.006948661817668243,
+      "reference": "C-SUP",
+      "reference_mean_rank_ic": -0.0013097003507285267,
+      "repetitions": 5000,
+      "upper": 0.039137062668204534
+    }
+  ],
+  "evaluations": {
+    "mainline": {
+      "disposition": "created",
+      "manifest_sha256": "4f37ff375302dca9b193691e397532881c083754b0d802ccc67ecbb43ac2aab5",
+      "source_manifest_sha256": "eb5625ecc303db7f0826e800bb2bd3faeb9f07f5089f5e45f65454ff5c9c3664",
+      "status": "completed"
+    },
+    "posttraining": {
+      "disposition": "created",
+      "manifest_sha256": "34679b7e4363506b4a237b708887c94b109f240cedd134442248283bbee29bb0",
+      "source_manifest_sha256": "6f5396be881151f839c7dae3577a4eea041c6df028071fa79e8357eb5a0f3cf8",
+      "status": "completed"
+    }
+  },
+  "holdout_accessed": false,
+  "inputs": {
+    "calendar": "XNYS",
+    "folds": [
+      {
+        "excluded_rows": 7900,
+        "exclusion_counts": {
+          "entry_after_validation_period": 7800,
+          "holding_period_crosses_validation_end": 50,
+          "label_not_mature_before_validation": 50
+        },
+        "fold": "V1",
+        "train_rows": 10400,
+        "train_start": "2016-01-01T05:00:00+00:00",
+        "validation_end": "2021-01-01T05:00:00+00:00",
+        "validation_label_available_rows": 2550,
+        "validation_missing_label_rows": 0,
+        "validation_rows": 2550,
+        "validation_start": "2020-01-01T05:00:00+00:00",
+        "validation_year": 2020
+      },
+      {
+        "excluded_rows": 5300,
+        "exclusion_counts": {
+          "entry_after_validation_period": 5200,
+          "holding_period_crosses_validation_end": 50,
+          "label_not_mature_before_validation": 50
+        },
+        "fold": "V2",
+        "train_rows": 13000,
+        "train_start": "2016-01-01T05:00:00+00:00",
+        "validation_end": "2022-01-01T05:00:00+00:00",
+        "validation_label_available_rows": 2550,
+        "validation_missing_label_rows": 0,
+        "validation_rows": 2550,
+        "validation_start": "2021-01-01T05:00:00+00:00",
+        "validation_year": 2021
+      },
+      {
+        "excluded_rows": 2700,
+        "exclusion_counts": {
+          "entry_after_validation_period": 2600,
+          "holding_period_crosses_validation_end": 50,
+          "label_not_mature_before_validation": 50
+        },
+        "fold": "V3",
+        "train_rows": 15600,
+        "train_start": "2016-01-01T05:00:00+00:00",
+        "validation_end": "2023-01-01T05:00:00+00:00",
+        "validation_label_available_rows": 2550,
+        "validation_missing_label_rows": 0,
+        "validation_rows": 2550,
+        "validation_start": "2022-01-01T05:00:00+00:00",
+        "validation_year": 2022
+      },
+      {
+        "excluded_rows": 100,
+        "exclusion_counts": {
+          "holding_period_crosses_validation_end": 50,
+          "label_not_mature_before_validation": 50
+        },
+        "fold": "V4",
+        "train_rows": 18200,
+        "train_start": "2016-01-01T05:00:00+00:00",
+        "validation_end": "2024-01-01T05:00:00+00:00",
+        "validation_label_available_rows": 2550,
+        "validation_missing_label_rows": 0,
+        "validation_rows": 2550,
+        "validation_start": "2023-01-01T05:00:00+00:00",
+        "validation_year": 2023
+      }
+    ],
+    "integrity_status": "verified_original_inputs",
+    "origin": "market",
+    "panel": {
+      "available_labels": 20800,
+      "by_entry_year": [
+        {
+          "available_labels": 2600,
+          "entry_year": 2016,
+          "finite_labels": 2600,
+          "rows": 2600
+        },
+        {
+          "available_labels": 2600,
+          "entry_year": 2017,
+          "finite_labels": 2600,
+          "rows": 2600
+        },
+        {
+          "available_labels": 2650,
+          "entry_year": 2018,
+          "finite_labels": 2650,
+          "rows": 2650
+        },
+        {
+          "available_labels": 2600,
+          "entry_year": 2019,
+          "finite_labels": 2600,
+          "rows": 2600
+        },
+        {
+          "available_labels": 2600,
+          "entry_year": 2020,
+          "finite_labels": 2600,
+          "rows": 2600
+        },
+        {
+          "available_labels": 2600,
+          "entry_year": 2021,
+          "finite_labels": 2600,
+          "rows": 2600
+        },
+        {
+          "available_labels": 2600,
+          "entry_year": 2022,
+          "finite_labels": 2600,
+          "rows": 2600
+        },
+        {
+          "available_labels": 2550,
+          "entry_year": 2023,
+          "finite_labels": 2550,
+          "rows": 2600
+        }
+      ],
+      "finite_labels": 20800,
+      "first_signal": "2015-12-31",
+      "last_signal": "2023-12-22",
+      "nonfinite_labels": 50,
+      "observed_stocks": 50,
+      "rows": 20850,
+      "signal_eligible_rows": 20850
+    },
+    "provider": "Yahoo Finance via yfinance",
+    "request": {
+      "actions": true,
+      "auto_adjust": false,
+      "back_adjust": false,
+      "end": "2024-01-01",
+      "ignore_tz": true,
+      "interval": "1d",
+      "keepna": true,
+      "multi_level_index": false,
+      "prepost": false,
+      "progress": false,
+      "repair": false,
+      "rounding": false,
+      "start": "2015-01-01",
+      "threads": false,
+      "timeout": 30.0
+    },
+    "sha256": {
+      "folds": "76794aaefd09703ae774008624e5cb135e5edb2200daf711ea6bdf62dc9ffef9",
+      "panel": "18a700dc558401fe2f51526d36a6a805634c691064422b59046070b579ac0cf4",
+      "panel_csv": "b6f6a863855ea416c8f2e6cf3ef4c0816fbcaa73efa94b265ae148b366c43cd6",
+      "snapshot": "d8518d394143e36660e01bbf5dd7ae6996857e2b107bb71b9b0b1e06f89b3fc7"
+    },
+    "snapshot_run_id": "20261207T043927232914Z-6a26e0c0",
+    "stock_count": 50,
+    "tickers": [
+      "AAPL",
+      "ABBV",
+      "AMGN",
+      "AMZN",
+      "BA",
+      "BAC",
+      "BIIB",
+      "BKNG",
+      "BRK-B",
+      "C",
+      "CMCSA",
+      "COP",
+      "CSCO",
+      "CVS",
+      "CVX",
+      "DAL",
+      "DIS",
+      "GE",
+      "GILD",
+      "GM",
+      "GOOGL",
+      "GS",
+      "HAL",
+      "HD",
+      "IBM",
+      "INTC",
+      "JNJ",
+      "JPM",
+      "KMI",
+      "KO",
+      "MCD",
+      "META",
+      "MRK",
+      "MSFT",
+      "MU",
+      "NFLX",
+      "ORCL",
+      "PFE",
+      "PG",
+      "QCOM",
+      "SLB",
+      "T",
+      "TSLA",
+      "UNH",
+      "UNP",
+      "V",
+      "VZ",
+      "WFC",
+      "WMT",
+      "XOM"
+    ],
+    "universe_sha256": "bd28c074a61a06d1f8f4ed25c42533d7d825ae9e9f76df69969dabfa33c108dd"
+  },
+  "interpretation": "这是选择模型时已经使用的开发验证期；区间和低 IC 排查均为描述性证据，不构成独立测试或提升结论。方法均值使用各自有效周，配对差只用共同有效周。",
+  "models_fitted": false,
+  "purpose": "development_validation_summary",
+  "runs": {
+    "mainline": {
+      "actual_trials": 192,
+      "elapsed_seconds": 180.74011047399972,
+      "final_models_fitted": false,
+      "holdout_accessed": false,
+      "manifest_sha256": "eb5625ecc303db7f0826e800bb2bd3faeb9f07f5089f5e45f65454ff5c9c3664",
+      "models_fitted": 192,
+      "planned_fits": 192,
+      "status": "completed",
+      "trial_status_counts": {
+        "completed": 192
+      }
+    },
+    "posttraining": {
+      "ablation_status_counts": {
+        "completed": 18
+      },
+      "actual_ablations": 18,
+      "actual_nodes": 576,
+      "actual_trials": 144,
+      "attempt_history": {
+        "attempts": 1,
+        "ledger_all_calls_known": true,
+        "ledger_unknown_events": 0,
+        "note": "尝试账本不能证明每次重复调用都执行了恢复；训练未知成本另见 resources。",
+        "open_attempts": 0,
+        "recorded_interrupted_attempts": 0,
+        "status": "recorded"
+      },
+      "elapsed_seconds": 3351.6843748899996,
+      "failure_ids": [],
+      "final_models_fitted": false,
+      "holdout_accessed": false,
+      "manifest_sha256": "6f5396be881151f839c7dae3577a4eea041c6df028071fa79e8357eb5a0f3cf8",
+      "mode": "research",
+      "node_status_counts": {
+        "valid": 576
+      },
+      "planned_curves": 144,
+      "recorded_failures": 0,
+      "resources": {
+        "all_calls_known": true,
+        "calls_known_by_kind": {
+          "diagnostic": 0,
+          "internal_validation": 3272,
+          "retry": 0,
+          "validation": 30702
+        },
+        "completed_events": 611,
+        "curve_diagnostic_rank_ic_calls_known": 42768,
+        "curve_phase_seconds_known": {
+          "diagnostic_seconds": 7.186230052997416,
+          "training_seconds": 777.8642619469983
+        },
+        "diagnostic_rank_ic_calls_known": 42768,
+        "event_count": 611,
+        "ledger_calls_known": true,
+        "purpose": "posttraining_cost_ledger",
+        "retry_rank_ic_calls_known": 0,
+        "running_events": 0,
+        "schema_version": 1,
+        "training": {
+          "actual_pair_evals": 240844800,
+          "actual_reward_calls": 3268608,
+          "training_pair_evals": 240844800,
+          "training_reward_calls": 3268608,
+          "training_steps": 53808
+        },
+        "training_actual_costs_complete": true,
+        "training_unknown_events": 0,
+        "unknown_event_ids": [],
+        "unknown_events": 0,
+        "unknown_events_by_kind": {
+          "diagnostic": 0,
+          "internal_validation": 0,
+          "retry": 0,
+          "validation": 0
+        },
+        "validation_rank_ic_calls_known": 33974
+      },
+      "runtime": {
+        "attempt_count": 1,
+        "elapsed_seconds": 3351.6843748899996,
+        "elapsed_seconds_known": 3351.6843748899996,
+        "peak_scope": "process lifetime at recorded boundaries; unavailable platforms report null",
+        "phase_seconds_known": {
+          "curve_execution": 2925.0903101059994,
+          "data_loading": 2.9657858609998584,
+          "data_preparation": 25.105758646999675,
+          "initialization": 51.58652218699899,
+          "validation": 279.40944307499876
+        },
+        "process_peak_rss_bytes_observed": 390373376,
+        "unknown_tail_attempts": 0
+      },
+      "status": "completed",
+      "trial_status_counts": {
+        "completed": 144
+      }
+    }
+  },
+  "schema_version": 1,
+  "seed_dispersion": [
+    {
+      "all_seeds_defined": true,
+      "entry_year": null,
+      "required_seed_count": 3,
+      "seed_mean_ic_max": 0.004765670974272061,
+      "seed_mean_ic_min": 0.0037939881835086916,
+      "seed_mean_ic_std": 0.0005318377731616517,
+      "specification": "C-RANK"
+    },
+    {
+      "all_seeds_defined": true,
+      "entry_year": 2020,
+      "required_seed_count": 3,
+      "seed_mean_ic_max": 0.047777228538474215,
+      "seed_mean_ic_min": 0.04562860438292964,
+      "seed_mean_ic_std": 0.0010751700805836457,
+      "specification": "C-RANK"
+    },
+    {
+      "all_seeds_defined": true,
+      "entry_year": 2021,
+      "required_seed_count": 3,
+      "seed_mean_ic_max": -0.0033472212414377583,
+      "seed_mean_ic_min": -0.004554292305157356,
+      "seed_mean_ic_std": 0.0006391502071049063,
+      "specification": "C-RANK"
+    },
+    {
+      "all_seeds_defined": true,
+      "entry_year": 2022,
+      "required_seed_count": 3,
+      "seed_mean_ic_max": -0.013097945060377087,
+      "seed_mean_ic_min": -0.017071299107878447,
+      "seed_mean_ic_std": 0.001994956445923739,
+      "specification": "C-RANK"
+    },
+    {
+      "all_seeds_defined": true,
+      "entry_year": 2023,
+      "required_seed_count": 3,
+      "seed_mean_ic_max": -0.009826989619377164,
+      "seed_mean_ic_min": -0.010326012758044399,
+      "seed_mean_ic_std": 0.00025722384941004425,
+      "specification": "C-RANK"
+    },
+    {
+      "all_seeds_defined": true,
+      "entry_year": null,
+      "required_seed_count": 3,
+      "seed_mean_ic_max": 0.006845561754113407,
+      "seed_mean_ic_min": 0.005175717345761834,
+      "seed_mean_ic_std": 0.0009104168845951097,
+      "specification": "E-PG"
+    },
+    {
+      "all_seeds_defined": true,
+      "entry_year": 2020,
+      "required_seed_count": 3,
+      "seed_mean_ic_max": 0.04960384153661465,
+      "seed_mean_ic_min": 0.04689781795070971,
+      "seed_mean_ic_std": 0.0014004719474085025,
+      "specification": "E-PG"
+    },
+    {
+      "all_seeds_defined": true,
+      "entry_year": 2021,
+      "required_seed_count": 3,
+      "seed_mean_ic_max": -0.002599628086528723,
+      "seed_mean_ic_min": -0.006030647553138902,
+      "seed_mean_ic_std": 0.0017205463495415538,
+      "specification": "E-PG"
+    },
+    {
+      "all_seeds_defined": true,
+      "entry_year": 2022,
+      "required_seed_count": 3,
+      "seed_mean_ic_max": -0.011508603441376553,
+      "seed_mean_ic_min": -0.013423722430148525,
+      "seed_mean_ic_std": 0.0010682247988998638,
+      "specification": "E-PG"
+    },
+    {
+      "all_seeds_defined": true,
+      "entry_year": 2023,
+      "required_seed_count": 3,
+      "seed_mean_ic_max": -0.006134218393239651,
+      "seed_mean_ic_min": -0.008759268413247654,
+      "seed_mean_ic_std": 0.0014943037880319112,
+      "specification": "E-PG"
+    },
+    {
+      "all_seeds_defined": true,
+      "entry_year": null,
+      "required_seed_count": 3,
+      "seed_mean_ic_max": 0.005841866158227997,
+      "seed_mean_ic_min": 0.005435115222559614,
+      "seed_mean_ic_std": 0.00020337710246840673,
+      "specification": "E-SPSA"
+    },
+    {
+      "all_seeds_defined": true,
+      "entry_year": 2020,
+      "required_seed_count": 3,
+      "seed_mean_ic_max": 0.046144575477249726,
+      "seed_mean_ic_min": 0.0455062024809924,
+      "seed_mean_ic_std": 0.0003191869610354515,
+      "specification": "E-SPSA"
+    },
+    {
+      "all_seeds_defined": true,
+      "entry_year": 2021,
+      "required_seed_count": 3,
+      "seed_mean_ic_max": -0.0022192406374314457,
+      "seed_mean_ic_min": -0.003460207612456748,
+      "seed_mean_ic_std": 0.0006272477543703559,
+      "specification": "E-SPSA"
+    },
+    {
+      "all_seeds_defined": true,
+      "entry_year": 2022,
+      "required_seed_count": 3,
+      "seed_mean_ic_max": -0.01250476661252735,
+      "seed_mean_ic_min": -0.014071510957324103,
+      "seed_mean_ic_std": 0.0008593740980913193,
+      "specification": "E-SPSA"
+    },
+    {
+      "all_seeds_defined": true,
+      "entry_year": 2023,
+      "required_seed_count": 3,
+      "seed_mean_ic_max": -0.006872396017230421,
+      "seed_mean_ic_min": -0.007563495986629948,
+      "seed_mean_ic_std": 0.0003691672664148077,
+      "specification": "E-SPSA"
+    }
+  ],
+  "specifications": {
+    "mainline": [
+      {
+        "allowed_metrics": [
+          "rank_ic",
+          "mse"
+        ],
+        "by_entry_year": [
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2020,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.3910672998643604,
+              "0.25": -0.22242496998799519,
+              "0.5": -0.03702683147920364,
+              "0.75": 0.13786314525810323,
+              "0.95": 0.6210324129651861
+            },
+            "mae_weeks": 0,
+            "mean_rank_ic": 0.00025432847820839943,
+            "mean_weekly_mae": null,
+            "mean_weekly_mse": 0.004732981816813098,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.3143601872887331
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2021,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.3900600240096038,
+              "0.25": -0.18847539015606243,
+              "0.5": 0.0019687875150060023,
+              "0.75": 0.2778391356542617,
+              "0.95": 0.41762304921968785
+            },
+            "mae_weeks": 0,
+            "mean_rank_ic": 0.023257302921168458,
+            "mean_weekly_mae": null,
+            "mean_weekly_mse": 0.0015491187401695458,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.27765460337845865
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2022,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.4455702280912365,
+              "0.25": -0.1840576230492197,
+              "0.5": 0.042593037214885957,
+              "0.75": 0.18055222088835532,
+              "0.95": 0.45440576230492197
+            },
+            "mae_weeks": 0,
+            "mean_rank_ic": 0.022912694489560525,
+            "mean_weekly_mae": null,
+            "mean_weekly_mse": 0.0025718006567436733,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.272468926552135
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2023,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.32792316926770704,
+              "0.25": -0.18775510204081633,
+              "0.5": -0.06228091236494598,
+              "0.75": 0.14213685474189675,
+              "0.95": 0.41733493397358945
+            },
+            "mae_weeks": 0,
+            "mean_rank_ic": -0.016246498599439777,
+            "mean_weekly_mae": null,
+            "mean_weekly_mse": 0.0014063672725694496,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.24101674408673932
+          }
+        ],
+        "constant_prediction_seed_weeks": 0,
+        "constant_target_seed_weeks": 0,
+        "defined_rank_weeks": 204,
+        "expected_weeks": 208,
+        "ic_distribution": {
+          "0.05": -0.38835054021608645,
+          "0.25": -0.20698679471788717,
+          "0.5": -0.011332533013205283,
+          "0.75": 0.19728691476590635,
+          "0.95": 0.4905258103241296
+        },
+        "mae_weeks": 0,
+        "mean_rank_ic": 0.007544456822374406,
+        "mean_score_std": 0.002731082485070081,
+        "mean_weekly_mae": null,
+        "mean_weekly_mse": 0.0025650671215739418,
+        "mse_status_counts_by_seed_week": {
+          "no_source_rows": 4,
+          "ok": 204
+        },
+        "mse_weeks": 204,
+        "rank_ic_std": 0.2760412751248797,
+        "rank_status_counts_by_seed_week": {
+          "no_source_rows": 4,
+          "ok": 204
+        },
+        "required_seed_count": 1,
+        "score_std_scope": "all_signal_eligible_rows_ddof0",
+        "seed_aggregation": "mean_of_seed_metrics_not_prediction_ensemble",
+        "source_missing_weeks": 4,
+        "specification": "R1"
+      },
+      {
+        "allowed_metrics": [
+          "rank_ic",
+          "mse"
+        ],
+        "by_entry_year": [
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2020,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.428859543817527,
+              "0.25": -0.15918367346938775,
+              "0.5": 0.007346938775510204,
+              "0.75": 0.27346938775510204,
+              "0.95": 0.49853541416566627
+            },
+            "mae_weeks": 0,
+            "mean_rank_ic": 0.036112674767242205,
+            "mean_weekly_mae": null,
+            "mean_weekly_mse": 0.004689693430312667,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.2878810619747289
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2021,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.44364945978391357,
+              "0.25": -0.1978391356542617,
+              "0.5": 0.005042016806722689,
+              "0.75": 0.22895558223289317,
+              "0.95": 0.40369747899159664
+            },
+            "mae_weeks": 0,
+            "mean_rank_ic": 0.010075559635618955,
+            "mean_weekly_mae": null,
+            "mean_weekly_mse": 0.001553632115968645,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.29921747998808895
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2022,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.5133253301320528,
+              "0.25": -0.17282112845138053,
+              "0.5": 0.05690276110444178,
+              "0.75": 0.2193997599039616,
+              "0.95": 0.4769747899159664
+            },
+            "mae_weeks": 0,
+            "mean_rank_ic": 0.013870018595673574,
+            "mean_weekly_mae": null,
+            "mean_weekly_mse": 0.002592339584833583,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.31460201063658727
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2023,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.3034813925570228,
+              "0.25": -0.118031212484994,
+              "0.5": 0.0071548619447779115,
+              "0.75": 0.14617046818727492,
+              "0.95": 0.3951500600240096
+            },
+            "mae_weeks": 0,
+            "mean_rank_ic": 0.012314572887978723,
+            "mean_weekly_mae": null,
+            "mean_weekly_mse": 0.0013958240971833923,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.21207931013845402
+          }
+        ],
+        "constant_prediction_seed_weeks": 0,
+        "constant_target_seed_weeks": 0,
+        "defined_rank_weeks": 204,
+        "expected_weeks": 208,
+        "ic_distribution": {
+          "0.05": -0.4453157262905162,
+          "0.25": -0.1777671068427371,
+          "0.5": 0.018439375750300118,
+          "0.75": 0.22043217286914765,
+          "0.95": 0.4517791116446578
+        },
+        "mae_weeks": 0,
+        "mean_rank_ic": 0.018093206471628362,
+        "mean_score_std": 0.0034669355307325855,
+        "mean_weekly_mae": null,
+        "mean_weekly_mse": 0.002557872307074572,
+        "mse_status_counts_by_seed_week": {
+          "no_source_rows": 4,
+          "ok": 204
+        },
+        "mse_weeks": 204,
+        "rank_ic_std": 0.27934109713898087,
+        "rank_status_counts_by_seed_week": {
+          "no_source_rows": 4,
+          "ok": 204
+        },
+        "required_seed_count": 1,
+        "score_std_scope": "all_signal_eligible_rows_ddof0",
+        "seed_aggregation": "mean_of_seed_metrics_not_prediction_ensemble",
+        "source_missing_weeks": 4,
+        "specification": "R2"
+      },
+      {
+        "allowed_metrics": [
+          "rank_ic",
+          "mse"
+        ],
+        "by_entry_year": [
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2020,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.36984393757503,
+              "0.25": -0.16907563025210084,
+              "0.5": 0.042593037214885957,
+              "0.75": 0.25210084033613445,
+              "0.95": 0.45478991596638657
+            },
+            "mae_weeks": 0,
+            "mean_rank_ic": 0.04081538497752043,
+            "mean_weekly_mae": null,
+            "mean_weekly_mse": 0.0046645298607341555,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.2736388627733203
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2021,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.45776710684273714,
+              "0.25": -0.19322929171668668,
+              "0.5": -0.01426170468187275,
+              "0.75": 0.1843937575030012,
+              "0.95": 0.5229291716686675
+            },
+            "mae_weeks": 0,
+            "mean_rank_ic": -0.007414730598121597,
+            "mean_weekly_mae": null,
+            "mean_weekly_mse": 0.0015897663974035255,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.2985270309117575
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2022,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.5039615846338535,
+              "0.25": -0.18679471788715485,
+              "0.5": 0.02482593037214886,
+              "0.75": 0.2105642256902761,
+              "0.95": 0.4597839135654262
+            },
+            "mae_weeks": 0,
+            "mean_rank_ic": 0.002070475248923095,
+            "mean_weekly_mae": null,
+            "mean_weekly_mse": 0.0026049234446065563,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.3098787448231544
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2023,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.2854261704681873,
+              "0.25": -0.11635054021608643,
+              "0.5": 4.801920768307323e-05,
+              "0.75": 0.11673469387755103,
+              "0.95": 0.350828331332533
+            },
+            "mae_weeks": 0,
+            "mean_rank_ic": 0.00936939481675023,
+            "mean_weekly_mae": null,
+            "mean_weekly_mse": 0.00139853568239859,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.19945585449839728
+          }
+        ],
+        "constant_prediction_seed_weeks": 0,
+        "constant_target_seed_weeks": 0,
+        "defined_rank_weeks": 204,
+        "expected_weeks": 208,
+        "ic_distribution": {
+          "0.05": -0.42482112845138054,
+          "0.25": -0.17951980792316927,
+          "0.5": 0.009603841536614647,
+          "0.75": 0.18482593037214887,
+          "0.95": 0.44204081632653053
+        },
+        "mae_weeks": 0,
+        "mean_rank_ic": 0.011210131111268036,
+        "mean_score_std": 0.003876846519509139,
+        "mean_weekly_mae": null,
+        "mean_weekly_mse": 0.002564438846285707,
+        "mse_status_counts_by_seed_week": {
+          "no_source_rows": 4,
+          "ok": 204
+        },
+        "mse_weeks": 204,
+        "rank_ic_std": 0.272346387988378,
+        "rank_status_counts_by_seed_week": {
+          "no_source_rows": 4,
+          "ok": 204
+        },
+        "required_seed_count": 1,
+        "score_std_scope": "all_signal_eligible_rows_ddof0",
+        "seed_aggregation": "mean_of_seed_metrics_not_prediction_ensemble",
+        "source_missing_weeks": 4,
+        "specification": "R3"
+      },
+      {
+        "allowed_metrics": [
+          "rank_ic",
+          "mse"
+        ],
+        "by_entry_year": [
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2020,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.29997599039615847,
+              "0.25": -0.11563025210084034,
+              "0.5": 0.025786314525810324,
+              "0.75": 0.15579013090166416,
+              "0.95": 0.30890756302521005
+            },
+            "mae_weeks": 0,
+            "mean_rank_ic": 0.02164562400607596,
+            "mean_weekly_mae": null,
+            "mean_weekly_mse": 0.004749525476182447,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.2075120702743147
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2021,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.3261464585834334,
+              "0.25": -0.1454981992797119,
+              "0.5": -0.019735894357743096,
+              "0.75": 0.1865327452276999,
+              "0.95": 0.36873949579831933
+            },
+            "mae_weeks": 0,
+            "mean_rank_ic": 0.018870690712740352,
+            "mean_weekly_mae": null,
+            "mean_weekly_mse": 0.0015766574353869027,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.2337131203367796
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2022,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.2862905162064826,
+              "0.25": -0.12681872749099637,
+              "0.5": 0.026266506602641057,
+              "0.75": 0.1198079231692677,
+              "0.95": 0.31217286914765907
+            },
+            "mae_weeks": 0,
+            "mean_rank_ic": 0.006632494038426837,
+            "mean_weekly_mae": null,
+            "mean_weekly_mse": 0.002753058124769294,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.18513082664613947
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2023,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.31006002400960386,
+              "0.25": -0.1038655462184874,
+              "0.5": 0.0426890756302521,
+              "0.75": 0.1314765906362545,
+              "0.95": 0.3235054021608643
+            },
+            "mae_weeks": 0,
+            "mean_rank_ic": 0.028011236945632713,
+            "mean_weekly_mae": null,
+            "mean_weekly_mse": 0.001433328932868582,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.2002461777033948
+          }
+        ],
+        "constant_prediction_seed_weeks": 0,
+        "constant_target_seed_weeks": 0,
+        "defined_rank_weeks": 204,
+        "expected_weeks": 208,
+        "ic_distribution": {
+          "0.05": -0.308797118847539,
+          "0.25": -0.12369747899159664,
+          "0.5": 0.027851140456182474,
+          "0.75": 0.15188475390156062,
+          "0.95": 0.3601488595438174
+        },
+        "mae_weeks": 0,
+        "mean_rank_ic": 0.01879001142571897,
+        "mean_score_std": 0.008200889957915986,
+        "mean_weekly_mae": null,
+        "mean_weekly_mse": 0.0026281424923018065,
+        "mse_status_counts_by_seed_week": {
+          "no_source_rows": 4,
+          "ok": 204
+        },
+        "mse_weeks": 204,
+        "rank_ic_std": 0.20600639295719195,
+        "rank_status_counts_by_seed_week": {
+          "no_source_rows": 4,
+          "ok": 204
+        },
+        "required_seed_count": 1,
+        "score_std_scope": "all_signal_eligible_rows_ddof0",
+        "seed_aggregation": "mean_of_seed_metrics_not_prediction_ensemble",
+        "source_missing_weeks": 4,
+        "specification": "L1"
+      },
+      {
+        "allowed_metrics": [
+          "rank_ic",
+          "mse"
+        ],
+        "by_entry_year": [
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2020,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.2696278511404562,
+              "0.25": -0.07726290516206483,
+              "0.5": 0.04605042016806723,
+              "0.75": 0.1163985594237695,
+              "0.95": 0.47274909963985595
+            },
+            "mae_weeks": 0,
+            "mean_rank_ic": 0.04532990451947389,
+            "mean_weekly_mae": null,
+            "mean_weekly_mse": 0.004628577167182597,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.21389427920703996
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2021,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.42448979591836733,
+              "0.25": -0.13459783913565426,
+              "0.5": -0.015126050420168067,
+              "0.75": 0.14799519807923167,
+              "0.95": 0.37046818727490993
+            },
+            "mae_weeks": 0,
+            "mean_rank_ic": 0.0017522303038862586,
+            "mean_weekly_mae": null,
+            "mean_weekly_mse": 0.0016027754315678577,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.22738794428670864
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2022,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.28845138055222086,
+              "0.25": -0.10756302521008404,
+              "0.5": 0.024921968787515007,
+              "0.75": 0.18818727490996398,
+              "0.95": 0.29531812725090034
+            },
+            "mae_weeks": 0,
+            "mean_rank_ic": 0.02840197159942386,
+            "mean_weekly_mae": null,
+            "mean_weekly_mse": 0.0028032772350588733,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.20990584665694428
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2023,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.21373349339735892,
+              "0.25": -0.10612244897959183,
+              "0.5": 0.002545018007202881,
+              "0.75": 0.08336134453781513,
+              "0.95": 0.19726290516206482
+            },
+            "mae_weeks": 0,
+            "mean_rank_ic": -0.0034281948073346994,
+            "mean_weekly_mae": null,
+            "mean_weekly_mse": 0.0014380812862413727,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.13426911553736667
+          }
+        ],
+        "constant_prediction_seed_weeks": 0,
+        "constant_target_seed_weeks": 0,
+        "defined_rank_weeks": 204,
+        "expected_weeks": 208,
+        "ic_distribution": {
+          "0.05": -0.27781032412965184,
+          "0.25": -0.11042016806722689,
+          "0.5": 0.02559423769507803,
+          "0.75": 0.1460264105642257,
+          "0.95": 0.347582232893157
+        },
+        "mae_weeks": 0,
+        "mean_rank_ic": 0.01801397790386233,
+        "mean_score_std": 0.009919976711818488,
+        "mean_weekly_mae": null,
+        "mean_weekly_mse": 0.0026181777800126753,
+        "mse_status_counts_by_seed_week": {
+          "no_source_rows": 4,
+          "ok": 204
+        },
+        "mse_weeks": 204,
+        "rank_ic_std": 0.19923161931473352,
+        "rank_status_counts_by_seed_week": {
+          "no_source_rows": 4,
+          "ok": 204
+        },
+        "required_seed_count": 1,
+        "score_std_scope": "all_signal_eligible_rows_ddof0",
+        "seed_aggregation": "mean_of_seed_metrics_not_prediction_ensemble",
+        "source_missing_weeks": 4,
+        "specification": "L2"
+      },
+      {
+        "allowed_metrics": [
+          "rank_ic",
+          "mse"
+        ],
+        "by_entry_year": [
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2020,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.38713085234093636,
+              "0.25": -0.10184873949579831,
+              "0.5": 0.0468187274909964,
+              "0.75": 0.21118847539015606,
+              "0.95": 0.44417767106842737
+            },
+            "mae_weeks": 0,
+            "mean_rank_ic": 0.04719820190006082,
+            "mean_weekly_mae": null,
+            "mean_weekly_mse": 0.004674449647874452,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.24183202946965585
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2021,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.3324262644286467,
+              "0.25": -0.12871744392680087,
+              "0.5": 0.019641742394781874,
+              "0.75": 0.16596430155183856,
+              "0.95": 0.32855147105842886
+            },
+            "mae_weeks": 0,
+            "mean_rank_ic": 0.016812916462292264,
+            "mean_weekly_mae": null,
+            "mean_weekly_mse": 0.0015781125158784222,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.2114662352638111
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2022,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.33573041812616916,
+              "0.25": -0.15942376950780313,
+              "0.5": 0.060552220888355344,
+              "0.75": 0.156734693877551,
+              "0.95": 0.3438655462184874
+            },
+            "mae_weeks": 0,
+            "mean_rank_ic": 0.01593898808397069,
+            "mean_weekly_mae": null,
+            "mean_weekly_mse": 0.0026543895393630417,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.22554273161587027
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2023,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.2512845138055222,
+              "0.25": -0.10742176593066374,
+              "0.5": -0.006770708283313325,
+              "0.75": 0.11774434416911193,
+              "0.95": 0.18965413208274085
+            },
+            "mae_weeks": 0,
+            "mean_rank_ic": -0.0014263703195669232,
+            "mean_weekly_mae": null,
+            "mean_weekly_mse": 0.0014326744041562455,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.13815393638703127
+          }
+        ],
+        "constant_prediction_seed_weeks": 0,
+        "constant_target_seed_weeks": 0,
+        "defined_rank_weeks": 204,
+        "expected_weeks": 208,
+        "ic_distribution": {
+          "0.05": -0.32356302521008407,
+          "0.25": -0.11805522208883554,
+          "0.5": 0.022424969987995196,
+          "0.75": 0.15294117647058825,
+          "0.95": 0.33655430752201815
+        },
+        "mae_weeks": 0,
+        "mean_rank_ic": 0.019630934031689213,
+        "mean_score_std": 0.006759813433944658,
+        "mean_weekly_mae": null,
+        "mean_weekly_mse": 0.0025849065268180402,
+        "mse_status_counts_by_seed_week": {
+          "no_source_rows": 4,
+          "ok": 204
+        },
+        "mse_weeks": 204,
+        "rank_ic_std": 0.207261149723824,
+        "rank_status_counts_by_seed_week": {
+          "no_source_rows": 4,
+          "ok": 204
+        },
+        "required_seed_count": 1,
+        "score_std_scope": "all_signal_eligible_rows_ddof0",
+        "seed_aggregation": "mean_of_seed_metrics_not_prediction_ensemble",
+        "source_missing_weeks": 4,
+        "specification": "L3"
+      },
+      {
+        "allowed_metrics": [
+          "mse"
+        ],
+        "by_entry_year": [
+          {
+            "defined_rank_weeks": 0,
+            "entry_year": 2020,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": null,
+              "0.25": null,
+              "0.5": null,
+              "0.75": null,
+              "0.95": null
+            },
+            "mae_weeks": 0,
+            "mean_rank_ic": null,
+            "mean_weekly_mae": null,
+            "mean_weekly_mse": 0.004766613387773454,
+            "mse_weeks": 51,
+            "rank_ic_std": null
+          },
+          {
+            "defined_rank_weeks": 0,
+            "entry_year": 2021,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": null,
+              "0.25": null,
+              "0.5": null,
+              "0.75": null,
+              "0.95": null
+            },
+            "mae_weeks": 0,
+            "mean_rank_ic": null,
+            "mean_weekly_mae": null,
+            "mean_weekly_mse": 0.001563175895308847,
+            "mse_weeks": 51,
+            "rank_ic_std": null
+          },
+          {
+            "defined_rank_weeks": 0,
+            "entry_year": 2022,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": null,
+              "0.25": null,
+              "0.5": null,
+              "0.75": null,
+              "0.95": null
+            },
+            "mae_weeks": 0,
+            "mean_rank_ic": null,
+            "mean_weekly_mae": null,
+            "mean_weekly_mse": 0.002527125155744633,
+            "mse_weeks": 51,
+            "rank_ic_std": null
+          },
+          {
+            "defined_rank_weeks": 0,
+            "entry_year": 2023,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": null,
+              "0.25": null,
+              "0.5": null,
+              "0.75": null,
+              "0.95": null
+            },
+            "mae_weeks": 0,
+            "mean_rank_ic": null,
+            "mean_weekly_mae": null,
+            "mean_weekly_mse": 0.0014189839849880256,
+            "mse_weeks": 51,
+            "rank_ic_std": null
+          }
+        ],
+        "constant_prediction_seed_weeks": 0,
+        "constant_target_seed_weeks": 0,
+        "defined_rank_weeks": 0,
+        "expected_weeks": 208,
+        "ic_distribution": {
+          "0.05": null,
+          "0.25": null,
+          "0.5": null,
+          "0.75": null,
+          "0.95": null
+        },
+        "mae_weeks": 0,
+        "mean_rank_ic": null,
+        "mean_score_std": null,
+        "mean_weekly_mae": null,
+        "mean_weekly_mse": 0.0025689746059537402,
+        "mse_status_counts_by_seed_week": {
+          "no_source_rows": 4,
+          "ok": 204
+        },
+        "mse_weeks": 204,
+        "rank_ic_std": null,
+        "rank_status_counts_by_seed_week": {
+          "not_applicable": 208
+        },
+        "required_seed_count": 1,
+        "score_std_scope": "all_signal_eligible_rows_ddof0",
+        "seed_aggregation": "mean_of_seed_metrics_not_prediction_ensemble",
+        "source_missing_weeks": 4,
+        "specification": "B0"
+      },
+      {
+        "allowed_metrics": [
+          "rank_ic"
+        ],
+        "by_entry_year": [
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2020,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.6040336134453781,
+              "0.25": -0.12312124849939976,
+              "0.5": 0.11279711884753901,
+              "0.75": 0.2365906362545018,
+              "0.95": 0.46391356542617046
+            },
+            "mae_weeks": 0,
+            "mean_rank_ic": 0.03344679048089823,
+            "mean_weekly_mae": null,
+            "mean_weekly_mse": null,
+            "mse_weeks": 0,
+            "rank_ic_std": 0.31631097807187236
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2021,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.4671788715486195,
+              "0.25": -0.2680912364945978,
+              "0.5": -0.04480192076830732,
+              "0.75": 0.2521488595438175,
+              "0.95": 0.45819927971188473
+            },
+            "mae_weeks": 0,
+            "mean_rank_ic": -0.009365628604382925,
+            "mean_weekly_mae": null,
+            "mean_weekly_mse": null,
+            "mse_weeks": 0,
+            "rank_ic_std": 0.3130643061463421
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2022,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.37162064825930374,
+              "0.25": -0.19169267707082832,
+              "0.5": -0.041824729891956784,
+              "0.75": 0.17272509003601438,
+              "0.95": 0.3468427370948379
+            },
+            "mae_weeks": 0,
+            "mean_rank_ic": -0.013973589435774302,
+            "mean_weekly_mae": null,
+            "mean_weekly_mse": null,
+            "mse_weeks": 0,
+            "rank_ic_std": 0.24524840683633325
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2023,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.3624009603841537,
+              "0.25": -0.1904921968787515,
+              "0.5": 0.04643457382953181,
+              "0.75": 0.1748859543817527,
+              "0.95": 0.3461704681872749
+            },
+            "mae_weeks": 0,
+            "mean_rank_ic": 0.017344349504507688,
+            "mean_weekly_mae": null,
+            "mean_weekly_mse": null,
+            "mse_weeks": 0,
+            "rank_ic_std": 0.23492976312738784
+          }
+        ],
+        "constant_prediction_seed_weeks": 0,
+        "constant_target_seed_weeks": 0,
+        "defined_rank_weeks": 204,
+        "expected_weeks": 208,
+        "ic_distribution": {
+          "0.05": -0.4472316926770708,
+          "0.25": -0.18960384153661464,
+          "0.5": 0.04052821128451381,
+          "0.75": 0.1944297719087635,
+          "0.95": 0.38673709483793517
+        },
+        "mae_weeks": 0,
+        "mean_rank_ic": 0.006862980486312172,
+        "mean_score_std": 0.07902196516335812,
+        "mean_weekly_mae": null,
+        "mean_weekly_mse": null,
+        "mse_status_counts_by_seed_week": {
+          "not_applicable": 208
+        },
+        "mse_weeks": 0,
+        "rank_ic_std": 0.2785187064270491,
+        "rank_status_counts_by_seed_week": {
+          "no_source_rows": 4,
+          "ok": 204
+        },
+        "required_seed_count": 1,
+        "score_std_scope": "all_signal_eligible_rows_ddof0",
+        "seed_aggregation": "mean_of_seed_metrics_not_prediction_ensemble",
+        "source_missing_weeks": 4,
+        "specification": "B1"
+      }
+    ],
+    "posttraining": [
+      {
+        "allowed_metrics": [
+          "rank_ic",
+          "mse",
+          "mae"
+        ],
+        "by_entry_year": [
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2020,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.28547418967587035,
+              "0.25": -0.13685474189675872,
+              "0.5": 0.07102040816326531,
+              "0.75": 0.19486194477791116,
+              "0.95": 0.38607442977190876
+            },
+            "mae_weeks": 51,
+            "mean_rank_ic": 0.04561918885201139,
+            "mean_weekly_mae": 0.04531952865149011,
+            "mean_weekly_mse": 0.004694924978183488,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.2354136761666613
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2021,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.4280912364945978,
+              "0.25": -0.18357743097238893,
+              "0.5": 0.0012004801920768306,
+              "0.75": 0.14717887154861944,
+              "0.95": 0.49085234093637453
+            },
+            "mae_weeks": 51,
+            "mean_rank_ic": -0.002656121272038229,
+            "mean_weekly_mae": 0.02866439562886335,
+            "mean_weekly_mse": 0.0015831667323317668,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.26514533557675707
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2022,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.469483793517407,
+              "0.25": -0.18165666266506603,
+              "0.5": -0.029531812725090038,
+              "0.75": 0.16854741896758704,
+              "0.95": 0.44518607442977187
+            },
+            "mae_weeks": 51,
+            "mean_rank_ic": -0.012839959513217047,
+            "mean_weekly_mae": 0.037225091592211185,
+            "mean_weekly_mse": 0.002545044471233428,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.2786655512620066
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2023,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.2934453781512605,
+              "0.25": -0.1508763505402161,
+              "0.5": -0.0030252100840336134,
+              "0.75": 0.10607442977190876,
+              "0.95": 0.3071308523409364
+            },
+            "mae_weeks": 51,
+            "mean_rank_ic": -0.007341289456959252,
+            "mean_weekly_mae": 0.028060230628443397,
+            "mean_weekly_mse": 0.0014261460547255666,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.1847080538837387
+          }
+        ],
+        "constant_prediction_seed_weeks": 0,
+        "constant_target_seed_weeks": 0,
+        "defined_rank_weeks": 204,
+        "expected_weeks": 208,
+        "ic_distribution": {
+          "0.05": -0.41459783913565423,
+          "0.25": -0.16146458583433373,
+          "0.5": 0.006482593037214886,
+          "0.75": 0.16638655462184876,
+          "0.95": 0.4124033613445376
+        },
+        "mae_weeks": 204,
+        "mean_rank_ic": 0.005695454652449214,
+        "mean_score_std": 1.1520732908271427,
+        "mean_weekly_mae": 0.034817311625252007,
+        "mean_weekly_mse": 0.002562320559118562,
+        "mse_status_counts_by_seed_week": {
+          "no_available_labels": 4,
+          "ok": 204
+        },
+        "mse_weeks": 204,
+        "rank_ic_std": 0.24298731829259965,
+        "rank_status_counts_by_seed_week": {
+          "insufficient_labels": 4,
+          "ok": 204
+        },
+        "required_seed_count": 1,
+        "score_std_scope": "all_signal_eligible_rows_ddof0",
+        "seed_aggregation": "mean_of_seed_metrics_not_prediction_ensemble",
+        "source_missing_weeks": 0,
+        "specification": "C-FROZEN"
+      },
+      {
+        "allowed_metrics": [
+          "rank_ic",
+          "mse",
+          "mae"
+        ],
+        "by_entry_year": [
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2020,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.44316926770708287,
+              "0.25": -0.17968787515006002,
+              "0.5": 0.06573829531812725,
+              "0.75": 0.19289315726290518,
+              "0.95": 0.5623529411764705
+            },
+            "mae_weeks": 51,
+            "mean_rank_ic": 0.023085940258456315,
+            "mean_weekly_mae": 0.04553690444585653,
+            "mean_weekly_mse": 0.0047356102579434916,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.2994544232743179
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2021,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.43971188475390155,
+              "0.25": -0.198703481392557,
+              "0.5": -0.05046818727490996,
+              "0.75": 0.17762304921968786,
+              "0.95": 0.4461464585834334
+            },
+            "mae_weeks": 51,
+            "mean_rank_ic": -0.01782830779370573,
+            "mean_weekly_mae": 0.028892416329468977,
+            "mean_weekly_mse": 0.001592110248867401,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.2886268744351946
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2022,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.5137094837935174,
+              "0.25": -0.16945978391356542,
+              "0.5": -0.022521008403361343,
+              "0.75": 0.18732292917166868,
+              "0.95": 0.4715966386554622
+            },
+            "mae_weeks": 51,
+            "mean_rank_ic": 0.0043753972177106035,
+            "mean_weekly_mae": 0.03779563182365435,
+            "mean_weekly_mse": 0.002617472969011119,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.298269421516351
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2023,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.3165906362545018,
+              "0.25": -0.1727250900360144,
+              "0.5": -0.027418967587034816,
+              "0.75": 0.09430972388955583,
+              "0.95": 0.3677791116446579
+            },
+            "mae_weeks": 51,
+            "mean_rank_ic": -0.014871831085375323,
+            "mean_weekly_mae": 0.02778588233927201,
+            "mean_weekly_mse": 0.0014049121464940553,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.20511407373258206
+          }
+        ],
+        "constant_prediction_seed_weeks": 0,
+        "constant_target_seed_weeks": 0,
+        "defined_rank_weeks": 204,
+        "expected_weeks": 208,
+        "ic_distribution": {
+          "0.05": -0.4302088835534214,
+          "0.25": -0.19099639855942377,
+          "0.5": -0.028187274909963984,
+          "0.75": 0.17135654261704683,
+          "0.95": 0.4907466986794716
+        },
+        "mae_weeks": 204,
+        "mean_rank_ic": -0.0013097003507285267,
+        "mean_score_std": 3.5353042986408107,
+        "mean_weekly_mae": 0.035002708734562966,
+        "mean_weekly_mse": 0.0025875264055790167,
+        "mse_status_counts_by_seed_week": {
+          "no_available_labels": 4,
+          "ok": 204
+        },
+        "mse_weeks": 204,
+        "rank_ic_std": 0.27414030602115486,
+        "rank_status_counts_by_seed_week": {
+          "insufficient_labels": 4,
+          "ok": 204
+        },
+        "required_seed_count": 1,
+        "score_std_scope": "all_signal_eligible_rows_ddof0",
+        "seed_aggregation": "mean_of_seed_metrics_not_prediction_ensemble",
+        "source_missing_weeks": 0,
+        "specification": "C-SUP"
+      },
+      {
+        "allowed_metrics": [
+          "rank_ic",
+          "mse",
+          "mae"
+        ],
+        "by_entry_year": [
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2020,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.2966626650660264,
+              "0.25": -0.12985994397759104,
+              "0.5": 0.07857543017206883,
+              "0.75": 0.196062424969988,
+              "0.95": 0.39226890756302524
+            },
+            "mae_weeks": 51,
+            "mean_rank_ic": 0.046678122229283865,
+            "mean_weekly_mae": 0.045334460954097,
+            "mean_weekly_mse": 0.004700064505400638,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.23276305759061755
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2021,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.4167106842737095,
+              "0.25": -0.19603041216486594,
+              "0.5": -0.013525410164065626,
+              "0.75": 0.13826330532212883,
+              "0.95": 0.4947098839535814
+            },
+            "mae_weeks": 51,
+            "mean_rank_ic": -0.0038292964244521373,
+            "mean_weekly_mae": 0.028600632411274595,
+            "mean_weekly_mse": 0.0015774354052608556,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.26337622996623355
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2022,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.4768147258903562,
+              "0.25": -0.19161264505802322,
+              "0.5": -0.02533813525410164,
+              "0.75": 0.16864345738295317,
+              "0.95": 0.4485794317727091
+            },
+            "mae_weeks": 51,
+            "mean_rank_ic": -0.015189448328350947,
+            "mean_weekly_mae": 0.037222313583340695,
+            "mean_weekly_mse": 0.0025446985090478657,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.28148936271705705
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2023,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.30048819527811127,
+              "0.25": -0.14580232092837137,
+              "0.5": -0.005234093637454982,
+              "0.75": 0.10242496998799519,
+              "0.95": 0.3039935974389756
+            },
+            "mae_weeks": 51,
+            "mean_rank_ic": -0.010040408320190824,
+            "mean_weekly_mae": 0.027918238454756997,
+            "mean_weekly_mse": 0.0014171041970587163,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.18494239387077646
+          }
+        ],
+        "constant_prediction_seed_weeks": 0,
+        "constant_target_seed_weeks": 0,
+        "defined_rank_weeks": 204,
+        "expected_weeks": 208,
+        "ic_distribution": {
+          "0.05": -0.4100104041616647,
+          "0.25": -0.15552621048419366,
+          "0.5": 0.00744297719087635,
+          "0.75": 0.16842737094837934,
+          "0.95": 0.4216870748299318
+        },
+        "mae_weeks": 204,
+        "mean_rank_ic": 0.004404742289072485,
+        "mean_score_std": 0.9838652077105103,
+        "mean_weekly_mae": 0.03476891135086732,
+        "mean_weekly_mse": 0.002559825654192019,
+        "mse_status_counts_by_seed_week": {
+          "no_available_labels": 12,
+          "ok": 612
+        },
+        "mse_weeks": 204,
+        "rank_ic_std": 0.24286975327429206,
+        "rank_status_counts_by_seed_week": {
+          "insufficient_labels": 12,
+          "ok": 612
+        },
+        "required_seed_count": 3,
+        "score_std_scope": "all_signal_eligible_rows_ddof0",
+        "seed_aggregation": "mean_of_seed_metrics_not_prediction_ensemble",
+        "source_missing_weeks": 0,
+        "specification": "C-RANK"
+      },
+      {
+        "allowed_metrics": [
+          "rank_ic",
+          "mse",
+          "mae"
+        ],
+        "by_entry_year": [
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2020,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.283953581432573,
+              "0.25": -0.12947579031612644,
+              "0.5": 0.0723969587835134,
+              "0.75": 0.19361344537815128,
+              "0.95": 0.3805042016806722
+            },
+            "mae_weeks": 51,
+            "mean_rank_ic": 0.048042118808307645,
+            "mean_weekly_mae": 0.04530746916004434,
+            "mean_weekly_mse": 0.004693641196916303,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.2313770676699604
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2021,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.43231692677070827,
+              "0.25": -0.18956382553021212,
+              "0.5": 0.008723489395758304,
+              "0.75": 0.14303321328531413,
+              "0.95": 0.49571828731492595
+            },
+            "mae_weeks": 51,
+            "mean_rank_ic": -0.004239185870426603,
+            "mean_weekly_mae": 0.028655733580994394,
+            "mean_weekly_mse": 0.0015823489645530064,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.26550594991257837
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2022,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.46889155662264903,
+              "0.25": -0.18178471388555423,
+              "0.5": -0.037438975590236095,
+              "0.75": 0.16396958783513407,
+              "0.95": 0.4406082432973189
+            },
+            "mae_weeks": 51,
+            "mean_rank_ic": -0.012739527183422387,
+            "mean_weekly_mae": 0.03722500002068631,
+            "mean_weekly_mse": 0.0025450087113905308,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.2780552388034372
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2023,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.30050420168067227,
+              "0.25": -0.1529731892757103,
+              "0.5": 0.0010404161664665868,
+              "0.75": 0.10500200080032013,
+              "0.95": 0.30276110444177673
+            },
+            "mae_weeks": 51,
+            "mean_rank_ic": -0.007859143657462986,
+            "mean_weekly_mae": 0.028048648351462275,
+            "mean_weekly_mse": 0.0014257505083864453,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.18560509613749698
+          }
+        ],
+        "constant_prediction_seed_weeks": 0,
+        "constant_target_seed_weeks": 0,
+        "defined_rank_weeks": 204,
+        "expected_weeks": 208,
+        "ic_distribution": {
+          "0.05": -0.4125330132052821,
+          "0.25": -0.16041616646658663,
+          "0.5": 0.01019607843137255,
+          "0.75": 0.1666986794717887,
+          "0.95": 0.41059623849539795
+        },
+        "mae_weeks": 204,
+        "mean_rank_ic": 0.005801065524248917,
+        "mean_score_std": 1.1434138096265596,
+        "mean_weekly_mae": 0.03480921277829683,
+        "mean_weekly_mse": 0.0025616873453115714,
+        "mse_status_counts_by_seed_week": {
+          "no_available_labels": 12,
+          "ok": 612
+        },
+        "mse_weeks": 204,
+        "rank_ic_std": 0.24224753345432523,
+        "rank_status_counts_by_seed_week": {
+          "insufficient_labels": 12,
+          "ok": 612
+        },
+        "required_seed_count": 3,
+        "score_std_scope": "all_signal_eligible_rows_ddof0",
+        "seed_aggregation": "mean_of_seed_metrics_not_prediction_ensemble",
+        "source_missing_weeks": 0,
+        "specification": "E-PG"
+      },
+      {
+        "allowed_metrics": [
+          "rank_ic",
+          "mse",
+          "mae"
+        ],
+        "by_entry_year": [
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2020,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.28528211284513805,
+              "0.25": -0.13522208883553422,
+              "0.5": 0.07031612645058022,
+              "0.75": 0.1935174069627851,
+              "0.95": 0.3867627050820328
+            },
+            "mae_weeks": 51,
+            "mean_rank_ic": 0.04582570283015166,
+            "mean_weekly_mae": 0.04531910601030568,
+            "mean_weekly_mse": 0.00469504490034242,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.23479621861268551
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2021,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.4329731892757104,
+              "0.25": -0.18554621848739494,
+              "0.5": 0.005202080832332934,
+              "0.75": 0.14901960784313725,
+              "0.95": 0.49597438975590236
+            },
+            "mae_weeks": 51,
+            "mean_rank_ic": -0.002892764949116904,
+            "mean_weekly_mae": 0.028664818245352185,
+            "mean_weekly_mse": 0.0015831073038178808,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.2662192559182557
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2022,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.4703481392557023,
+              "0.25": -0.18769107643057223,
+              "0.5": -0.02719487795118047,
+              "0.75": 0.1656502601040416,
+              "0.95": 0.445250100040016
+            },
+            "mae_weeks": 51,
+            "mean_rank_ic": -0.013084135615030313,
+            "mean_weekly_mae": 0.03722528432810073,
+            "mean_weekly_mse": 0.0025450725333130216,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.2786522259885947
+          },
+          {
+            "defined_rank_weeks": 51,
+            "entry_year": 2023,
+            "expected_weeks": 52,
+            "ic_distribution": {
+              "0.05": -0.2975430172068827,
+              "0.25": -0.1496438575430172,
+              "0.5": 0.003761504601840736,
+              "0.75": 0.10543417366946778,
+              "0.95": 0.302312925170068
+            },
+            "mae_weeks": 51,
+            "mean_rank_ic": -0.007292956398245572,
+            "mean_weekly_mae": 0.028060086827057462,
+            "mean_weekly_mse": 0.0014261809437698077,
+            "mse_weeks": 51,
+            "rank_ic_std": 0.18394994269485207
+          }
+        ],
+        "constant_prediction_seed_weeks": 0,
+        "constant_target_seed_weeks": 0,
+        "defined_rank_weeks": 204,
+        "expected_weeks": 208,
+        "ic_distribution": {
+          "0.05": -0.41405362144857943,
+          "0.25": -0.1597919167667067,
+          "0.5": 0.009091636654661865,
+          "0.75": 0.16522609043617448,
+          "0.95": 0.4142024809923967
+        },
+        "mae_weeks": 204,
+        "mean_rank_ic": 0.005638961466939716,
+        "mean_score_std": 1.1516814493610688,
+        "mean_weekly_mae": 0.03481732385270402,
+        "mean_weekly_mse": 0.0025623514203107827,
+        "mse_status_counts_by_seed_week": {
+          "no_available_labels": 12,
+          "ok": 612
+        },
+        "mse_weeks": 204,
+        "rank_ic_std": 0.24299864452144285,
+        "rank_status_counts_by_seed_week": {
+          "insufficient_labels": 12,
+          "ok": 612
+        },
+        "required_seed_count": 3,
+        "score_std_scope": "all_signal_eligible_rows_ddof0",
+        "seed_aggregation": "mean_of_seed_metrics_not_prediction_ensemble",
+        "source_missing_weeks": 0,
+        "specification": "E-SPSA"
+      }
+    ]
+  }
+}

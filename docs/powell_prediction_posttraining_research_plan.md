@@ -8,7 +8,7 @@
 **建议 GitHub 路径：** `docs/powell_prediction_posttraining_research_plan.md`  
 **文档性质：** Ridge / LightGBM 项目的探索性研究扩展协议。E 已纳入当前研究的必做范围；探索性表示效果未知，不表示可免除工作包。[提交版一页 proposal](proposal_bilingual.md)保留当时有条件尝试的表述，本文不追改历史提交版。
 
-**实施状态：** 阶段 4 与 E 已完成开发、技术审查并合入 main；E 的历史合成诊断和六本 Notebook 证据保留在[审核清单](stage_e_review_checklist.md)。阶段 5 的共同评价和配对区间已实现并合入 main，见[完整计划](stage_5_development_plan.md)及[技术指南](evaluation_guide.md)；05/08 入口与统计接口同步为 main；阶段 6 的回测和 06 本也已完成技术审查并合入 main，当前九本Notebook默认main，新增验证按实际版本登记。真实股票实验尚未运行，登记设置不是已经验证有效的最优设置；阶段7联合冻结/测试和复现入口已合入main，详见[计划](stage_7_development_plan.md)。
+**实施状态：** 阶段 4 与 E 已完成开发、技术审查并合入 main；E 的历史合成诊断和六本 Notebook 证据保留在[审核清单](stage_e_review_checklist.md)。阶段 5 的共同评价和配对区间已实现并合入 main，见[完整计划](stage_5_development_plan.md)及[技术指南](evaluation_guide.md)；05/08 入口与统计接口同步为 main；阶段 6 的回测和 06 本也已完成技术审查并合入 main，当前九本Notebook默认main，新增验证按实际版本登记。真实云端实验 `stock-ranking-02` 已完成 E 开发、最终拟合及受控测试，见[结果索引](../results/stock-ranking-02/README.md)；本地独立重训尚未提供，登记设置和运行完成本身不证明后训练有效；阶段7联合冻结/测试和复现入口已合入main，详见[计划](stage_7_development_plan.md)。
 
 > 研究目标：以监督学习模型为初始化，将预测值或股票评分视为决策输出，按照 Powell 的框架定义状态、反馈与目标，再通过随机优化或策略梯度，直接更新预测模型的内部参数，并检验样本外预测与排序表现是否改善。
 
@@ -489,7 +489,7 @@ $$
 
 候选须覆盖全部四折及三个开发种子，每折至少一个共同可评价周；不能省略失败 fold/seed。较晚 checkpoint 失败不抹去此前已经完整保存、且全部必要 fold/seed 都有效的预定节点；失败后不得新造提前停止候选。最终种子失败保留失败，不补抽 seed 或把四个成功结果冒充五个。
 
-配置选择完成后保存开发选择清单，包括数据及股票池哈希、分区、特征、候选总数、最终参数、checkpoint、种子、代码 commit、依赖和评估规则。阶段 7 仍需将主线与 E 联合冻结、核验测试接触记录并实现解封门控；当前保存选择清单不代表完成这一步。最终测试没有 early stopping、无再校准、无测试期参数更新。
+配置选择完成后保存开发选择清单，包括数据及股票池哈希、分区、特征、候选总数、最终参数、checkpoint、种子、代码 commit、依赖和评估规则。阶段 7 提供主线与 E 的联合冻结、测试接触记录核验及解封门控；单独保存开发选择清单不代表完成联合冻结。最终测试没有 early stopping、无再校准、无测试期参数更新。
 
 ## 11. 实现正确性与理论机制验证
 

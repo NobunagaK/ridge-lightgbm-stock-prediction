@@ -1,6 +1,6 @@
 # 17. 冻结、封存测试与独立复现：怎样让结论对应一条可核对的证据链
 
-配套：[07 Notebook](../../notebooks/07_freeze_reproduction.ipynb) · [工程与报告指南](../reproduction_report_guide.md) · [阶段7详细计划](../stage_7_development_plan.md)。阶段 7 工程与阶段 Notebook 已合入 main，检查证据按版本登记；真实行情开发训练、正式测试及云端/本地研究复现尚未执行。Notebook 的完整数据链使用合成行情，不产生市场有效性的证据。
+配套：[07 Notebook](../../notebooks/07_freeze_reproduction.ipynb) · [工程与报告指南](../reproduction_report_guide.md) · [阶段7详细计划](../stage_7_development_plan.md)。阶段 7 工程与阶段 Notebook 已合入 main，检查证据按版本登记；真实云端实验 `stock-ranking-02` 已完成开发训练、联合冻结、受控测试及报告素材，见[结果索引](../../results/stock-ranking-02/README.md)；本地独立重训与跨机器比较证据尚未提供。Notebook 的完整数据链使用合成行情，不产生市场有效性的证据。
 
 ## 17.1 先修知识与学习目标
 

@@ -1,6 +1,6 @@
 # 阶段7详细计划：联合冻结、封存测试、报告素材与独立复现
 
-阶段7工程、阶段 Notebook 与配套文档已合入main；原开发分支`feat/freeze-reproduction`及其检查记录保留为历史证据。阶段1—6及E的既有版本和检查记录保留；本轮工程、Notebook、完整测试、技术审查及合并分别登记，不能从代码存在推导真实实验已经完成。本阶段仅运行合成链路检查，不执行真实行情训练或测试获取。
+阶段7工程、阶段 Notebook 与配套文档已合入main；原开发分支`feat/freeze-reproduction`及其检查记录保留为历史证据。阶段1—6及E的既有版本和检查记录保留；本轮工程、Notebook、完整测试、技术审查及合并分别登记，不能从代码存在推导真实实验已经完成。阶段 7 工程交付时仅运行合成链路检查。2026-12-07 的真实云端实验 `stock-ranking-02` 已完成联合冻结、最终拟合、受控测试及报告素材，见[结果索引](../results/stock-ranking-02/README.md)；本地独立重训与比较证据尚未提供。
 
 配套四项交付：[07 Notebook](../notebooks/07_freeze_reproduction.ipynb)、[第17章深入讲义](learning/17_freeze_holdout_reproduction.md)、[工程与报告指南](reproduction_report_guide.md)、本详细计划。知识材料保留推导、手算、反例与迁移练习，不能由命令清单替代。
 
