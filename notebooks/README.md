@@ -12,7 +12,7 @@
 | [5 · 评价与不确定性](05_evaluation_uncertainty.ipynb) | 默认对人工固定预测计算统计；可选核验完整合成预测包 | 周度/年度/种子指标、共同周差值、分段区间与拒估原因、统计重放；默认零拟合 | [评价原理](../docs/learning/15_evaluation_uncertainty.md) · [技术指南](../docs/evaluation_guide.md) · [阶段计划](../docs/stage_5_development_plan.md) |
 | [6 · 回测与成本](06_backtest_costs.ipynb) | 从两股算例走到同源合成 OHLC、完整模型预测与账户 | 五类账户账本、含成本净值、缺价/缺评分边界、自融资及重放；前置训练成本另记 | [回测原理](../docs/learning/16_backtest_costs.md) · [工程指南](../docs/backtest_guide.md) · [阶段计划](../docs/stage_6_development_plan.md) |
 | [7 · 冻结、测试与复现](07_freeze_reproduction.ipynb) | 对同源合成行情实际执行冻结、最终拟合、绑定、测试和两轮重训 | 冻结/绑定/测试/报告包、T4 追溯、加载及独立重训比较；合成测试不提供市场确认结论 | [冻结与复现](../docs/learning/17_freeze_holdout_reproduction.md) · [工程指南](../docs/reproduction_report_guide.md) · [阶段计划](../docs/stage_7_development_plan.md) |
-| [总工作台](colab_workflow.ipynb) | 默认贯通合成数据至四折预处理；可选已有开发快照或显式下载，新第 12–13 节显式运行/复用真实开发验证 | 快照、面板、分区、工程/EDA ZIP；可选主线与 E 选择摘要及独立验证 ZIP | [工作台操作](../docs/learning/09_colab_workflow.md) |
+| [总工作台](colab_workflow.ipynb) | 默认贯通合成数据至四折预处理；可选已有开发快照或显式下载，第 12–13 节显式运行/复用真实开发验证；本轮可从头训练或恢复三 ZIP，在第 14 节评价，另显式开启冻结至报告 | 快照、面板、分区、工程/EDA ZIP；主线/E 验证 ZIP、开发统计与来源/覆盖摘要；显式开启后增加正式包与报告 | [工作台操作](../docs/learning/09_colab_workflow.md) |
 
 按 **1 → 2 → 3 → 4 → E → 5 → 6 → 7** 查看项目各阶段，再用总工作台对照共同的数据链。`08_powell_extension.ipynb` 是保留文件名，对应阶段 E，数字 08 不表示执行顺序。八本阶段 Notebook 均可独立启动，不必先运行其他本或准备真实股票快照；其中 4、6、7 会实际执行完整合成前置训练，开销明显不同于小型机制实验，详见下文。各次运行须保留代码版本、合成来源、实际执行范围与失败记录。
 
@@ -28,17 +28,18 @@
 - [Colab：阶段 5](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/05_evaluation_uncertainty.ipynb)
 - [Colab：阶段 6](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/06_backtest_costs.ipynb)
 - [Colab：阶段 7](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/07_freeze_reproduction.ipynb)
-- [Colab：总工作台](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb)
+- [Colab：总工作台稳定版](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb)
+- [Colab：本轮连续实验模板](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/feat/colab-one-run/notebooks/colab_workflow.ipynb)（`feat/colab-one-run`，尚未合并）
 
-总工作台第 1 节在 Colab 显示原生参数表单：`MODE` 下拉框提供 `synthetic` / `existing` / `download`，`ALLOW_DOWNLOAD` 和 `MOUNT_DRIVE` 是复选框，`EXISTING_SNAPSHOT` 是快照目录文本框。选好后先运行参数单元格；本地 Jupyter 则直接编辑相同的 Python 变量，布尔值写 `True` / `False`，不加引号。`REPO_REF` 保持 `main`，总工作台第 12–13 节使用同一入口。
+总工作台第 1 节在 Colab 显示原生参数表单：`MODE` 下拉框提供 `synthetic` / `existing` / `download`，`ALLOW_DOWNLOAD` 和 `MOUNT_DRIVE` 是复选框，`EXISTING_SNAPSHOT` 是快照目录文本框。选好后先运行参数单元格；本地 Jupyter 则直接编辑相同的 Python 变量，布尔值写 `True` / `False`，不加引号。稳定版 `REPO_REF` 保持 `main`。本轮连续实验模板另有 `WORKFLOW`、`EXPERIMENT_NAME`、`FINAL_ACTION`、`HOLDOUT_ACCESS_STATUS`、`ARCHIVE_RUN_ID` 及可编辑的 `REPO_REF` 表单；复核时把源码 ref 同样设为 `feat/colab-one-run`，不要只打开分支 Notebook 却运行旧 `main` 源码。
 
-首次处理真实行情且没有旧的 50 股开发快照时，选 `download`、勾选 `ALLOW_DOWNLOAD`、将 `EXISTING_SNAPSHOT` 留空；程序使用已冻结股票池获取 2015—2023 行情，不需要先自行下载上传。保留 `RUN_SYNTHETIC_VALIDATION = False`，按顺序运行到第 10 节，审计通过后核对并保存工程 ZIP 和运行摘要（包内为 `run/run_summary.json`）。`MOUNT_DRIVE` 只在需要读取或备份 Drive 时开启，未挂载也能从 Colab 文件列表保存 ZIP；真实训练和留出期测试不在这一步执行。[工作台完整操作](../docs/learning/09_colab_workflow.md)
+在标准流程中，首次处理真实行情且没有旧的 50 股开发快照时，选 `download`、勾选 `ALLOW_DOWNLOAD`、将 `EXISTING_SNAPSHOT` 留空；程序使用已冻结股票池获取 2015—2023 行情，不需要先自行下载上传。保留 `RUN_SYNTHETIC_VALIDATION = False`，按顺序运行到第 10 节，审计通过后核对并保存工程 ZIP 和运行摘要（包内为 `run/run_summary.json`）。`MOUNT_DRIVE` 只在需要读取或备份 Drive 时开启，未挂载也能从 Colab 文件列表保存 ZIP；真实训练和留出期测试不在这一步执行。[工作台完整操作](../docs/learning/09_colab_workflow.md)
 
 公开仓库首先匿名克隆；私有仓库需要读取权限。只有克隆失败且识别为认证问题时，才通过隐藏输入取得具有对应仓库 `Contents: Read` 权限的 token，并用临时 `GIT_ASKPASS` 重试；网络、TLS 或分支错误直接报告。若使用私有仓库，网页访问与运行时克隆的权限仍是两个环节；Google Drive 挂载则另需 Google 账号授权；仓库可见性变化不改变已有 Drive 备份及其权限。凭据不写入 URL、配置或输出。
 
 若 Colab 无法直接打开，可从 GitHub 下载 `.ipynb` 后上传 Colab。旧版本仍先要求 token 时，可按[手动匿名克隆办法](../docs/learning/09_colab_workflow.md#旧-notebook-仍要求-token-时)先取得源码。已有 checkout 可以通过 `REPO_PATH` 指定，也会自动从当前目录向上寻找；不会自动 pull、切换分支或覆盖本地修改。`EXPECTED_COMMIT` 可固定需要复核的完整 SHA。
 
-九本 Notebook 的克隆和 Colab 链接使用 `main`，包含 07 所需的冻结、测试与复现模块以及总工作台第 12–13 节的开发验证代码。05 和 08 第 17 步调用同一套阶段 5 统计接口。复现实验时，可用 `REPO_PATH` 指定已有 checkout，并用 `EXPECTED_COMMIT` 核对版本。已有 checkout 不会自动更新或切换。复核未合并的修复时，先从待审分支取得 Notebook；新克隆填写对应 `REPO_REF` 与提交 SHA，已有 checkout 则用 `REPO_PATH` 和 `EXPECTED_COMMIT` 核对实际版本。默认 `main` 入口保持稳定，不能把它的结果当作未合并分支的验收。
+九本 Notebook 的稳定克隆与 Colab 入口使用 `main`，本轮新增连续实验流程仍在 `feat/colab-one-run`，尚未合并。稳定版包含 07 所需的冻结、测试与复现模块以及总工作台第 12–13 节的开发验证代码。05 和 08 第 17 步调用同一套阶段 5 统计接口。复现实验时，可用 `REPO_PATH` 指定已有 checkout，并用 `EXPECTED_COMMIT` 核对版本。已有 checkout 不会自动更新或切换。复核未合并的修复时，先从待审分支取得 Notebook；新克隆填写对应 `REPO_REF` 与提交 SHA，已有 checkout 则用 `REPO_PATH` 和 `EXPECTED_COMMIT` 核对实际版本。新工作台若发现已有 checkout 缺少所需新接口，会按表单中的 `REPO_REF` 另取独立源码目录，保留旧 checkout；仍不满足接口要求则明确停止。默认 `main` 入口保持稳定，不能把它的结果当作未合并分支的验收。
 
 本地 Jupyter 使用项目 `.venv` **之外**的独立内核。共享启动代码检查解释器边界后，用 uv 0.13.6 和 `uv.lock` 建立项目 Python 3.12 环境；每个 `lab.run(...)` 在这个环境的独立子进程中计算。内核只负责控制、表格和 Matplotlib 绘图；首次克隆/安装可能联网，合成计算不请求行情。Colab 通常自带 Matplotlib，本地内核缺少时可在独立内核运行 `%pip install matplotlib`。阶段 7 的正式报告入口也需要绘图，因此项目锁文件另行固定了 Matplotlib；内核的显示依赖与项目的报告渲染依赖仍分别记录，不能依赖另一环境偶然装有软件包。
 
@@ -70,15 +71,33 @@
 
 - 第 12 节：核验真实开发快照、面板与四折输入，再按 `MAINLINE_ACTION = "off" / "run" / "reuse"` 跳过、执行或核验复用主线验证。
 - 第 13 节：按 `POSTTRAINING_ACTION = "off" / "run" / "reuse"` 跳过、执行完整 E 开发验证或核验复用，展示选择配置/预算，并保存独立 ZIP。
-- 两项均默认 `off`，不改变第 1–11 节的默认合成路径；第 9 节 `RUN_SYNTHETIC_VALIDATION` 仍仅用于合成检查。第 12–13 节不使用教学预算、不接受合成/未知来源，不访问留出期。
+- `WORKFLOW="standard"` 保留以上手动流程，两项均默认 `off`，不改变第 1–11 节的默认合成路径；第 9 节 `RUN_SYNTHETIC_VALIDATION` 仍仅用于合成检查。第 12–13 节不使用教学预算、不接受合成/未知来源，不访问留出期。
 
 已有工程归档时，解压原 ZIP，完成第 1–4 节，令 `VALIDATION_INPUT_ROOT` 指向含 `snapshot/`、`panel/`、`folds/` 的目录，再直接运行第 12–13 节。这一显式输入只覆盖新增两节，不受 `MODE` 的合成/下载选择替代，也不重跑数据获取。结果复用路径必须直接含 `manifest.json`：主线通常为 `mainline_validation/<run-id>/`，E 为 `posttraining_validation/<run-id>/`。原工程 ZIP 与结果 ZIP 分别保管；核验会比较原输入身份，重新构建同数值的新包也不能自动冒充旧清单。
 
 每一步验证完成并核验通过后都生成该步骤的 ZIP；`MOUNT_DRIVE=True` 时复制到已挂载 Drive，否则保留本地归档并打印位置。E 训练期间的原子检查点在本地，不是实时 Drive 备份。同一会话中断后保留 `RUN_DIR`，重跑第 13 节的 `run` 可按原源码、输入和环境检查后恢复；重启运行时后只有已另存完整一致的部分运行目录才有恢复基础。`reuse` 面向已完成包，不代替中断恢复。完整步骤见[第 9 章 §9.13](../docs/learning/09_colab_workflow.md#913-可选真实开发验证第-1213-节)。
 
+## 总工作台自动恢复与第 14 节：开发统计
+
+已保存原工程、主线验证和 E 验证三个 ZIP 时，打开[本轮模板](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/feat/colab-one-run/notebooks/colab_workflow.ipynb)，将 `REPO_REF="feat/colab-one-run"`、`WORKFLOW="restore_and_evaluate"`，并填写 `DRIVE_BACKUP_DIR`。完成 Drive 授权后可顺序运行：自动识别和恢复三包，第 5–11 节跳过，第 12/13 节只做已有结果核验复用，第 14 节自动调用阶段 5。这条恢复路线不下载行情、不重建输入、不重复开发训练；只有另行设置 `FINAL_ACTION` 和接触声明才进入后续正式流程。`standard` 仍可按原步骤创建数据或显式训练。
+
+扫描只检查 `DRIVE_BACKUP_DIR` 顶层及 `experiments/<name>/` 顶层的ZIP，兼容旧运行归档与新分步归档；不会递归进入正式留出产物或检查点目录。`ARCHIVE_RUN_ID` 指原工程的运行编号；只有一组完整同源候选时可留空，多组时必须明确指定，不能用“最新文件”替代选择。匹配仍需原快照、面板及分区来源核验；缺失、损坏或冲突会停止，不转为自动训练。
+
+输出包括主线 `L3−R3`、E 的 H1/H2、完整日历覆盖、无效原因与来源诊断，以及 `summary.json` / `summary.md`。核验和统计产物另行归档，较早的第 10 节摘要不回写。绝对 IC 偏低时先检查来源与覆盖，再比较同周差值、年度和种子；这些选参后开发统计仍为 `development_validation`，不产生正式测试结论。细节见[第 9 章 §9.14](../docs/learning/09_colab_workflow.md#914-从三个-zip-自动恢复并评价开发结果)。模板/合成核验与用户私人 Drive 包的实际运行分别留证，本轮不宣称已核验私人数据。
+
+## 连续实验：从头训练、持久化与正式入口
+
+同一[开发分支模板](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/feat/colab-one-run/notebooks/colab_workflow.ipynb)的 `WORKFLOW="train_and_evaluate"` 从真实开发数据走到主线/E开发训练及第14节评价。选中该预设即按2015—2023下载开发数据，不再要求单独勾选 `ALLOW_DOWNLOAD`；`MODE="existing"` 是复用已保存完整原始快照的分支，必须填写 `EXISTING_SNAPSHOT`。默认 `standard` 仍为合成流程；不能把新预设误解成合成演示。
+
+两种连续路线均在 Colab 请求挂载 Drive，并先显示 **`DRIVE_BACKUP_DIR/experiments/<EXPERIMENT_NAME>/`**。`EXPERIMENT_NAME` 默认 `stock-ranking-01`；新名字用于独立实验，同名用于读取原进度、核验完成包和继续可恢复步骤。固定目录中的 **`运行索引.md`** 和 `experiment.json` 持续登记数据、验证、统计与正式包/报告路径；旧工程、EDA和两份验证ZIP不改写。Drive网页登录授权由本人完成，程序不能预先替用户同意。
+
+`FINAL_ACTION="off"` 默认停在开发阶段。明确选 `freeze_fit_test_report` 时，还须把 `HOLDOUT_ACCESS_STATUS` 从 `choose` 改为 `untouched`、`unknown` 或 `accessed_exploratory`。正式流程在与原开发执行版本一致的独立环境中，先在 `RUN_DIR/development_backtests/` 自动保存开发折0/10/25bp成本回测，再按联合冻结→主线/E最终拟合→绑定→留出获取→测试与核验→报告与核验执行。恢复已有开发验证包不等于省略冻结后的最终拟合；同名接续也不能重置测试接触；未知或已经接触不能填写 `untouched`。已有完整留出快照可填 `HOLDOUT_SNAPSHOT`；为空只在明确开启正式流程、冻结并绑定后受控获取。主线开发或最终拟合的中断包，经来源/状态核验后可用 `RESTART_INCOMPLETE_FIT=True` 显式重启并保留旧尝试；这是重新计算，E开发仍用原checkpoint恢复。部分步骤若缺一致检查点或身份不符会停止，不能把重跑所有单元格当成无条件从头重试。
+
+完整参数、版本和失败处理见[工作台 §9.15](../docs/learning/09_colab_workflow.md#915-从头训练固定目录与可选正式流程)，研究边界见[阶段7指南](../docs/reproduction_report_guide.md)。当前开发验收使用离线输入；不宣称本轮已执行真实训练、浏览器授权、私人归档核验或真实留出流程。
+
 ## 中间结果与下载
 
-每次启动创建独立目录 `data/teaching_runs/<time>-<stage>-<id>/`，步骤重复执行会保留新的 JSON，而不是覆盖旧结果。图表同时保存 PNG/PDF；合成水印按实际轴标题、图例等内容的边界放在下方，留出 10 pt 间距。末尾 `lab.export(download=False)` 打包本次步骤结果、图表、会话信息及文件哈希清单；阶段 4 还留存本会话产生的合成验证和模型工程产物，不打包整个仓库、凭据、环境或外部缓存。具体归档内容以 ZIP 清单为准。
+八本阶段 Notebook 的每次启动创建独立目录 `data/teaching_runs/<time>-<stage>-<id>/`，步骤重复执行会保留新的 JSON，而不是覆盖旧结果。图表同时保存 PNG/PDF；合成水印按实际轴标题、图例等内容的边界放在下方，留出 10 pt 间距。末尾 `lab.export(download=False)` 打包本次步骤结果、图表、会话信息及文件哈希清单；阶段 4 还留存本会话产生的合成验证和模型工程产物，不打包整个仓库、凭据、环境或外部缓存。具体归档内容以 ZIP 清单为准。
 
 末格 `DOWNLOAD_ZIP = False` 默认只保存归档；在 Colab 改为 `True` 会通过 `google.colab.files.download` 请求浏览器下载，也可以直接调用 `lab.export(download=True)`。该选项只接受真正的布尔值，字符串 `"False"` 会在写归档前报错。非 Colab 或下载请求异常时，已生成的 ZIP 不丢失，仍返回路径并提示手动保存；请求成功也需确认浏览器实际落盘。Colab 不再显示无法可靠下载的绝对路径 `FileLink`，仍可从左侧文件列表保存。
 
