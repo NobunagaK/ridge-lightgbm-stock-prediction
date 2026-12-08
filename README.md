@@ -115,20 +115,11 @@ uv run --frozen python main.py verify-posttraining --run "E_VALIDATION_DIR"
 
 总工作台可代为准备数据、面板和 folds。Colab 参数表单中，已有完整快照选 `MODE = "existing"` 并填写 `EXISTING_SNAPSHOT`；首次处理真实行情而没有旧快照时，选 `download` 并勾选 `ALLOW_DOWNLOAD`，无需自行下载再上传。打印的目录可交给上述相同 CLI。Colab 启动单元安装依赖；公开仓库匿名克隆；私有仓库需要对应的读取权限。本地 Jupyter 使用保留 `.git` 的 checkout 和独立于项目 `.venv` 的内核，直接编辑 Python 参数值。[Notebook 启动说明](notebooks/README.md#在-colab-或本地打开)
 
-## 作业交付与进度
+## 提案与报告
 
-原任务书按六项分别评分，提案、技术正确性、实验、结果分析、报告和展示各占 5/30；原文将展示写为海报，后续展示形式见下述 Canvas 通知。原任务书描述了 2–3 人组队的提交流程。本项目在 Canvas 登记为个人组 `CS5487_Individual`。报告须说明各成员的实际贡献，使用第三方代码须标明出处。详细要求及周次见[作业任务书 §1.2](docs/PA-3-courseproject.pdf)。Canvas 已将展示更新为 5 分钟录屏，具体提交要求和文件见下表与[报告指南](docs/reproduction_report_guide.md)。
+| 研究提案 | 已有[一页英文提案](docs/CS5487_Proposal.pdf)及[中文说明](docs/proposal_bilingual.md)。 |
+| 项目报告 | [Canvas 提交版英文报告（9 页）](docs/submission/report.pdf) · [精简版 LaTeX](docs/submission/report.tex) · [详细英文报告（17 页）](docs/submission/report_full.pdf) · [详版 LaTeX](docs/submission/report_full.tex)。两版均包含模型与参数比较、Powell 后训练对照、成本和成败案例。 |
 
-| 交付物 | 作业要求 | 本项目的材料与待办 |
-| --- | --- | --- |
-| 研究提案 | 第 10 周周五，至多一页，说明问题、方法、数据、评价和成功标准 | 已有[一页英文提案](docs/CS5487_Proposal.pdf)及[中文说明](docs/proposal_bilingual.md)。 |
-| 项目报告 | 第 14 周周日，至少 4 页，建议控制在 8 页以内。涵盖引言、方法、实验设置、结果与分析 | [Canvas 提交版英文报告（9 页）](docs/submission/report.pdf) · [精简版 LaTeX](docs/submission/report.tex) · [详细英文报告（17 页）](docs/submission/report_full.pdf) · [详版 LaTeX](docs/submission/report_full.tex)。两版均包含模型与参数比较、Powell 后训练对照、成本和成败案例。 |
-| 展示 | Canvas 要求第 14 周周五提交 5 分钟内的录屏，开摄像头，标题用 `Group X: Y` | [最终 PPT](docs/submission/spotlight.pptx) · [Mac 原生 Keynote 包](docs/submission/spotlight_keynote_mac.zip) · [六张幻灯片同页 PDF](docs/submission/spotlight_handout.pdf) · [单页英文讲稿 PDF](docs/submission/spotlight_script_one_page.pdf)。另有[逐页 PDF](docs/submission/spotlight.pdf)和[录制说明](docs/submission/spotlight_script.md)。 |
-| 源码 | 第 14 周周日，与报告一并提交 | [研究代码](src/stockrank)、[阶段 Notebook](notebooks/README.md) 和[离线测试](tests)可供复核。 |
-
-**当前进度。** `stock-ranking-02` 已在 Colab 完成主线与阶段 E 的开发验证、联合冻结、最终拟合、2024–2025 年留出测试和报告素材导出。云端运行记录对应提交 `03a53d9`。本次交付覆盖一个留出期，跨机器独立重训尚无结果。书面报告、幻灯片及讲稿已定稿。录制视频与 Canvas 提交情况以作者的实际记录为准。[实验结果与文件索引](results/stock-ranking-02/README.md) · [本次使用的代码](https://github.com/NobunagaK/ridge-lightgbm-stock-prediction/tree/03a53d9d08b0c165b73c91221f2d46119654e3a0)
-
-2026-11-13 的面板审计和早先保留输出的 Colab 开发验证属于其他运行。本次结果页绑定本次冻结的快照和模型选择。阶段规格、运行方法与原理另见[实施路线](docs/implementation_roadmap.md)、[正式运行指南](docs/reproduction_report_guide.md)和[阶段交付计划](docs/stage_delivery_plan.md)。
 
 ## 开发环境
 
