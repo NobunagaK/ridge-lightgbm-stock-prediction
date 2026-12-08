@@ -1,0 +1,22 @@
+% Readable Chinese, long identifiers, equations and source-code listings.
+\XeTeXlinebreaklocale "zh"
+\XeTeXlinebreakskip=0pt plus 1pt
+\usepackage{fvextra}
+\usepackage{adjustbox}
+\usepackage{xurl}
+\usepackage{etoolbox}
+\usepackage{ucharclasses}
+\newfontfamily\supplementfont{DejaVu Sans}
+\newfontfamily\cjkmonofont{Noto Sans Mono CJK SC}
+\setTransitionsFor{PhoneticExtensions}{\begingroup\supplementfont}{\endgroup}
+\setTransitionsFor{SuperscriptsAndSubscripts}{\begingroup\supplementfont}{\endgroup}
+\providecommand{\lt}{<}
+\providecommand{\gt}{>}
+\fvset{fontsize=\small,baselinestretch=1.08,breaklines=true,breakanywhere=true,
+  numbersep=5pt,xleftmargin=13pt,tabsize=4,breaksymbolleft={}}
+\AtBeginEnvironment{longtable}{\small\renewcommand{\arraystretch}{1.18}}
+\setlength{\emergencystretch}{3em}
+\sloppy
+\setlength{\parskip}{5pt}
+\setlength{\parindent}{0pt}
+\raggedbottom
