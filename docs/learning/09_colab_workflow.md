@@ -39,7 +39,7 @@ Notebook 通过子进程调用项目虚拟环境中的 Python，避免依赖 Col
 
 审计及处理通过后，第 10 节会打印 ZIP 路径和 `run_summary.json` 路径；检查摘要中的 `synthetic = false`、`models_trained = false`、`holdout_accessed = false`，再保存 ZIP（其中包含 `run/run_summary.json`）。默认不自动触发浏览器下载，可从 Colab 文件列表保存，或设置 `DOWNLOAD_ZIP = True`。下载失败或审计未通过时，先检查该步骤的记录，不跳过错误生成成功摘要。
 
-总工作台稳定版及新模板的源码表单默认 `REPO_REF = "main"`，与[Colab 直达入口](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb)一致；E 来源守卫已随工程合入主干。九本 Notebook 的稳定入口使用 `main`，含第 12–13 节。连续实验流程也使用同一 `main` 模板与 `REPO_REF="main"`；只换 Notebook 链接不等于更新已有 checkout 中的源码。入口见 [Notebook 导航](../../notebooks/README.md)。已有 checkout 不自动更新或切换；新工作台遇到缺少所需接口的旧源码时，按 `REPO_REF` 获取独立源码目录，保留旧目录，若仍缺接口则停止。核对打印的实际 commit，可用 `EXPECTED_COMMIT` 锁定；运行前核对所用版本是否包含对应接口与阶段步骤。
+总工作台稳定版及新模板的源码表单默认 `REPO_REF = "main"`，与[Colab 直达入口](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb)一致；E 来源守卫已随工程合入主干。总工作台第 12–13 节提供真实开发验证的显式入口。连续实验流程也使用同一 `main` 模板与 `REPO_REF="main"`；只换 Notebook 链接不等于更新已有 checkout 中的源码。入口见 [Notebook 导航](../../notebooks/README.md)。已有 checkout 不自动更新或切换；新工作台遇到缺少所需接口的旧源码时，按 `REPO_REF` 获取独立源码目录，保留旧目录，若仍缺接口则停止。核对打印的实际 commit，可用 `EXPECTED_COMMIT` 锁定；运行前核对所用版本是否包含对应接口与阶段步骤。
 
 本地已有 checkout 时可以复用，不需要先上传整个仓库。公开仓库首先匿名克隆；私有仓库需要对应的读取权限。只有克隆失败且识别为认证问题时，才显示隐藏输入提示，使用对应仓库 `Contents: Read` 的只读凭据重试；网络、TLS 或分支错误不会触发 token 提示。若使用私有仓库，页面访问与运行时克隆仍各自需要权限，其他环境的认证不会自动传入 Colab。凭据不写入代码单元格、仓库 URL 或文件。
 
@@ -151,7 +151,7 @@ REPO_PATH = "/content/ridge-lightgbm-stock-prediction"
 
 某个候选训练完成不一定有效：任一共同评价周全常数预测，或某一fold失败，会使该候选不可选。如果某规格没有有效候选，状态为failed；不能只看跑到了192/192就声称研究成功。时间、缺失、等周平均和平局规则见[第4章](04_models.md)与[第5章](05_evaluation_backtest.md)。合成指标仅验证执行与计算，不用于判断哪个模型在市场上更好。
 
-阶段1—7及E已合入 `main`，历史发布记录保留；九本 Notebook 及第 12–13 节的稳定入口使用 `main`，参数见第9.13节。恢复、训练及可选正式流程已纳入 `main`，见第9.14—9.15节。05/08 需包含阶段5统计接口，06需包含阶段6回测接口。已有 checkout 不会自动 pull 或切换；使用新版本先核对代码，必要时重启内核，并核对实际 commit。
+阶段1—7及E已合入 `main`，历史发布记录保留；总工作台及第 12–13 节的稳定入口使用 `main`，参数见第9.13节。恢复、训练及可选正式流程已纳入 `main`，见第9.14—9.15节。05/08 需包含阶段5统计接口，06需包含阶段6回测接口。已有 checkout 不会自动 pull 或切换；使用新版本先核对代码，必要时重启内核，并核对实际 commit。
 
 ## 9.9 用四组 EDA 图检查数据与预处理
 
@@ -203,7 +203,7 @@ $$
 
 [阶段 4 最终拟合与持久化](../../notebooks/04_final_fit_persistence.ipynb)在独立合成会话中进一步贯通实际的 192 次开发验证与六模型最终拟合，展示三组预处理、B0/B1、同进程与新进程恢复、错列/损坏/版本反例，以及八规格统一预测包和导出。阶段 4 Notebook 为核对正式交接入口而执行完整的小型合成搜索；阶段 3 Notebook 的完整搜索部分只列计划。运行阶段 4 Notebook 不要求先运行前三阶段，也不读取真实股票或测试期行情。缓存只在同一会话内复用，重复运行拟合单元会先核验产物再读取，不悄悄再次搜索。深入学习见[第 13 章](13_final_fit_persistence.md)。
 
-阶段 4 在 `feat/final-fit-persistence` 开发，以 `2991bf1` 合入 main；E 随后在 `feat/powell-extension` 完成开发并合并。[05 评价 Notebook](../../notebooks/05_evaluation_uncertainty.ipynb)、接入统计接口后的08和[阶段 6 Notebook（06）](../../notebooks/06_backtest_costs.ipynb)均使用 `main`；阶段7的07也已合入main；当前九本的默认值和Colab链接见[Notebook 导航](../../notebooks/README.md)。旧分支名与当时证据保留；新增阶段步骤不能借用旧版本运行结果。
+阶段 4 在 `feat/final-fit-persistence` 开发，以 `2991bf1` 合入 main；E 随后在 `feat/powell-extension` 完成开发并合并。[05 评价 Notebook](../../notebooks/05_evaluation_uncertainty.ipynb)、接入统计接口后的08和[阶段 6 Notebook（06）](../../notebooks/06_backtest_costs.ipynb)均使用 `main`；阶段7的07也已合入main；各阶段当前默认值和 Colab 链接见[Notebook 导航](../../notebooks/README.md)。旧分支名与当时证据保留；新增阶段步骤不能借用旧版本运行结果。
 
 每次会话在 `data/teaching_runs/` 建立新目录，每步保存独立结果，`lab.figure` 保存带合成标记的 PNG/PDF，`lab.export()` 打包当次 JSON、图表、来源及文件哈希。ZIP 和 notebook 文件需要分别保存。已有 checkout 不自动更新；更换代码目录或计算源码后重新启动内核，避免混合版本。具体操作、Colab 链接与依赖说明见[Notebook 导航](../../notebooks/README.md)。
 
@@ -211,7 +211,7 @@ $$
 
 ## 9.11 阶段6：从同源价格到交易账本
 
-[06_backtest_costs.ipynb](../../notebooks/06_backtest_costs.ipynb)配套[第16章](16_backtest_costs.md)、[工程指南](../backtest_guide.md)与[详细计划](../stage_6_development_plan.md)，九本入口和ref使用`main`，工作台开发验证参数见第9.13节，见[Notebook导航](../../notebooks/README.md)。十三步从两股账本、成本根和缺报价反例，逐步连接主线/E完整回测、日频指标、搬迁重放及导出。
+[06_backtest_costs.ipynb](../../notebooks/06_backtest_costs.ipynb)配套[第16章](16_backtest_costs.md)、[工程指南](../backtest_guide.md)与[详细计划](../stage_6_development_plan.md)，阶段 6 的稳定入口和 ref 使用 `main`，工作台开发验证参数见第9.13节，见[Notebook导航](../../notebooks/README.md)。十三步从两股账本、成本根和缺报价反例，逐步连接主线/E完整回测、日频指标、搬迁重放及导出。
 
 它不要求先运行总工作台，但首次`synthetic_inputs`会生成同源人工OHLCV，实际运行主线192+6和E完整缩预算教学网格及最终预测器。来源与标签不是手工填写的假包；前置合成训练耗时独立记录，后续单元核验缓存复用。回测引擎只使用固定评分和绑定日频快照，不重新fit。
 

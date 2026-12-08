@@ -9,7 +9,7 @@ import sys
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--lesson", choices=("stage1", "stage2", "stage3", "stage4", "stage5", "stage6", "stage7", "stage_e"), required=True)
+    parser.add_argument("--lesson", choices=("stage0", "stage1", "stage2", "stage3", "stage4", "stage5", "stage6", "stage7", "stage_e"), required=True)
     parser.add_argument("--step", required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)

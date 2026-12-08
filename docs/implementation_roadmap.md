@@ -10,11 +10,11 @@
 
 PR #1 交付 Python 工程与锁定依赖、小样本数据下载、固定快照及完整性检查、行情审计、交易日历和标签基础函数，以及学习文档和一页 proposal。三只股票的 2020 年数据已经取得并检查；原书、行情、虚拟环境和模型中间产物不进入 Git。
 
-PR #2 已交付学习 PDF 并合并。PR #3 实现股票池与面板，随后阶段 2—4 交付分区、预处理、固定开发验证、最终拟合、持久化和 B0/B1。必做 E 的工程、阶段 Notebook、配套文档与技术审查已完成，代码已合入 main；其历史合成证据见[审核清单](stage_e_review_checklist.md)。阶段 5 的固定预测评价、配对统计、阶段 Notebook 与配套文档已交付并合入 main，详见[阶段 5 完整计划](stage_5_development_plan.md)。阶段 6 的组合账本、成本回测、阶段 Notebook 与配套文档已完成开发、技术审查并合入 main，详见[完整计划](stage_6_development_plan.md)；阶段7联合冻结/测试门控与复现比较已合入main。2026-12-07，真实 Colab 实验 `stock-ranking-02` 已完成主线与 E 开发验证、联合冻结、最终拟合、受控测试及报告素材生成，见[结果与证据索引](../results/stock-ranking-02/README.md)。课程材料已完成，展示录制已经确认；材料入口与录制记录统一见[报告指南 §11.4](reproduction_report_guide.md#114-展示与正式提交)。Canvas 提交尚未确认，本地独立重训与云端结果比较尚无结果；复现时须取得同一版本、数据及冻结产物。新数据版本的登记方法见[数据恢复与新版本](learning/02_data_and_cleaning.md#29-恢复旧快照与建立新数据版本)。
+PR #2 已交付学习 PDF 并合并。PR #3 实现股票池与面板，随后阶段 2—4 交付分区、预处理、固定开发验证、最终拟合、持久化和 B0/B1。必做 E 的工程、阶段 Notebook、配套文档与技术审查已完成，代码已合入 main；其历史合成证据见[审核清单](stage_e_review_checklist.md)。阶段 5 的固定预测评价、配对统计、阶段 Notebook 与配套文档已交付并合入 main，详见[阶段 5 完整计划](stage_5_development_plan.md)。阶段 6 的组合账本、成本回测、阶段 Notebook 与配套文档已完成开发、技术审查并合入 main，详见[完整计划](stage_6_development_plan.md)；阶段7联合冻结/测试门控与复现比较已合入main。2026-12-07，真实 Colab 实验 `stock-ranking-02` 已完成主线与 E 开发验证、联合冻结、最终拟合、受控测试及报告素材生成，见[结果与证据索引](../results/stock-ranking-02/README.md)。课程材料已完成，展示录制已经确认；材料入口与录制记录统一见[报告指南 §11.4](reproduction_report_guide.md#114-展示与正式提交)。作者已确认项目提交。本地独立重训与云端结果比较尚无结果；复现时须取得同一版本、数据及冻结产物。新数据版本的登记方法见[数据恢复与新版本](learning/02_data_and_cleaning.md#29-恢复旧快照与建立新数据版本)。
 
 接续已有运行时先恢复并核验原工程与验证归档；若另开实验从头训练，使用新实验名并保留旧结果，不用新下载版本覆盖旧证据。已知测试接触沿用原记录，不能因新目录重新声明未接触。
 
-阶段 4 已以 `2991bf1` 合入 main，E 与阶段 5—6 也已完成开发并合并；实际提交、检查及 CI 见开发记录。01—08与总工作台共九本Notebook及连续运行扩展的当前入口均使用 [main](https://github.com/NobunagaK/ridge-lightgbm-stock-prediction/tree/main)。连续运行扩展的原开发分支 `feat/colab-one-run` 保留为历史引用。阶段 6 原开发分支 `feat/backtest-costs` 及其检查记录保留为历史证据。
+阶段 4 已以 `2991bf1` 合入 main，E 与阶段 5—6 也已完成开发并合并；实际提交、检查及 CI 见开发记录。后续自学从[阶段 0 工程基础](../notebooks/00_engineering.ipynb)开始，九本阶段 Notebook 与总工作台的链接见[阶段导航](../notebooks/README.md)。连续运行扩展的原开发分支 `feat/colab-one-run` 保留为历史引用。阶段 6 原开发分支 `feat/backtest-costs` 及其检查记录保留为历史证据。
 
 另提供 [Colab / Jupyter notebook](../notebooks/colab_workflow.ipynb) 作为数据准备与阶段衔接入口，默认用合成数据演示到四折预处理，可查看固定任务计划；第 12、13 节可分别运行真实开发验证，或从保存的包中恢复并核验。本轮另接入固定Drive目录的训练/恢复、开发统计与显式正式流程，范围及验证边界见第6.4节。
 
@@ -193,7 +193,7 @@ E 在 `feat/powell-extension` 完成开发与技术审查，随后合入 main；
 
 阶段 6 已交付核验来源适配、信号排名、扣费后目标权重、自融资账本、独立账户和可重放回测包，经技术审查后合入 main。主线固定 R3/L3/B1/B2 主表及特征消融附录，全部 0/10/25 bp；E 按每 seed 独立计算和汇总。缺少必要信号/评分是无效账户，完整截面不足 40 股才按协议转现金；新仓缺开盘留现金不补选，持仓不能估值则保留失败而不发布全期成绩。开发验证四折独立，开发最终预测单段，最后合法退出开盘清仓，CAGR 按实际日数/365.25。
 
-四类交付分别为[详细计划](stage_6_development_plan.md)、[第 16 章](learning/16_backtest_costs.md)、[技术指南](backtest_guide.md)与[06 Notebook](../notebooks/06_backtest_costs.ipynb)。06 可独立生成合法合成来源；该准备过程会真实执行合成模型拟合，回测本身不拟合。九本Notebook的稳定默认入口为main，包含06和07；本轮工作台扩展使用第6.4节所列开发分支。实际代码、手算、合成/Notebook、CI 和技术审查证据分项登记，不能从已存在文件推断已通过验收。
+四类交付分别为[详细计划](stage_6_development_plan.md)、[第 16 章](learning/16_backtest_costs.md)、[技术指南](backtest_guide.md)与[06 Notebook](../notebooks/06_backtest_costs.ipynb)。06 可独立生成合法合成来源；该准备过程会真实执行合成模型拟合，回测本身不拟合。06 和 07 的稳定入口使用 main；工作台开发版本见第 6.4 节。实际代码、手算、合成/Notebook、CI 和技术审查证据分项登记，不能从已存在文件推断已通过验收。
 
 阶段 6 工程交付时只登记合成验收。此后 `stock-ranking-02` 已完成真实云端训练、回测与阶段 7 受控测试，结果见[实验索引](../results/stock-ranking-02/README.md)。本次结果登记不调整既定模型、后训练预算或统计协议。
 
@@ -202,6 +202,6 @@ E 在 `feat/powell-extension` 完成开发与技术审查，随后合入 main；
 
 [阶段7详细计划](stage_7_development_plan.md)与[工程指南](reproduction_report_guide.md)明确先开发选择、再联合固定规则、最终拟合与绑定，之后先登记访问再取得完整测试快照，固定推理、指标、账户和报告。原开发快照不覆盖；新2015—2025快照在统一调整尺度中构建测试特征并保留重叠审计。正式日历104周，2024/2025入场分别53/51，末完整退出2025-12-29，不补2026价格。
 
-新[07 Notebook](../notebooks/07_freeze_reproduction.ipynb)已与其余八本一起默认main；[第17章](learning/17_freeze_holdout_reproduction.md)给出选择偏差、容差/排名、T4追溯和复现的完整手算。合成工厂两次实际拟合用于核验独立重训，资源分账；真实云端完成的证据来自 `stock-ranking-02`，两类证据分别登记。
+新[07 Notebook](../notebooks/07_freeze_reproduction.ipynb)的稳定入口已随阶段 7 合入 main；[第17章](learning/17_freeze_holdout_reproduction.md)给出选择偏差、容差/排名、T4追溯和复现的完整手算。合成工厂两次实际拟合用于核验独立重训，资源分账；真实云端完成的证据来自 `stock-ranking-02`，两类证据分别登记。
 
 `compare-reproduction --mode reload`比较固定模型的跨平台前向与排名；`--mode retrain`要求实际独立开发及最终拟合，披露赢家、指标、净值和结论差异。按既定完整范围运行，不凭时间或某个平台结果更好缩减研究。本地独立重训是后续复现项；课程材料、展示录制与 Canvas 提交状态统一见[报告指南 §11.4](reproduction_report_guide.md#114-展示与正式提交)。

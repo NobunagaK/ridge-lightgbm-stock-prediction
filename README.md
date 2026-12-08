@@ -51,6 +51,12 @@ uv run --frozen python main.py plan-posttraining
 
 `main.py <子命令>` 转发到同一套 [stockrank CLI](src/stockrank/cli.py)，也可使用安装后的 `uv run --frozen stockrank <子命令>` 或 `uv run --frozen python -m stockrank.cli <子命令>`；参数和正式研究规则一致。
 
+### 提交后的自学路线
+
+第一次阅读可从[阶段 0 工程 Notebook](notebooks/00_engineering.ipynb)开始，跟踪同一个配置怎样进入命令行、怎样定位路径和核对文件哈希。随后按 **1 → 2 → 3 → 4 → E → 5 → 6 → 7** 选择感兴趣的阶段。每一阶段的实验、讲义和技术指南都在[阶段导航](notebooks/README.md)。
+
+如果想先理解实验结论，可以从一个问题入手：特征的 Rank IC 为零时，模型还可能学到什么？先用三只股票手算，再看一个线性评分函数能表达哪些排序，最后对照 104 周真实测试的证据。[三股算例与特征表示](docs/learning/14_powell_posttraining.md#feature-shape-policy-class) · [MLFT 方法与结果对照](docs/learning/18_mlft_model_comparison.md) · [正式测试与区间](results/stock-ranking-02/prediction.md)
+
 ### 从哪里读主代码
 
 | 文件或目录 | 职责与阅读入口 |
@@ -60,7 +66,7 @@ uv run --frozen python main.py plan-posttraining
 | [src/stockrank/](src/stockrank/) | 核心研究实现。[models.py](src/stockrank/models.py) 封装官方模型，[metrics.py](src/stockrank/metrics.py) 计算指标，[validation.py](src/stockrank/validation.py) 执行固定搜索，[final_fit.py](src/stockrank/final_fit.py) 最终重训。 |
 | [features.py](src/stockrank/features.py)、[splits.py](src/stockrank/splits.py)、[preprocessing.py](src/stockrank/preprocessing.py) | 特征、时间边界与训练段预处理；解释每条训练输入从哪里来。 |
 | [posttraining/](src/stockrank/posttraining)、[backtest/](src/stockrank/backtest)、[reproduction/](src/stockrank/reproduction) | Powell 扩展、交易成本账本、联合冻结、受控测试和报告复现。 |
-| [notebooks/](notebooks/README.md) | 8 个阶段 Notebook 和 1 个总工作台，组织输入、实验/核验、图表与输出；核心算法仍调用 `src`。 |
+| [notebooks/](notebooks/README.md) | 9 个阶段 Notebook 和 1 个总工作台，组织输入、实验/核验、图表与输出；核心算法仍调用 `src`。 |
 | [docs/](docs/) | 研究协议、工程指南、知识讲义、报告与实验记录。行情、模型和完整运行产物另存于 Git 忽略目录。 |
 
 源码 ZIP 可以运行上述双模型示例，但通常不包含 `.git`、原行情或模型产物。正式联合冻结、受控测试和复现需要可核验的 Git commit、干净工作树、`uv.lock` 和完整来源包，应使用保留 Git 历史的 checkout；不能用缺失的版本信息代替冻结依据。Notebook 启动同样会读取 Git 状态。Windows 用户可用 WSL；完整测试获取使用 Linux/macOS 文件锁。
@@ -147,11 +153,11 @@ python -m pytest -q
 
 [阶段 6 Notebook：组合与成本回测](notebooks/06_backtest_costs.ipynb)从两股手算、资金守恒和执行反例进入完整合成账本，配套[第 16 章](docs/learning/16_backtest_costs.md)、[技术指南](docs/backtest_guide.md)和[详细计划](docs/stage_6_development_plan.md)。默认会实际生成合法合成快照、面板及模型/预测包，因此包含合成拟合；随后回测和只读核验不再训练。合成资源与验收另行记录，不把人工标签拼接价格表作为正式来源。
 
-[阶段 7 Notebook：冻结与复现](notebooks/07_freeze_reproduction.ipynb)连接[第17章](docs/learning/17_freeze_holdout_reproduction.md)、[工程与报告指南](docs/reproduction_report_guide.md)和[详细计划](docs/stage_7_development_plan.md)。其 14 个实验步骤使用同源合成行情，实际执行两套开发/最终拟合以区分恢复与独立重训，测试域均为104周；前置训练资源单列，不能把合成结果写成股票研究成绩。九本 Notebook 均从 `main` 打开，下方提供 Colab 工作台的运行入口。
+[阶段 7 Notebook：冻结与复现](notebooks/07_freeze_reproduction.ipynb)连接[第17章](docs/learning/17_freeze_holdout_reproduction.md)、[工程与报告指南](docs/reproduction_report_guide.md)和[详细计划](docs/stage_7_development_plan.md)。其 14 个实验步骤使用同源合成行情，实际执行两套开发/最终拟合以区分恢复与独立重训，测试域均为104周；前置训练资源单列，不能把合成结果写成股票研究成绩。各阶段的 Colab 入口见[阶段导航](notebooks/README.md)。
 
 各阶段 Notebook 的最后一个单元格默认保存该次合成实验的 ZIP；在 Colab 设置 `DOWNLOAD_ZIP = True` 可请求浏览器下载。下载失败时归档仍保留，可按输出路径从文件列表保存；请核对浏览器实际下载结果。
 
-打开 [notebooks/colab_workflow.ipynb](notebooks/colab_workflow.ipynb)，按顺序运行；原理和操作说明见[讲义第 9 章](docs/learning/09_colab_workflow.md)。九本 Notebook 的稳定入口使用 `main`，直接链接见 [Notebook 导航](notebooks/README.md)；总工作台包含第 12–13 节的显式开发验证入口。运行时记录实际 Git commit，已有 checkout 不自动切分支，复核开发功能时须使用包含对应接口的版本。公开仓库先匿名克隆；私有仓库需要读取权限，识别到认证失败时通过隐藏输入提供只读凭据。网络、TLS 或分支错误直接报告，不要求 token。已有 checkout 可直接复用。
+打开 [notebooks/colab_workflow.ipynb](notebooks/colab_workflow.ipynb)，按顺序运行；原理和操作说明见[讲义第 9 章](docs/learning/09_colab_workflow.md)。阶段入口和对应的源码版本见 [Notebook 导航](notebooks/README.md)；总工作台包含第 12–13 节的显式开发验证入口。运行时记录实际 Git commit，已有 checkout 不自动切分支，复核开发功能时须使用包含对应接口的版本。公开仓库先匿名克隆；私有仓库需要读取权限，识别到认证失败时通过隐藏输入提供只读凭据。网络、TLS 或分支错误直接报告，不要求 token。已有 checkout 可直接复用。
 
 [在 Google Colab 打开总工作台](https://colab.research.google.com/github/NobunagaK/ridge-lightgbm-stock-prediction/blob/main/notebooks/colab_workflow.ipynb)。第 1 节使用默认的 `REPO_REF="main"`。也可从 GitHub 下载 `.ipynb`，再到 Colab 上传打开。旧版本仍先询问 token 时，可按[手动匿名克隆办法](docs/learning/09_colab_workflow.md#旧-notebook-仍要求-token-时)取得源码后重跑代码准备单元。
 
@@ -270,7 +276,7 @@ finance.yahoo.com
 - [各阶段展开计划与交付](docs/stage_delivery_plan.md)：每阶段的输入输出、步骤、阶段 Notebook 的实验与图表、知识讲义主题和验收要求，分别登记代码和阶段材料的完成情况。
 - [阶段 Notebook 与知识讲义标准](docs/learning/teaching_standard.md)：先修知识、直觉、推导、手算、反例、迁移练习与验证，包含标准化影响 Ridge 正则化的教学示例。
 - [实施路线与云端／本地训练顺序](docs/implementation_roadmap.md)：区分已交付内容、后续开发、已确定方案和备选研究思路。
-- [从工程基础到完整复现：知识讲义](docs/learning/README.md)：十七篇讲解原理、手算例子、代码入口、验证方法与 Colab/Jupyter 操作，包含阶段 1–7 和阶段 E 的深入实验讲义，可与阶段 Notebook 的代码和结果相互核对。
+- [从工程基础到完整复现：知识讲义](docs/learning/README.md)：18 章涵盖工程基础、原理、手算、验证方法、Colab/Jupyter 操作和教材结果对照，可与阶段 Notebook 的代码和结果相互核对。
 - [冻结、测试与完整复现](docs/learning/17_freeze_holdout_reproduction.md) / [07 Notebook](notebooks/07_freeze_reproduction.ipynb) / [技术与报告指南](docs/reproduction_report_guide.md) / [详细计划](docs/stage_7_development_plan.md)：两步冻结、104周日历、获取SOP、T4追溯、固定选例及两类复现比较。
 - [组合与成本回测](docs/learning/16_backtest_costs.md) / [06 Notebook](notebooks/06_backtest_costs.ipynb) / [技术指南](docs/backtest_guide.md) / [详细计划](docs/stage_6_development_plan.md)：资金守恒、成交与缺价、净值/回撤、三档成本和可核验账本。
 - [评价与不确定性](docs/learning/15_evaluation_uncertainty.md) / [05 Notebook](notebooks/05_evaluation_uncertainty.ipynb) / [技术指南](docs/evaluation_guide.md) / [详细计划](docs/stage_5_development_plan.md)：共同日历、单位政策、配对分段重抽样和可移动只读证据包。
@@ -306,7 +312,7 @@ uv run --frozen python main.py build-panel --snapshot data/snapshots/<已恢复�
 
 **当前输入前提。** 数据目录被 Git 忽略。2026-11-25 自检时，原选池快照、50 股开发快照和原面板均未在当前工作区恢复；现存三股小样本不能替代它们。原开发快照标识为 `20261113T212108050995Z-cac9ea5d`，原面板标识为 `20261113T212250221441Z-de7655c4`；以 [panel_audit.json](docs/panel_audit.json) 登记的 manifest SHA-256 核对，而非只看目录名称。`verify-data` 检查包内完整性后，还须确认 manifest 哈希与原登记相同。完整恢复步骤和重新采集的区别见[第 2 章 §2.9](docs/learning/02_data_and_cleaning.md#29-恢复旧快照与建立新数据版本)。
 
-若原归档不可得，`prepare-data --config configs/development.yaml` 只获取 2015—2023 开发期新版本，保留冻结 50 股名单；随后重建面板、分区、主线和 E 的开发验证并重新冻结，保留历史审计而不覆盖。要精确复算原股票池筛选，另需原 2015 年选池快照；不能声称重新下载已恢复原筛选证据。2024—2025 留出期专用于冻结后的独立检验，获取或读取必须走阶段 7 的受控入口。完整获取/筛选命令和原理见[讲义第 2 章](docs/learning/02_data_and_cleaning.md)，面板字段及时间边界见[讲义第 3 章](docs/learning/03_features_labels_splits.md)。已合并的 [PDF 包](docs/learning-pdfs/README.md)保留其原导出版本，本阶段更新的是 Markdown 学习说明。
+若原归档不可得，`prepare-data --config configs/development.yaml` 只获取 2015—2023 开发期新版本，保留冻结 50 股名单；随后重建面板、分区、主线和 E 的开发验证并重新冻结，保留历史审计而不覆盖。要精确复算原股票池筛选，另需原 2015 年选池快照；不能声称重新下载已恢复原筛选证据。2024—2025 留出期专用于冻结后的独立检验，获取或读取必须走阶段 7 的受控入口。完整获取/筛选命令和原理见[讲义第 2 章](docs/learning/02_data_and_cleaning.md)，面板字段及时间边界见[讲义第 3 章](docs/learning/03_features_labels_splits.md)。讲义支持[从当前源码导出整套 PDF](docs/learning-pdfs/README.md)，同页也保留早期版本归档。
 
 ## 时间分区与预处理
 

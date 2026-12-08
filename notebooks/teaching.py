@@ -17,6 +17,7 @@ import zipfile
 
 
 LESSONS = {
+    "stage0": "00_engineering.ipynb",
     "stage1": "01_data_and_features.ipynb",
     "stage2": "02_splits_preprocessing.ipynb",
     "stage3": "03_models_validation.ipynb",

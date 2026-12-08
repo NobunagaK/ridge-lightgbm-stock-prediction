@@ -11,7 +11,7 @@
 
 本项目以课程内的 Ridge 回归为理论基础，以 LightGBM 为非线性比较模型，采用 Stefan Jansen 的 *Machine Learning for Trading* 第三版研究流程。核心成果是可信、可复现的模型比较，并据此完成课程报告、展示及源码交付。课程要求与研究协议优先明确；详尽 Notebook、深入知识讲义、工程技术指南和阶段计划作为本项目既定交付继续完整保留，各阶段 Notebook 按“输入 → 实验/核验 → 输出”组织执行，知识讲义与技术指南保留方法推导、反例、练习和工程说明，支持技术核验及结果分析。交易回测是预测信号的辅助检验，不能代替机器学习实验，也不预设能够盈利。
 
-阶段 E 与阶段 5—6 均已合入 main。01—08与总工作台共九本Notebook 的默认入口均为 main，与已合入的接口一致。历史记录保留开发时使用的分支与提交。正式运行仍以全部代码与离线检查完成为前提，依次进行云端真实开发实验、联合冻结与测试、本地独立重训。
+阶段 E 与阶段 5—6 均已合入 main。正式实验使用已合入的接口，自学入口见[阶段 Notebook](../notebooks/README.md)。历史记录保留开发时使用的分支与提交。正式运行仍以全部代码与离线检查完成为前提，依次进行云端真实开发实验、联合冻结与测试、本地独立重训。
 
 ## 1. 课程要求与交付清单
 
@@ -26,7 +26,7 @@
 | 原PDF海报/展示 | 原任务书列第14周周五海报，展示另有可选/A档条件 | 原件与历史表述保留；实际展示按下方用户提供的Canvas更新安排 |
 | 原PDF展示条件 | 原文展示可选；不展示最高B+，A要求展示 | 作为原任务书记录保留；最新呈现形式按用户提供Canvas更新，成绩仍取决于整体表现 |
 | 报告与代码截止 | 第 14 周星期日 | 提交最终报告、源码和复现说明 |
-| 正式提交 | 在 Canvas 提交项目文件 | GitHub 用于开发和复现；Canvas 实际提交状态尚未确认 |
+| 正式提交 | 在 Canvas 提交项目文件 | 作者已确认项目提交；GitHub 保留研究源码与学习资料 |
 | 第三方代码 | 可以使用，但必须注明来源 | 保留原始许可；在参考文献及代码说明中注明复用位置 |
 | 评分 | Proposal、技术正确性、实验充分性、结果分析、报告、海报各约 16.7% | 各评分维度与报告证据的对应关系统一见[报告指南](reproduction_report_guide.md#112-按课程评分维度核对内容) |
 
@@ -36,7 +36,7 @@
 
 ### 展示通知的来源区别
 
-用户另提供Canvas最新安排：“5分钟录屏视频展示（PPT）、需开摄像头、标题`Group X: Y`、Week 14周五”。此为用户提供的课程通知，本文未直接访问Canvas核验；原PDF的海报/展示表述作为历史来源保留，不改写原件。作者已确认录屏完成，Canvas 实际提交状态尚未确认。本地独立重训与跨机器比较仍未验证；录制完成不替代这项研究证据。报告版本、展示材料及提交说明统一见[报告指南](reproduction_report_guide.md#11-报告ppt和课程提交)。
+用户另提供Canvas最新安排：“5分钟录屏视频展示（PPT）、需开摄像头、标题`Group X: Y`、Week 14周五”。此为用户提供的课程通知，本文未直接访问Canvas核验；原PDF的海报/展示表述作为历史来源保留，不改写原件。作者已确认录屏完成并已提交项目。本地独立重训与跨机器比较仍未验证；录制完成不替代这项研究证据。报告版本、展示材料及提交说明统一见[报告指南](reproduction_report_guide.md#11-报告ppt和课程提交)。
 
 ## 2. 研究问题、假设与范围
 
@@ -529,7 +529,7 @@ python -m stockrank.cli predict --models artifacts/final_models/<运行目录> -
 
 `validation_plan()`、`run_validation()` 和 `verify_validation()` 对应计划、执行和产物检查。执行包保留完整 fold 输入副本、192 项任务状态、每年共同评价掩码、逐行预测、周指标、候选汇总和六个规格的选择或失败。文件哈希验证不等于实验成功；中断或失败包也应能保留并检查。阶段 3 验证包本身不保存最终模型权重，阶段 4 从它核验选择后另建最终模型包，具体契约见 §8.4。
 
-阶段7已合入main，提供`freeze`、`bind-final-models`、`build-holdout-panel`、`evaluate-test`、`build-report-assets`与`compare-reproduction`，具体契约及验证见[工程指南](reproduction_report_guide.md)。阶段 6 成本回测已实现并合入 main，命令与产物见[回测技术指南](backtest_guide.md)。阶段 5 新增 `evaluate-mainline`、`evaluate-posttraining` 及各自 `verify-evaluation-*`，只接受核验后的开发预测或开发验证包，不开放测试。输入用途、单位与完整示例见[评价技术指南](evaluation_guide.md)。真实 192 次拟合、最终重训与受控测试已在 `stock-ranking-02` 云端运行完成，本地独立复现尚未提供，见[结果索引](../results/stock-ranking-02/README.md)；九本Notebook（01—08及总工作台）默认main，运行证据与合并状态分别登记。
+阶段7已合入main，提供`freeze`、`bind-final-models`、`build-holdout-panel`、`evaluate-test`、`build-report-assets`与`compare-reproduction`，具体契约及验证见[工程指南](reproduction_report_guide.md)。阶段 6 成本回测已实现并合入 main，命令与产物见[回测技术指南](backtest_guide.md)。阶段 5 新增 `evaluate-mainline`、`evaluate-posttraining` 及各自 `verify-evaluation-*`，只接受核验后的开发预测或开发验证包，不开放测试。输入用途、单位与完整示例见[评价技术指南](evaluation_guide.md)。真实 192 次拟合、最终重训与受控测试已在 `stock-ranking-02` 云端运行完成，本地独立复现尚未提供，见[结果索引](../results/stock-ranking-02/README.md)；正式运行使用的源码提交见结果索引，各教学版本的入口见[阶段导航](../notebooks/README.md)。
 
 最终 README 必须给出从干净环境安装依赖的真实步骤、实际命令和数据访问条件。CI 只跑小型合成数据上的正确性测试，不在每次提交时下载完整股票数据或重复解封测试集。
 

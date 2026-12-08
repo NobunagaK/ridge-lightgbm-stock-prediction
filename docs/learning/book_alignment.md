@@ -4,7 +4,7 @@
 
 ## 1. 已核验的参考资料范围
 
-2026-11-12 的核对状态如下；完整书目信息、文件标识和页码见[参考资料索引](reference_index.md)。
+2026-11-12 的初次核对状态如下；后续限定阅读在相关段落单列，最近补充为 2026-12-09（北京时间）的形状诊断与策略评价/搜索。完整书目信息、文件标识和页码见[参考资料索引](reference_index.md)。
 
 | 材料 | 已完成 | 尚未完成 |
 | --- | --- | --- |
@@ -21,9 +21,10 @@ MLFT 官方来源为 [Stefan Jansen 的仓库](https://github.com/stefan-jansen/
 
 | 官方章节与入口 | 应学会的机制 | 本项目采用或改编的方式 |
 | --- | --- | --- |
-| 第 2 章，书页 36–39 | 历史股票池、公司行动、永久标识、来源与版本 | 当前 Yahoo 小样本用于可行性；正式数据还需记录证券映射、生存者偏差与调整口径 |
+| 第 2 章，书页 36–39 | 历史股票池、公司行动、永久标识、来源与版本 | 已冻结 50 股 Yahoo 快照并保留候选、发行人映射和复权审计；真实研究仍披露回看候选与幸存者偏差限制 |
 | [第 6 章：研究框架](https://github.com/stefan-jansen/machine-learning-for-trading/blob/91c903e71c1d0f1b9015f18551fadbb60bcad132/06_strategy_definition/README.md)，`02_cv_foundations.py` | 决策时点、walk-forward、标签重叠、试验计数 | 周度信号与四个扩展训练窗口；按标签退出时间排除跨界行，保留所有候选记录 |
 | [第 7 章：学习任务](https://github.com/stefan-jansen/machine-learning-for-trading/blob/91c903e71c1d0f1b9015f18551fadbb60bcad132/07_defining_the_learning_task/README.md)，`02_preprocessing_pipeline.py`、`03_label_methods.py` | 训练期预处理、标签执行锚点、横截面 IC | 训练期分位数和尺度；按真实交易日历构造下一开盘到下一次调仓开盘标签 |
+| §7.3、图 7.5，书页 159–160、162 | 按特征分组观察成熟标签；单调/U 形、分折与期限诊断 | [第 18 章](18_mlft_model_comparison.md#quantile-shape-diagnostics)新增平均秩与三股手算；未新增正式市场分组搜索、变换或标签期限 |
 | [第 8 章：金融特征](https://github.com/stefan-jansen/machine-learning-for-trading/blob/91c903e71c1d0f1b9015f18551fadbb60bcad132/08_financial_features/README.md)，`01_price_volume_features.py` | 先写经济假设、持有期、信号/状态角色，再选择指标 | 固定 15 个量价特征与 F1/F2/F3；不从书中全部指标里按测试表现挑选 |
 | [第 11 章：ML 流水线](https://github.com/stefan-jansen/machine-learning-for-trading/blob/91c903e71c1d0f1b9015f18551fadbb60bcad132/11_ml_pipeline/README.md)，`02_regularization_paths.py` | 收缩、训练期裁剪和标准化、共同时间验证 | 正式 Ridge 使用本地 scikit-learn；项目目标为平均损失，因此 `alpha=n_train*lambda` |
 | [第 12 章：梯度提升](https://github.com/stefan-jansen/machine-learning-for-trading/blob/91c903e71c1d0f1b9015f18551fadbb60bcad132/12_gradient_boosting/README.md)，`02_gbm_comparison.py` | 非线性、复杂度、目标与计算成本 | 使用 LightGBM 平方损失回归，固定 8 配置；保留研究协议的搜索预算 |
@@ -48,6 +49,8 @@ MLFT 官方来源为 [Stefan Jansen 的仓库](https://github.com/stefan-jansen/
 
 [第18章：MLFT模型结果与本项目比较](18_mlft_model_comparison.md)补充了2026-12-07的限定复核：第一卷书页158、261、280—282、295、308—311及330，核对表11.5/12.3，并沿用上述固定官方源码版本。该章记录出版表格中的Ridge/LightGBM数值、模型身份依据及数据/标签/验证差异；没有运行官方案例或逐位重建出版结果。具体页序、来源和限制以该章及[参考索引](reference_index.md)为准。
 
+2026-12-09（北京时间）对上述模型页重新核对，并实际补读 §7.3 书页 159–162、渲染查看图 7.5。新增内容解释为什么弱 Rank IC 可能同时来自噪声、时期抵消或非单调关系，不能仅凭弱 IC 判定哪种原因成立。[第 18 章](18_mlft_model_comparison.md#quantile-shape-diagnostics)负责分组、平均秩和完整手算，[第 14 章](14_powell_posttraining.md#feature-shape-policy-class)负责特征表示与评分函数类的限制；两者的三股算例是独立构造，不是教材图中柱高或真实市场结果的复现。当前正式研究不因这些讲解补充而改变特征、标签、预算或检验。
+
 第 18 章的项目比较数值保留较早工程运行 `20261206T185929Z-41f0e452` 的 Colab 开发输出，当时未独立重算完整包；随后 `stock-ranking-02` 的真实开发与测试证据见[结果索引](../../results/stock-ranking-02/README.md)，两次运行不混用。原书日截面均值的HAC区间、本项目周度配对差的区块区间及合成代码验收回答不同问题，不能互相替代。该章的秩相关、尺度不变性与MSE反例用于解释，不据出版分数更改当前网格、研究预算或最终测试规则。连续工作台的[固定目录与正式门控](09_colab_workflow.md#915-从头训练固定目录与可选正式流程)是本项目工程实现，不是教材提供的现成API。
 
 ## 3. Powell：从信息时点到参数搜索
@@ -57,6 +60,7 @@ MLFT 官方来源为 [Stefan Jansen 的仓库](https://github.com/stefan-jansen/
 | §2.2.1，65–68 / 100–103 | 状态包含什么信息，决策之后才到达什么？ | [特征与标签](03_features_labels_splits.md)、[后训练](07_posttraining.md) |
 | §3.1.1–3.1.2，102–103 / 137–138 | 为什么同一表格里的输入与响应并非同时已知？ | 标签成熟时间与数据可得时间 |
 | §9.7，515 / 550；§9.7.3–9.8.2，518–519 / 553–554 | 行情可作为外生转移；单次指标怎样组成总体目标？ | [评价](05_evaluation_backtest.md)、[后训练](07_posttraining.md) |
+| §11.11–11.12，641–645 / 676–680 | 如何分别评价固定策略、调参数、选择具体函数类？ | [第 14 章](14_powell_posttraining.md#feature-shape-policy-class)的表达能力与搜索边界；2026-12-09（北京时间）实际补读 |
 | §12.1，657–658 / 692–693 | 市场时间与训练迭代为什么是两层问题？ | 优化器、预算与 RNG 的状态记录 |
 | §12.2.3，660 / 695 | 什么是参数化线性决策规则？ | 同一 Ridge 评分器内部系数的更新 |
 | §12.5，669–670 / 704–705 | 如何用两侧函数评价估计梯度？ | SPSA 与[机制实验](08_book_labs.md) |
@@ -64,6 +68,8 @@ MLFT 官方来源为 [Stefan Jansen 的仓库](https://github.com/stefan-jansen/
 | §12.9，686–687 / 721–722 | 监督学习如何提供初始策略？ | 原文是专家/其他策略的决策监督；本项目改为收益标签初始化 |
 
 Powell 支持建模和求解方法；周度 Rank IC、固定噪声 0.30、KL 权重、LOO baseline、训练预算、A/B/V 切分均属于本项目的具体设计。书中没有替本项目验证收益或泛化改善。
+
+§11.11 区分累计奖励与学习后固定策略的评价，§11.12 讨论参数搜索、预算及搜索方法本身的质量，§11.12.2 说明四大方法是更上层的类别，选了 PFA 仍需选择具体近似函数。它们支持“换优化器不自动改变线性函数类”的层次区分；线性评分的 U 形反例与 Gaussian 最终无噪声评价的连接，由本项目另行推导，不是 Powell 的现成股票方案。
 
 阶段 E 是课程主线之外的研究扩展，开发顺序为 **4 → E → 5 → 6 → 7**。配套[深入讲义第 14 章](14_powell_posttraining.md)、[18 步阶段 Notebook](../../notebooks/08_powell_extension.ipynb)及独立[工程指南](../posttraining_guide.md)将上述理论连接到 NumPy/CPU/float64 实现。8 周无放回批量、signal≥40/active≥2 的共同集合、A-only 的固定 b0/d0/变换、独立 K 动作批次的标准误、完整 144/18 曲线与恢复账本都是项目约定。教材页码沿用已有索引，不把本项目组合说成原书算法或已完成的原案例复现。
 

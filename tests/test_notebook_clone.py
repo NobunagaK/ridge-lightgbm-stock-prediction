@@ -26,7 +26,13 @@ def clone_definition(source):
 def test_all_notebooks_embed_the_same_clone_function():
     canonical = ast.dump(clone_definition(BOOTSTRAP.read_text(encoding="utf-8")))
     notebooks = sorted(NOTEBOOKS.glob("*.ipynb"))
-    assert len(notebooks) == 9
+    assert {path.name for path in notebooks} == {
+        "00_engineering.ipynb", "01_data_and_features.ipynb",
+        "02_splits_preprocessing.ipynb", "03_models_validation.ipynb",
+        "04_final_fit_persistence.ipynb", "05_evaluation_uncertainty.ipynb",
+        "06_backtest_costs.ipynb", "07_freeze_reproduction.ipynb",
+        "08_powell_extension.ipynb", "colab_workflow.ipynb",
+    }
     for path in notebooks:
         document = json.loads(path.read_text(encoding="utf-8"))
         source = "\n".join("".join(cell["source"]) for cell in document["cells"]

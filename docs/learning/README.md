@@ -10,7 +10,9 @@
 
 阶段 Notebook 按阶段目标组织输入、执行步骤、检查和产出；知识讲义解释原理，工程技术文档说明接口与排错，详细计划规定范围与验收。四类材料分别交付、分别核对，不能相互替代。结构整理和去重须保持知识链完整，保留必要解释、例子、练习和证据；运行通过不能代替对原理的理解。
 
-原有九章保留原理、公式、算例及总工作台 EDA。第 10—12 章对应阶段 1—3 的 29 个合成机制步骤，第 13 章对应阶段 4 的十三步最终拟合/恢复，第 14 章对应阶段 E Notebook 的 18 步后训练流程。阶段 E 合并时六本 Notebook 共 93 个代码格的证据按当时版本保留；阶段 5 新增[第 15 章](15_evaluation_uncertainty.md)及十四步 05 Notebook，并将 08 统计步骤接入公共实现，新的执行与测试证据单独登记。阶段 6 新增[第16章](16_backtest_costs.md)与十三步06回测Notebook；阶段7新增[第17章](17_freeze_holdout_reproduction.md)及十四步07冻结/复现Notebook，新增[第18章](18_mlft_model_comparison.md)对照MLFT出版结果与本项目开发输出；阶段0 Notebook仍待开发，完整真实研究和人工复核分别记录；不能用空章节或只有 API 调用的 notebook 代替教学深度。
+初次使用可以先运行[阶段 0 工程基础](../../notebooks/00_engineering.ipynb)，在第 1 章查解释器、路径、依赖与哈希。想从结果入手，可以先做[三股算例](14_powell_posttraining.md#feature-shape-policy-class)，再读[第 18 章的教材对照](18_mlft_model_comparison.md)和[正式预测结果](../../results/stock-ranking-02/prediction.md)。
+
+原有九章保留原理、公式、算例及总工作台 EDA。第 10—12 章对应阶段 1—3 的 29 个合成机制步骤，第 13 章对应阶段 4 的十三步最终拟合/恢复，第 14 章对应阶段 E Notebook 的 18 步后训练流程。阶段 E 合并时六本 Notebook 共 93 个代码格的证据按当时版本保留；阶段 5 新增[第 15 章](15_evaluation_uncertainty.md)及十四步 05 Notebook，并将 08 统计步骤接入公共实现，新的执行与测试证据单独登记。阶段 6 新增[第16章](16_backtest_costs.md)与十三步06回测Notebook；阶段7新增[第17章](17_freeze_holdout_reproduction.md)及十四步07冻结/复现Notebook，新增[第18章](18_mlft_model_comparison.md)对照MLFT出版结果与本项目开发输出；阶段 0 把工程基础整理成了可独立运行的路径、哈希与测试实验。
 
 2026-11-12 的参考资料记录核对了 MLFT 第三版分卷与 Powell 2022 原书的相关章节，并对照固定版本的 MLFT 官方源码补充讲解。先看[两本书与项目的对应关系](book_alignment.md)和[原书页码/源码版本索引](reference_index.md)。已读关键页、已运行教学例子、待运行原工程分别记录；尚未运行官方原案例；本项目已完成一次真实云端研究，本地独立重训和跨机器比较仍待提供。
 
@@ -20,6 +22,7 @@
 
 | 阶段入口 | 阶段目标 | 当前默认输入 | 主要产出 |
 | --- | --- | --- | --- |
+| [阶段 0](../../notebooks/00_engineering.ipynb) | 追踪环境、配置、调用与文件身份 | 本机环境和临时合成输入 | 运行证据、可重复性核对、错误诊断及归档 |
 | [阶段 1](../../notebooks/01_data_and_features.ipynb) | 核对行情口径、特征和周标签 | 小型合成 OHLCV 与交易日历 | 审计、特征和标签中间表及检查记录 |
 | [阶段 2](../../notebooks/02_splits_preprocessing.ipynb) | 核对信息边界和训练期变换 | 合成周度样本与时间边界 | 样本归属、训练阈值、冻结变换和泄漏反例 |
 | [阶段 3](../../notebooks/03_models_validation.ipynb) | 连接模型计算、官方接口和验证选择 | 合成回归、树分裂与排序算例 | 拟合与选优检查、192 次验证搜索计划 |
@@ -72,9 +75,9 @@
 
 阶段 4 新增 [final_fit.py](../../src/stockrank/final_fit.py)、[persistence.py](../../src/stockrank/persistence.py)、[baselines.py](../../src/stockrank/baselines.py) 和 [prediction.py](../../src/stockrank/prediction.py)。`fit-final` 在验证胜者核验后，对全部合格成熟开发行重新拟合三组预处理和六个模型；`verify-final-models` 核对保存包，`predict` 只做开发面板冻结预测、不评分。B0 为零收益 MSE 参考，B1 为未经预处理的 `ret_20` 排序参考，B2由阶段6依据完整信号资格建立等权组合。深入原理见第 13 章，命令、字段、版本恢复与排错见[最终拟合技术指南](../final_fit_guide.md)，分步执行入口见[阶段 4 Notebook](../../notebooks/04_final_fit_persistence.ipynb)；这三类交付不能互相替代。
 
-历史真实 50 股快照的审计记录不代表模型训练结果；重放时需另外取得相应快照。2026-12-07 的真实云端实验已完成主线与 E 开发、联合冻结、最终拟合、受控测试、回测及报告素材，见[`stock-ranking-02` 结果与证据索引](../../results/stock-ranking-02/README.md)。本地独立重训与跨机器比较尚未提供，不能用已保存模型的加载核验替代。阶段1—7与E已合入`main`，历史开发分支及其检查证据继续保留；九本Notebook（01—08及总工作台）默认main，见[Notebook导航](../../notebooks/README.md)。旧 checkout 不自动更新，须核对实际 commit 是否包含对应阶段接口。Notebook、测试、CI 和版本状态分别记录在[开发记录](../experiment_log.md)；各阶段 Notebook 的网页交互和执行范围须按各自记录核对，不能由本次云端研究完成推定全部交互已验收。
+历史真实 50 股快照的审计记录不代表模型训练结果；重放时需另外取得相应快照。2026-12-07 的真实云端实验已完成主线与 E 开发、联合冻结、最终拟合、受控测试、回测及报告素材，见[`stock-ranking-02` 结果与证据索引](../../results/stock-ranking-02/README.md)。本地独立重训与跨机器比较尚未提供，不能用已保存模型的加载核验替代。阶段1—7与E已合入`main`，历史开发分支及其检查证据继续保留；00—08 和总工作台的入口与所用分支见[Notebook 导航](../../notebooks/README.md)。旧 checkout 不自动更新，须核对实际 commit 是否包含对应阶段接口。Notebook、测试、CI 和版本状态分别记录在[开发记录](../experiment_log.md)；各阶段 Notebook 的网页交互和执行范围须按各自记录核对，不能由本次云端研究完成推定全部交互已验收。
 
-教材定位依据[来源索引](reference_index.md)；2026-11-24对第16章所需MLFT书页414—415/425—426及M16执行函数作限定复核。独立推导与合成演示不是官方案例收益复现。现有 [PDF 导出](../learning-pdfs/README.md) 保留导出时的内容快照；更新后的章节和新增深入讲义以本目录 Markdown 为准。阶段 Notebook 导出的图表 PDF 不等于整章讲义的 PDF 版本。
+教材定位依据[来源索引](reference_index.md)；2026-11-24对第16章所需MLFT书页414—415/425—426及M16执行函数作限定复核。独立推导与合成演示不是官方案例收益复现。需要离线阅读时，可按 [PDF 导出说明](../learning-pdfs/README.md) 将当前全部讲义和 Python 算例分别生成为 PDF，并取得一个 ZIP。旧版 12 份 PDF 按历史版本单独存放。
 
 分步操作入口是 [colab_workflow.ipynb](../../notebooks/colab_workflow.ipynb)。默认 `synthetic` 生成虚构数据，经实际筛选代码取 50 股，再执行审计、面板和四折预处理；不下载 Yahoo 行情，默认不训练模型。可选合成开发验证需要显式开启 `RUN_SYNTHETIC_VALIDATION`，仅接受明确标为合成的数据。首次安装环境仍可能联网。标准模式的真实输入先用于数据准备；两种连续工作流的训练/复用与正式终点另由明确表单控制，详情见[第 9 章](09_colab_workflow.md)。当前公开仓库先匿名克隆，无需 GitHub token；仅识别到认证失败才使用隐藏凭据后备路径。Colab 首次启动、独立的 Drive 授权及浏览器下载仍需在实际运行时验证，不能用云端合成执行代替这些证据。
 
