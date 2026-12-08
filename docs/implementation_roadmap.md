@@ -10,7 +10,7 @@
 
 PR #1 交付 Python 工程与锁定依赖、小样本数据下载、固定快照及完整性检查、行情审计、交易日历和标签基础函数，以及学习文档和一页 proposal。三只股票的 2020 年数据已经取得并检查；原书、行情、虚拟环境和模型中间产物不进入 Git。
 
-PR #2 已交付学习 PDF 并合并。PR #3 实现股票池与面板，随后阶段 2—4 交付分区、预处理、固定开发验证、最终拟合、持久化和 B0/B1。必做 E 的工程、阶段 Notebook、配套文档与技术审查已完成，代码已合入 main；其历史合成证据见[审核清单](stage_e_review_checklist.md)。阶段 5 的固定预测评价、配对统计、阶段 Notebook 与配套文档已交付并合入 main，详见[阶段 5 完整计划](stage_5_development_plan.md)。阶段 6 的组合账本、成本回测、阶段 Notebook 与配套文档已完成开发、技术审查并合入 main，详见[完整计划](stage_6_development_plan.md)；阶段7联合冻结/测试门控与复现比较已合入main。2026-12-07，真实 Colab 实验 `stock-ranking-02` 已完成主线与 E 开发验证、联合冻结、最终拟合、受控测试及报告素材生成，见[结果与证据索引](../results/stock-ranking-02/README.md)。课程[提交版英文报告](submission/report.pdf)、[六页展示](submission/spotlight.pptx)和[一页讲稿](submission/spotlight_script_one_page.pdf)已制作完成。本版最终摄像头录屏与 Canvas 提交尚无完成凭证；本地独立重训与云端结果比较也尚未提供，复现时须取得同一版本、数据及冻结产物。新数据版本的登记方法见[数据恢复与新版本](learning/02_data_and_cleaning.md#29-恢复旧快照与建立新数据版本)。
+PR #2 已交付学习 PDF 并合并。PR #3 实现股票池与面板，随后阶段 2—4 交付分区、预处理、固定开发验证、最终拟合、持久化和 B0/B1。必做 E 的工程、阶段 Notebook、配套文档与技术审查已完成，代码已合入 main；其历史合成证据见[审核清单](stage_e_review_checklist.md)。阶段 5 的固定预测评价、配对统计、阶段 Notebook 与配套文档已交付并合入 main，详见[阶段 5 完整计划](stage_5_development_plan.md)。阶段 6 的组合账本、成本回测、阶段 Notebook 与配套文档已完成开发、技术审查并合入 main，详见[完整计划](stage_6_development_plan.md)；阶段7联合冻结/测试门控与复现比较已合入main。2026-12-07，真实 Colab 实验 `stock-ranking-02` 已完成主线与 E 开发验证、联合冻结、最终拟合、受控测试及报告素材生成，见[结果与证据索引](../results/stock-ranking-02/README.md)。课程材料已完成，展示录制已经确认；材料入口与录制记录统一见[报告指南 §11.4](reproduction_report_guide.md#114-展示与正式提交)。Canvas 提交尚未确认，本地独立重训与云端结果比较尚无结果；复现时须取得同一版本、数据及冻结产物。新数据版本的登记方法见[数据恢复与新版本](learning/02_data_and_cleaning.md#29-恢复旧快照与建立新数据版本)。
 
 接续已有运行时先恢复并核验原工程与验证归档；若另开实验从头训练，使用新实验名并保留旧结果，不用新下载版本覆盖旧证据。已知测试接触沿用原记录，不能因新目录重新声明未接触。
 
@@ -71,7 +71,7 @@ PR #2 已交付学习 PDF 并合并。PR #3 实现股票池与面板，随后阶
 
 完整训练后应保存：模型本体（Ridge 截距/系数或 LightGBM 树模型）、训练期截尾与标准化参数、特征顺序与标签定义、训练配置、软件版本、代码和数据哈希、验证选择记录、预测与指标、随机状态及必要 checkpoint。
 
-阶段 4 已实现其中的最终模型、预处理、选择证据、运行状态和版本/来源保存，并以合成输入检查。真实云端实验已生成最终模型、受控测试预测、回测及报告素材，实际证据见[结果索引](../results/stock-ranking-02/README.md)；据此完成的课程报告和展示材料见第 1 节，录屏与提交状态另行登记。Ridge 使用系数/截距 JSON，LightGBM 使用原生文本，加载接收原始特征列并恢复冻结变换。源码、配置、文档和精简结果进入 Git；原始行情和完整模型按现有忽略规则另行保存。云端文件不会因代码 push 自动成为 GitHub 模型附件。阶段 4 教学 ZIP 可携带本会话合成产物；真实研究产物采用其他存储或 Release 附件时另行明确范围。
+阶段 4 已实现其中的最终模型、预处理、选择证据、运行状态和版本/来源保存，并以合成输入检查。真实云端实验已生成最终模型、受控测试预测、回测及报告素材，实际证据见[结果索引](../results/stock-ranking-02/README.md)。Ridge 使用系数/截距 JSON，LightGBM 使用原生文本，加载接收原始特征列并恢复冻结变换。源码、配置、文档和精简结果进入 Git；原始行情和完整模型按现有忽略规则另行保存。云端文件不会因代码 push 自动成为 GitHub 模型附件。阶段 4 教学 ZIP 可携带本会话合成产物；真实研究产物采用其他存储或 Release 附件时另行明确范围。
 
 当前保存包的只读状态指普通文件权限，不是不可变存储；清单哈希用于检查内容一致性，不提供可信身份或防止文件与清单一起被重写。模型加载拒绝符号链接与记录的四项主要库版本不一致，需在保存的锁定环境恢复，不修改版本元数据绕过检查。预先固定的保存/恢复逐行容差为 Ridge `atol=rtol=1e-12`、LightGBM `atol=rtol=1e-10`；这与跨机器独立重训的研究比较是不同层面的检查。
 
@@ -137,7 +137,7 @@ PR #2 已交付学习 PDF 并合并。PR #3 实现股票池与面板，随后阶
 
 标准流程第 9 节的合成验证由 `RUN_SYNTHETIC_VALIDATION` 控制。第 12、13 节分别由 `MAINLINE_ACTION`、`POSTTRAINING_ACTION` 控制：默认关闭，`run` 执行开发验证，`reuse` 读取原工程和结果并核验。01—08及总工作台的稳定默认分支为 main，本轮扩展使用上文开发分支；05 与 08 调用的共享统计接口随阶段 5 同步进入主干。阶段 4 自带的默认合成 192+6 拟合与总工作台关闭训练的行为不同。已有 checkout 不自动更新或切换，须核对实际接口和提交。
 
-本 notebook 不模拟未来测试或回测成绩，也不改变“完整代码与离线检查 → 云端真实实验 → 本机独立重训”的顺序。总工作台、阶段 4 与 E 已合入 main；真实 Colab 实验已完成，本机独立重训仍待提供，分别见[结果索引](../results/stock-ranking-02/README.md)中的运行与证据范围。
+本 notebook 不模拟未来测试或回测成绩，也不改变“完整代码与离线检查 → 云端真实实验 → 本机独立重训”的顺序。总工作台、阶段 4 与 E 已合入 main；真实 Colab 实验见[结果索引](../results/stock-ranking-02/README.md)中的运行与证据范围。
 
 第 11 节增加四张数据分析图：四折时间轴、V1 实际训练行的 15 特征 Spearman 相关矩阵、三个特征的冻结截尾/标准化对照、完整开发面板按入场年份的标签分布与缺失统计。数值计算复用锁定项目环境，独立 notebook 内核用 Matplotlib 展示；PNG/PDF 与来源、哈希记录另打包为 EDA ZIP。该补充不改特征、阈值、模型或项目依赖，不打开测试期，也不触发真实训练。解读与边界见[学习第 9 章 §9.9](learning/09_colab_workflow.md#99-用四组-eda-图检查数据与预处理)。
 
@@ -195,13 +195,13 @@ E 在 `feat/powell-extension` 完成开发与技术审查，随后合入 main；
 
 四类交付分别为[详细计划](stage_6_development_plan.md)、[第 16 章](learning/16_backtest_costs.md)、[技术指南](backtest_guide.md)与[06 Notebook](../notebooks/06_backtest_costs.ipynb)。06 可独立生成合法合成来源；该准备过程会真实执行合成模型拟合，回测本身不拟合。九本Notebook的稳定默认入口为main，包含06和07；本轮工作台扩展使用第6.4节所列开发分支。实际代码、手算、合成/Notebook、CI 和技术审查证据分项登记，不能从已存在文件推断已通过验收。
 
-阶段 6 工程交付时只登记合成验收。此后 `stock-ranking-02` 已完成真实云端训练、回测与阶段 7 受控测试，结果见[实验索引](../results/stock-ranking-02/README.md)；本地独立复现尚未提供。本次结果登记不调整既定模型、后训练预算或统计协议。
+阶段 6 工程交付时只登记合成验收。此后 `stock-ranking-02` 已完成真实云端训练、回测与阶段 7 受控测试，结果见[实验索引](../results/stock-ranking-02/README.md)。本次结果登记不调整既定模型、后训练预算或统计协议。
 
 
 ## 7. 完整实验与课程材料状态、后续独立复现
 
 [阶段7详细计划](stage_7_development_plan.md)与[工程指南](reproduction_report_guide.md)明确先开发选择、再联合固定规则、最终拟合与绑定，之后先登记访问再取得完整测试快照，固定推理、指标、账户和报告。原开发快照不覆盖；新2015—2025快照在统一调整尺度中构建测试特征并保留重叠审计。正式日历104周，2024/2025入场分别53/51，末完整退出2025-12-29，不补2026价格。
 
-新[07 Notebook](../notebooks/07_freeze_reproduction.ipynb)已与其余八本一起默认main；[第17章](learning/17_freeze_holdout_reproduction.md)给出选择偏差、容差/排名、T4追溯和复现的完整手算。合成工厂两次实际拟合用于核验独立重训，资源分账；真实云端完成的证据来自 `stock-ranking-02`，本地独立重训尚无结果。
+新[07 Notebook](../notebooks/07_freeze_reproduction.ipynb)已与其余八本一起默认main；[第17章](learning/17_freeze_holdout_reproduction.md)给出选择偏差、容差/排名、T4追溯和复现的完整手算。合成工厂两次实际拟合用于核验独立重训，资源分账；真实云端完成的证据来自 `stock-ranking-02`，两类证据分别登记。
 
-`compare-reproduction --mode reload`比较固定模型的跨平台前向与排名；`--mode retrain`要求实际独立开发及最终拟合，披露赢家、指标、净值和结论差异。按既定完整范围运行，不凭时间或某个平台结果更好缩减研究。[提交版英文报告](submission/report.pdf)、[六页展示](submission/spotlight.pptx)及[一页讲稿](submission/spotlight_script_one_page.pdf)已基于冻结结果完成。当前应按[录制清单](submission/spotlight_script.md)核对最终版本、录制不超过 5 分钟的摄像头展示，并按 Canvas 安排提交；本版最终视频与 Canvas 提交尚无完成凭证。本地独立重训及其结果比较继续作为未完成的复现项保留。
+`compare-reproduction --mode reload`比较固定模型的跨平台前向与排名；`--mode retrain`要求实际独立开发及最终拟合，披露赢家、指标、净值和结论差异。按既定完整范围运行，不凭时间或某个平台结果更好缩减研究。本地独立重训是后续复现项；课程材料、展示录制与 Canvas 提交状态统一见[报告指南 §11.4](reproduction_report_guide.md#114-展示与正式提交)。

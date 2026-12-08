@@ -60,7 +60,7 @@
 
 阶段6阅读[第16章](16_backtest_costs.md)、运行[06 Notebook](../../notebooks/06_backtest_costs.ipynb)，并结合[工程指南](../backtest_guide.md)与[展开计划](../stage_6_development_plan.md)。同源合成OHLC→实际特征/标签→正式接口生成的模型与预测→五本账/重放形成可核验的阶段输入输出链；首次准备包含合成主线及E训练，回测本身不fit，资源分别记录。
 
-阶段7阅读[第17章](17_freeze_holdout_reproduction.md)、运行[07 Notebook](../../notebooks/07_freeze_reproduction.ipynb)，结合[工程与报告指南](../reproduction_report_guide.md)和[详细计划](../stage_7_development_plan.md)。两步固定规则与模型、先记访问再取快照、104完整持有期、T4逐周/股票反向链与reload/retrain分别呈现。两套合成流程实际拟合用于核对独立重训，不把合成结果写成市场确认。[课程报告](../submission/report.pdf)、[展示幻灯片](../submission/spotlight.pptx)和[讲稿](../submission/spotlight_script.md)已提供；摄像头视频录制、Canvas 实际提交及本地独立重训仍需分别取得完成证据。
+阶段7阅读[第17章](17_freeze_holdout_reproduction.md)、运行[07 Notebook](../../notebooks/07_freeze_reproduction.ipynb)，结合[工程与报告指南](../reproduction_report_guide.md)和[详细计划](../stage_7_development_plan.md)。两步固定规则与模型、先记访问再取快照、104完整持有期、T4逐周/股票反向链与reload/retrain分别呈现。两套合成流程实际拟合用于核对独立重训，不把合成结果写成市场确认；真实云端结果的本地独立重训仍未验证。课程报告、展示材料及录制与提交状态统一见[报告指南](../reproduction_report_guide.md#11-报告ppt和课程提交)。
 
 读到真实开发输出后，可结合[第18章](18_mlft_model_comparison.md)比较MLFT的Ridge/LightGBM案例。重点是股票池、标签期限、信号频率、特征和验证方法是否相同，以及单模型均值区间与同周配对差区间的区别；书中较高分数不是本项目的验收阈值。该章保留较早工程运行 `20261206T185929Z-41f0e452` 的开发数值及其核验限制；不要与随后 [`stock-ranking-02` 的开发和测试结果](../../results/stock-ranking-02/README.md)混用。
 

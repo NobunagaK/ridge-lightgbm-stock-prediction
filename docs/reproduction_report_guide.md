@@ -368,9 +368,11 @@ uv run --frozen python main.py compare-reproduction \
 
 ### 11.4 展示与正式提交
 
-用户提供的 Canvas 最新展示通知为 **5 分钟 PPT 录屏、需开摄像头、标题按 `Group X: Y`、Week 14 周五**。原任务书的 poster 与可选展示表述保留为历史来源，具体形式与时间依当前课程通知。原任务书列报告及源码截止为 Week 14 周日，提交前再次核对 Canvas。
+作者已确认展示视频录制完成。报告、源码和视频的提交状态以各自的 Canvas 回执为准，目前尚无提交确认。
 
-本项目在 Canvas 的组名为 `CS5487_Individual`，成员为 **Zefeng CHEN**。展示标题采用 **Group Individual: Weekly Stock Return Prediction and Ranking**，开场说出姓名与组名。用 Mac 录制时，下载 [Keynote 原生文件包](submission/spotlight_keynote_mac.zip)，在 Finder 中解压，双击里面的 `Weekly Stock Ranking.key`。每页是一张铺满画面的高清图，英文讲稿保存在各页的讲者备注中。包内的 `Keynote-Local-Build` 文件夹还包含同一套图、讲稿和在本机创建演示稿的步骤。要改图表底层数据，可用 [PowerPoint 版](submission/spotlight.pptx)。排练时可打印[单页英文讲稿](submission/spotlight_script_one_page.pdf)和[六张幻灯片同页讲义](submission/spotlight_handout.pdf)。[逐页 PDF](submission/spotlight.pdf)保留图表的大图，[录制清单](submission/spotlight_script.md)列出六段英文原文与证据来源。将录好的视频上传到 **CS5487 Project Presentations [assignments]**。
+[Canvas 展示说明](https://cityu-dg.instructure.com/courses/806/assignments/3169)要求录屏不超过 5 分钟、开启摄像头，视频标题采用 `Group X: Y`，截止时间为第 14 周周五。[原任务书](PA-3-courseproject.pdf)列出的报告与源码截止时间为同周周日。
+
+视频使用标题 **Group Individual: Weekly Stock Return Prediction and Ranking**，讲者为 Zefeng CHEN，登记组名为 `CS5487_Individual`。录好的视频上传到 **CS5487 Project Presentations [assignments]**。展示中引用的指标、交易成本和成败案例可在[提交版报告](submission/report.pdf)与[实验结果](../results/stock-ranking-02/README.md)中核对。
 
 **2026-12-07 展示复查。** 对照 Canvas 五分钟展示要求和 PA-3，第 1–2 页说明选股问题、模型、时间切分与 192 次开发拟合。第 3 页给出两模型的平均周度 Rank IC、104 周各胜 52 周，以及差值的 95% 区间，讲稿用正、负 IC 周举例。第 4 页逐柱标注三档费率下的累计回报，用百分点比较 Ridge 与等权基准，并举出一周扣费后由盈转亏的案例。第 5 页在同一零线旁展示两种后训练相对于监督重拟合的平均差值和 97.5% 区间。第 6 页区分特征相关与因果推断，说明如何用新时期的数据检验盈利意外因子。最终版使用作者确认可以打开的六页演示排版，备注采用定稿英文讲稿。第 3 页用 Cisco 与通用汽车说明整周 IC 和个股预测误差的区别，名次按收益由低到高计算。
 

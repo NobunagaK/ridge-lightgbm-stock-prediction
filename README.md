@@ -61,7 +61,7 @@ uv run --frozen python main.py plan-posttraining
 | [features.py](src/stockrank/features.py)、[splits.py](src/stockrank/splits.py)、[preprocessing.py](src/stockrank/preprocessing.py) | 特征、时间边界与训练段预处理；解释每条训练输入从哪里来。 |
 | [posttraining/](src/stockrank/posttraining)、[backtest/](src/stockrank/backtest)、[reproduction/](src/stockrank/reproduction) | Powell 扩展、交易成本账本、联合冻结、受控测试和报告复现。 |
 | [notebooks/](notebooks/README.md) | 8 个阶段 Notebook 和 1 个总工作台，组织输入、实验/核验、图表与输出；核心算法仍调用 `src`。 |
-| [docs/](docs/) | 研究协议、工程指南、知识讲义、课程交付与实际验收记录。行情、模型和完整运行产物另存于 Git 忽略目录。 |
+| [docs/](docs/) | 研究协议、工程指南、知识讲义、报告与实验记录。行情、模型和完整运行产物另存于 Git 忽略目录。 |
 
 源码 ZIP 可以运行上述双模型示例，但通常不包含 `.git`、原行情或模型产物。正式联合冻结、受控测试和复现需要可核验的 Git commit、干净工作树、`uv.lock` 和完整来源包，应使用保留 Git 历史的 checkout；不能用缺失的版本信息代替冻结依据。Notebook 启动同样会读取 Git 状态。Windows 用户可用 WSL；完整测试获取使用 Linux/macOS 文件锁。
 
@@ -117,9 +117,11 @@ uv run --frozen python main.py verify-posttraining --run "E_VALIDATION_DIR"
 
 ## 提案与报告
 
-| 研究提案 | 已有[一页英文提案](docs/CS5487_Proposal.pdf)及[中文说明](docs/proposal_bilingual.md)。 |
-| 项目报告 | [Canvas 提交版英文报告（9 页）](docs/submission/report.pdf) · [精简版 LaTeX](docs/submission/report.tex) · [详细英文报告（17 页）](docs/submission/report_full.pdf) · [详版 LaTeX](docs/submission/report_full.tex)。两版均包含模型与参数比较、Powell 后训练对照、成本和成败案例。 |
-
+| 文档 | 内容 | 文件 |
+| --- | --- | --- |
+| 研究提案 | 研究问题、数据和评价设计 | [一页英文提案](docs/CS5487_Proposal.pdf) · [中文说明](docs/proposal_bilingual.md) |
+| 项目报告（9 页） | Ridge 与 LightGBM 的比较、Powell 后训练、交易成本和典型成败案例 | [提交版 PDF](docs/submission/report.pdf) · [LaTeX 源码](docs/submission/report.tex) |
+| 详细报告（17 页） | 完整的方法说明、分项实验与结果分析 | [详版 PDF](docs/submission/report_full.pdf) · [LaTeX 源码](docs/submission/report_full.tex) |
 
 ## 开发环境
 
@@ -203,7 +205,7 @@ Notebook 使用 uv 准备 Python 3.12 项目虚拟环境，通过子进程执行
 
 相同实验名用于读取进度并接续可恢复步骤，完成包先核验再复用；要独立重训用新实验名。失败记录和已发生的留出接触不能通过换名字或删文件抹除。来源/中断状态核验后，可明确设置 `RESTART_INCOMPLETE_FIT=True` 重启未完成的主线开发或最终拟合，旧尝试继续留存；E开发仍按原checkpoint接续。已接触或无法确认历史时，不得填写 `untouched`。完整正式路线的开发回测保存在 `RUN_DIR/development_backtests/`，不需额外开关。Drive 索引和检查点是持久化手段，不意味着任意中断都可无条件续跑；按索引及错误提示处理。
 
-第14节输出 `L3−R3`、H1=`PG−C-SUP`、H2=`SPSA−C-SUP`、登记区间、来源/覆盖诊断及 `summary.json` / `summary.md`。它们是 `development_validation`，不能代替独立留出结论。低IC先核对来源、年度共同周及缺失/常数原因，再看配对差值、区间和种子；IC不是收益率。操作与排查见[§9.14](docs/learning/09_colab_workflow.md#914-从三个-zip-自动恢复并评价开发结果)、[从头训练和正式流程 §9.15](docs/learning/09_colab_workflow.md#915-从头训练固定目录与可选正式流程)。本轮只做离线工程核验，没有代运行真实训练、读取私人Drive包或开封真实留出期。
+第14节输出 `L3−R3`、H1=`PG−C-SUP`、H2=`SPSA−C-SUP`、登记区间、来源/覆盖诊断及 `summary.json` / `summary.md`。它们是 `development_validation`，不能代替独立留出结论。低IC先核对来源、年度共同周及缺失/常数原因，再看配对差值、区间和种子；IC不是收益率。操作与排查见[§9.14](docs/learning/09_colab_workflow.md#914-从三个-zip-自动恢复并评价开发结果)、[从头训练和正式流程 §9.15](docs/learning/09_colab_workflow.md#915-从头训练固定目录与可选正式流程)。
 
 ## 固定预测的评价
 
@@ -242,7 +244,7 @@ uv run --frozen python main.py verify-data --snapshot data/snapshots/<run-id>
 
 路径以 YAML 所在目录为基准，和执行命令的当前目录无关。后续实验应引用固定快照，不在训练前悄悄重新下载。
 
-## 网络与当前验证结果
+## 行情网络与历史下载审计
 
 2026-11-12 网络更新后，**两次真实下载均已成功**：AAPL、MSFT、TSLA 各获得 2020 年 253 个交易日的数据，自动审计和快照完整性检查通过。运行环境已允许以下域名：
 
